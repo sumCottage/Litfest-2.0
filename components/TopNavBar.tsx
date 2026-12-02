@@ -46,6 +46,9 @@ const TopNavBar = memo(function TopNavBar({
           alt="Literary Club crest"
           width={28}
           height={25}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
           referrerPolicy="no-referrer"
           className="h-6 w-auto object-contain shrink-0"
         />

@@ -35,11 +35,11 @@ export default function EventScroll({
       disabled={disabled}
       onClick={(e) => onSelect(event, e.currentTarget)}
       aria-label={`Open ${event.title} scroll (Chronicle ${event.number})`}
-      className={`group relative w-[min(62vw,230px)] sm:w-[min(54vw,275px)] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-md transition-[opacity,filter,transform] duration-500 ease-out [-webkit-tap-highlight-color:transparent] ${zigzagAlign} ${
+      className={`group relative w-[min(62vw,230px)] sm:w-[min(54vw,275px)] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-md transition-[opacity,transform] md:transition-[opacity,filter,transform] duration-500 ease-out [-webkit-tap-highlight-color:transparent] ${zigzagAlign} ${
         isHiddenSlot ? 'invisible pointer-events-none' : 'visible'
       } ${
         isDimmed
-          ? 'opacity-30 brightness-50 contrast-85 pointer-events-none'
+          ? 'opacity-30 md:brightness-50 md:contrast-85 pointer-events-none'
           : 'opacity-100 hover:-translate-y-1'
       }`}
       style={{
@@ -66,7 +66,7 @@ export default function EventScroll({
         <div
           className="relative w-full h-[40px] sm:h-[44px] px-[14%] flex items-center justify-center gap-2"
           style={{
-            backgroundImage: "url('/assets/scroll-parchment.png')",
+            backgroundImage: "url('/assets/webp/scroll-parchment.webp')",
             backgroundSize: '100% 100%',
             backgroundRepeat: 'no-repeat',
           }}

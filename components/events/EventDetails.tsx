@@ -15,7 +15,7 @@ export default function EventDetails({ event, detailsRef }: EventDetailsProps) {
   return (
     <div
       ref={detailsRef}
-      className="flex flex-col items-center text-center text-[#1f160d] opacity-0 will-change-transform"
+      className="flex flex-col items-center text-center text-[#1f160d] opacity-0"
     >
       <span className="font-[family-name:var(--font-manuscript)] text-[10px] sm:text-[11px] tracking-[0.28em] uppercase text-[#5c4327] mb-1">
         Chronicle {event.number}

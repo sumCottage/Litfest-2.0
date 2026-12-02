@@ -33,7 +33,7 @@ export default function UnrolledParchment({
       className="relative w-full overflow-hidden will-change-[height]"
       style={{
         height: '40px',
-        backgroundImage: "url('/assets/scroll-parchment.png')",
+        backgroundImage: "url('/assets/webp/scroll-parchment.webp')",
         backgroundSize: '100% 100%',
         backgroundRepeat: 'no-repeat',
       }}

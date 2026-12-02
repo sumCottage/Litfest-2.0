@@ -15,8 +15,8 @@ const ScrollRoller = forwardRef<HTMLDivElement, ScrollRollerProps>(
   function ScrollRoller({ position }, ref) {
     const src =
       position === 'top'
-        ? '/assets/scroll-top-roller.png'
-        : '/assets/scroll-bottom-roller.png';
+        ? '/assets/webp/scroll-top-roller.webp'
+        : '/assets/webp/scroll-bottom-roller.webp';
     const aspectClass =
       position === 'top' ? 'aspect-[408/101]' : 'aspect-[408/107]';
 
@@ -28,13 +28,14 @@ const ScrollRoller = forwardRef<HTMLDivElement, ScrollRollerProps>(
       >
         <div
           ref={ref}
-          className={`relative w-full ${aspectClass} will-change-transform drop-shadow-[0_6px_14px_rgba(0,0,0,0.78)]`}
+          className={`relative w-full ${aspectClass} md:drop-shadow-[0_6px_14px_rgba(0,0,0,0.78)]`}
         >
           <Image
             src={src}
             alt=""
             fill
-            priority
+            loading="lazy"
+            decoding="async"
             sizes="(max-width: 640px) 90vw, 480px"
             className="object-contain pointer-events-none"
           />

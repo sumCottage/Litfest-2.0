@@ -109,7 +109,7 @@ const ElysiumTitle = memo(function ElysiumTitle({
 
       <svg
         viewBox="0 0 912 325"
-        className="w-full h-auto overflow-visible drop-shadow-[0_14px_26px_rgba(0,0,0,0.92)]"
+        className="w-full h-auto overflow-visible md:drop-shadow-[0_14px_26px_rgba(0,0,0,0.92)]"
         role="img"
         aria-label="Elysium"
       >

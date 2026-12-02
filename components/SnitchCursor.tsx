@@ -1,26 +1,38 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import gsap from 'gsap';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface SnitchCursorProps {
   active: boolean;
+}
+
+function subscribeToFinePointer(callback: () => void) {
+  const mq = window.matchMedia('(pointer: fine)');
+  mq.addEventListener?.('change', callback);
+  return () => mq.removeEventListener?.('change', callback);
+}
+
+function getFinePointerSnapshot() {
+  return window.matchMedia('(pointer: fine)').matches;
+}
+
+function getFinePointerServerSnapshot() {
+  return false;
 }
 
 export default function SnitchCursor({ active }: SnitchCursorProps) {
   const snitchRef = useRef<HTMLDivElement | null>(null);
   const leftWingRef = useRef<HTMLImageElement | null>(null);
   const rightWingRef = useRef<HTMLImageElement | null>(null);
-  const [isPointerFine, setIsPointerFine] = useState(true);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(pointer: fine)');
-    const updateMode = () => setIsPointerFine(mq.matches);
-    updateMode();
-    mq.addEventListener?.('change', updateMode);
-    return () => mq.removeEventListener?.('change', updateMode);
-  }, []);
+  const isPointerFine = useSyncExternalStore(
+    subscribeToFinePointer,
+    getFinePointerSnapshot,
+    getFinePointerServerSnapshot,
+  );
+  const isMobile = useIsMobile();
+  const isDesktopPointer = isPointerFine && !isMobile;
 
   useEffect(() => {
     if (!active) {
@@ -28,7 +40,7 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
       return;
     }
 
-    if (isPointerFine) {
+    if (isDesktopPointer) {
       document.body.classList.add('snitch-cursor-active');
     } else {
       document.body.classList.remove('snitch-cursor-active');
@@ -55,16 +67,17 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
           y: pos.y,
           rotation: 0,
         });
-        if (isPointerFine) {
+        if (isDesktopPointer) {
           const setX = gsap.quickSetter(snitchEl, 'x', 'px');
           const setY = gsap.quickSetter(snitchEl, 'y', 'px');
-          const handleMove = (e: MouseEvent) => {
+          const handleMove = (e: PointerEvent) => {
+            if (e.pointerType && e.pointerType !== 'mouse') return;
             setX(e.clientX);
             setY(e.clientY);
           };
-          window.addEventListener('mousemove', handleMove, { passive: true });
+          window.addEventListener('pointermove', handleMove, { passive: true });
           cleanups.push(() =>
-            window.removeEventListener('mousemove', handleMove),
+            window.removeEventListener('pointermove', handleMove),
           );
         }
         return;
@@ -89,10 +102,6 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
         ease: 'sine.inOut',
       });
 
-      const target = { x: pos.x, y: pos.y };
-      let time = 0;
-      let lastTapTime = 0;
-
       // Dramatic fly-in from top-right when landing page opens
       gsap.fromTo(
         snitchEl,
@@ -100,7 +109,7 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
         { autoAlpha: 1, scale: 1, duration: 0.9, ease: 'back.out(1.4)' },
       );
 
-      if (isPointerFine) {
+      if (isDesktopPointer) {
         // Desktop: follow mouse cursor with reused quickTo tweens and aerodynamic banking
         const xTo = gsap.quickTo(snitchEl, 'x', {
           duration: 0.22,
@@ -117,15 +126,15 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
         let lastX = pos.x;
         let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
-        const handleMove = (e: MouseEvent | PointerEvent) => {
-          if ('pointerType' in e && e.pointerType && e.pointerType !== 'mouse') {
+        const handleMove = (e: PointerEvent) => {
+          if (e.pointerType && e.pointerType !== 'mouse') {
             return;
           }
           const dx = e.clientX - lastX;
           lastX = e.clientX;
           xTo(e.clientX);
           yTo(e.clientY);
-          rotTo(Math.max(-24, Math.min(24, dx * 0.6)));
+          rotTo(gsap.utils.clamp(-24, 24, dx * 0.6));
           clearTimeout(settleTimer);
           settleTimer = setTimeout(() => rotTo(0), 120);
         };
@@ -140,27 +149,37 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
           });
         };
 
-        window.addEventListener('mousemove', handleMove, { passive: true });
         window.addEventListener('pointermove', handleMove, { passive: true });
         window.addEventListener('mousedown', handleDown, { passive: true });
 
         cleanups.push(() => {
           clearTimeout(settleTimer);
-          window.removeEventListener('mousemove', handleMove);
           window.removeEventListener('pointermove', handleMove);
           window.removeEventListener('mousedown', handleDown);
         });
       } else {
-        // Mobile / Touch: graceful autonomous figure-8 patrol + swoop to any tap
+        // Mobile / Touch: autonomous figure-8 patrol + swoop to any tap
         const setX = gsap.quickSetter(snitchEl, 'x', 'px');
         const setY = gsap.quickSetter(snitchEl, 'y', 'px');
         const setRot = gsap.quickSetter(snitchEl, 'rotation', 'deg');
 
-        const handleTouch = (e: TouchEvent | PointerEvent) => {
-          const touch = 'touches' in e ? e.touches?.[0] : e;
-          if (touch && typeof touch.clientX === 'number') {
-            target.x = touch.clientX;
-            target.y = touch.clientY - 24;
+        const target = { x: pos.x, y: pos.y };
+        let time = 0;
+        let lastTapTime = 0;
+        let vpW = window.innerWidth;
+        let vpH = window.innerHeight;
+
+        const onResize = () => {
+          if (window.innerWidth !== vpW) {
+            vpW = window.innerWidth;
+            vpH = window.innerHeight;
+          }
+        };
+
+        const handleTouch = (e: PointerEvent) => {
+          if (typeof e.clientX === 'number') {
+            target.x = e.clientX;
+            target.y = e.clientY - 24;
             lastTapTime = Date.now();
             gsap.fromTo(
               snitchEl,
@@ -175,7 +194,7 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
           }
         };
 
-        window.addEventListener('touchstart', handleTouch, { passive: true });
+        window.addEventListener('resize', onResize, { passive: true });
         window.addEventListener('pointerdown', handleTouch, { passive: true });
 
         const tickMobile = () => {
@@ -183,10 +202,8 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
           const now = Date.now();
 
           if (now - lastTapTime > 2200) {
-            const w = window.innerWidth;
-            const h = window.innerHeight;
-            target.x = w * 0.5 + Math.sin(time) * (w * 0.34);
-            target.y = h * 0.28 + Math.sin(time * 2) * (h * 0.12);
+            target.x = vpW * 0.5 + Math.sin(time) * (vpW * 0.34);
+            target.y = vpH * 0.28 + Math.sin(time * 2) * (vpH * 0.12);
           }
 
           const dx = target.x - pos.x;
@@ -196,7 +213,7 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
           pos.y += dy * 0.075;
 
           const hoverY = Math.sin(time * 3) * 4;
-          const bankAngle = Math.max(-26, Math.min(26, dx * 0.32));
+          const bankAngle = gsap.utils.clamp(-26, 26, dx * 0.32);
 
           setX(pos.x);
           setY(pos.y + hoverY);
@@ -206,7 +223,7 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
         gsap.ticker.add(tickMobile);
 
         cleanups.push(() => {
-          window.removeEventListener('touchstart', handleTouch);
+          window.removeEventListener('resize', onResize);
           window.removeEventListener('pointerdown', handleTouch);
           gsap.ticker.remove(tickMobile);
         });
@@ -216,16 +233,17 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
     return () => {
       document.body.classList.remove('snitch-cursor-active');
       cleanups.forEach((fn) => fn());
+      gsap.killTweensOf(snitchEl);
       ctx.revert();
     };
-  }, [active, isPointerFine]);
+  }, [active, isDesktopPointer]);
 
   if (!active) return null;
 
   return (
     <div
       ref={snitchRef}
-      className={`snitch-cursor ${!isPointerFine ? 'snitch-mobile' : ''}`}
+      className={`snitch-cursor ${!isDesktopPointer ? 'snitch-mobile' : ''}`}
       aria-hidden="true"
     >
       <div className="snitch-cursor-aura" />
@@ -234,6 +252,7 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
         ref={leftWingRef}
         src="/assets/webp/snitch-wing-left.webp"
         alt=""
+        decoding="async"
         className="snitch-layer snitch-wing-left"
         draggable={false}
       />
@@ -242,6 +261,7 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
         ref={rightWingRef}
         src="/assets/webp/snitch-wing-right.webp"
         alt=""
+        decoding="async"
         className="snitch-layer snitch-wing-right"
         draggable={false}
       />
@@ -249,6 +269,7 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
       <img
         src="/assets/webp/snitch-orb.webp"
         alt=""
+        decoding="async"
         className="snitch-layer snitch-orb-img"
         draggable={false}
       />

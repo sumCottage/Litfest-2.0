@@ -87,6 +87,36 @@ html.lenis body {
   }
 }
 
+@keyframes preloaderGlow {
+  0%,
+  100% {
+    transform: scale3d(0.96, 0.96, 1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale3d(1.06, 1.06, 1);
+    opacity: 0.9;
+  }
+}
+
+@keyframes preloaderRingSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes preloaderShimmer {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  100% {
+    transform: translate3d(220%, 0, 0);
+  }
+}
+
 .animate-silver-sheen {
   animation: silver-sheen 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
@@ -95,10 +125,25 @@ html.lenis body {
   animation: scroll-breath 2.6s ease-in-out infinite;
 }
 
+.animate-preloader-glow {
+  animation: preloaderGlow 2.8s ease-in-out infinite;
+}
+
+.animate-preloader-spin {
+  animation: preloaderRingSpin 14s linear infinite;
+}
+
+.animate-preloader-shimmer {
+  animation: preloaderShimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 /* Respect reduced motion globally */
 @media (prefers-reduced-motion: reduce) {
   .animate-silver-sheen,
   .animate-scroll-breath,
+  .animate-preloader-glow,
+  .animate-preloader-spin,
+  .animate-preloader-shimmer,
   [data-scroll-state] button {
     animation: none !important;
   }
@@ -121,7 +166,7 @@ body.snitch-cursor-active * {
   margin-left: -18px;
   margin-top: -54px;
   pointer-events: none;
-  z-index: 9999;
+  z-index: 9000;
   will-change: transform;
   filter: drop-shadow(0 0 10px rgba(255, 215, 110, 0.55));
 }
@@ -206,4 +251,11 @@ body.snitch-cursor-active * {
 
 .animate-cloud-drift-reverse {
   animation: cloudDriftReverse 22s ease-in-out infinite;
+}
+
+/* Desktop-only SVG turbulence grain for AboutPlaque (skipped on mobile/coarse GPUs) */
+@media (min-width: 768px) and (pointer: fine) {
+  .about-plaque-grain {
+    filter: url(#emerald-patina-grain);
+  }
 }

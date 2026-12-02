@@ -16,6 +16,14 @@ function getServerSnapshot() {
   return false
 }
 
+export function isCoarsePointerOrMobile() {
+  if (typeof window === "undefined") return false
+  return (
+    window.innerWidth < MOBILE_BREAKPOINT ||
+    window.matchMedia("(pointer: coarse)").matches
+  )
+}
+
 export function useIsMobile() {
   return React.useSyncExternalStore(
     subscribeToMobile,

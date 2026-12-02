@@ -3,12 +3,14 @@
 import {
   forwardRef,
   memo,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
   useState,
 } from 'react';
 import Image from 'next/image';
+import { isCoarsePointerOrMobile } from '@/hooks/use-mobile';
 import {
   computeCanvasPortalDrawParams,
   type PortalFrameLayout,
@@ -43,111 +45,143 @@ const AlohomoraPortalCanvas = memo(
   const lastScaleRef = useRef<number>(1);
   const lastOpacityRef = useRef<number>(1);
   const lastPaintedScaleRef = useRef<number>(-1);
+  const viewportSizeRef = useRef<{ width: number; height: number }>({
+    width: 0,
+    height: 0,
+  });
+  const lastInnerWidthRef = useRef<number>(0);
   const [canvasReady, setCanvasReady] = useState(false);
 
-  const paintFrame = (scale: number, opacity: number, force = false) => {
+  const syncViewportSize = useCallback((force = false) => {
+    const innerW = Math.round(window.innerWidth);
+    if (!force && isCoarsePointerOrMobile() && innerW === lastInnerWidthRef.current) {
+      return false;
+    }
+    lastInnerWidthRef.current = innerW;
     const container = containerRef.current;
-    const canvas = canvasRef.current;
-    const img = imageRef.current;
+    const vw = container?.clientWidth || innerW;
+    const vh = container?.clientHeight || window.innerHeight;
+    viewportSizeRef.current = {
+      width: Math.max(1, Math.round(vw)),
+      height: Math.max(1, Math.round(vh)),
+    };
+    return true;
+  }, []);
 
-    lastScaleRef.current = scale;
-    lastOpacityRef.current = opacity;
+  const paintFrame = useCallback(
+    (scale: number, opacity: number, force = false) => {
+      const container = containerRef.current;
+      const canvas = canvasRef.current;
+      const img = imageRef.current;
 
-    if (container) {
-      container.style.opacity = String(opacity);
-      container.style.pointerEvents = opacity <= 0.01 ? 'none' : 'auto';
-    }
+      lastScaleRef.current = scale;
+      lastOpacityRef.current = opacity;
 
-    if (!canvas || !img || !img.complete || img.naturalWidth === 0) {
-      return;
-    }
-
-    // Skip GPU work while fully hidden, but reset cached scale so returning forces a fresh full paint
-    if (opacity <= 0.005) {
-      lastPaintedScaleRef.current = -1;
-      return;
-    }
-
-    const vw = window.visualViewport?.width ?? window.innerWidth;
-    const vh = window.visualViewport?.height ?? window.innerHeight;
-    const safeW = Math.max(1, Math.round(vw));
-    const safeH = Math.max(1, Math.round(vh));
-    const isMobile = safeW < 768;
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75);
-    const targetW = Math.max(1, Math.round(safeW * dpr));
-    const targetH = Math.max(1, Math.round(safeH * dpr));
-    const sizeChanged = canvas.width !== targetW || canvas.height !== targetH;
-
-    if (
-      !force &&
-      !sizeChanged &&
-      Math.abs(scale - lastPaintedScaleRef.current) < 0.0005
-    ) {
-      return;
-    }
-
-    if (sizeChanged) {
-      canvas.width = targetW;
-      canvas.height = targetH;
-    }
-
-    const ctx = canvas.getContext('2d', { alpha: false });
-    if (!ctx) return;
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-
-    // Fill matching deep nocturnal emerald backdrop behind tall portrait seams
-    ctx.fillStyle = '#061517';
-    ctx.fillRect(0, 0, safeW, safeH);
-
-    const activeLayout = layoutRef.current;
-    const { drawX, drawY, drawW, drawH, frameTop, frameBottom } =
-      computeCanvasPortalDrawParams(safeW, safeH, activeLayout, scale);
-
-    ctx.drawImage(img, drawX, drawY, drawW, drawH);
-
-    // On tall mobile screens whose height exceeds the portrait artwork, paint soft top/bottom
-    // emerald edge feathers directly on canvas (zero CSS mask-image render-pass overhead).
-    if (activeLayout.needsVerticalFeather && scale < 1.35) {
-      const featherAlpha = Math.max(0, Math.min(1, 1 - (scale - 1) / 0.35));
-      const featherSpan = Math.max(32, Math.round(activeLayout.heightPx * 0.075));
-
-      if (frameTop > 0) {
-        const topGrad = ctx.createLinearGradient(
-          0,
-          frameTop,
-          0,
-          frameTop + featherSpan,
-        );
-        topGrad.addColorStop(0, `rgba(6, 21, 23, ${featherAlpha})`);
-        topGrad.addColorStop(1, 'rgba(6, 21, 23, 0)');
-        ctx.fillStyle = topGrad;
-        ctx.fillRect(0, Math.max(0, frameTop - 2), safeW, featherSpan + 2);
+      if (container) {
+        const hidden = opacity <= 0.01;
+        container.style.opacity = String(opacity);
+        container.style.visibility = hidden ? 'hidden' : 'visible';
+        container.style.pointerEvents = hidden ? 'none' : 'auto';
       }
 
-      if (frameBottom < safeH) {
-        const botGrad = ctx.createLinearGradient(
-          0,
-          frameBottom - featherSpan,
-          0,
-          frameBottom,
-        );
-        botGrad.addColorStop(0, 'rgba(6, 21, 23, 0)');
-        botGrad.addColorStop(1, `rgba(6, 21, 23, ${featherAlpha})`);
-        ctx.fillStyle = botGrad;
-        ctx.fillRect(
-          0,
-          frameBottom - featherSpan,
-          safeW,
-          featherSpan + 2,
-        );
+      if (!canvas || !img || !img.complete || img.naturalWidth === 0) {
+        return;
       }
-    }
 
-    lastPaintedScaleRef.current = scale;
-  };
+      // Skip GPU work while hidden or tab is backgrounded; reset cached scale so returning forces a fresh paint
+      if (opacity <= 0.01 || document.visibilityState === 'hidden') {
+        lastPaintedScaleRef.current = -1;
+        return;
+      }
+
+      if (
+        viewportSizeRef.current.width === 0 ||
+        viewportSizeRef.current.height === 0
+      ) {
+        syncViewportSize(true);
+      }
+      const { width: safeW, height: safeH } = viewportSizeRef.current;
+      const isMobile = safeW < 768;
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75);
+      const targetW = Math.max(1, Math.round(safeW * dpr));
+      const targetH = Math.max(1, Math.round(safeH * dpr));
+      const sizeChanged = canvas.width !== targetW || canvas.height !== targetH;
+
+      if (
+        !force &&
+        !sizeChanged &&
+        Math.abs(scale - lastPaintedScaleRef.current) < 0.0005
+      ) {
+        return;
+      }
+
+      if (sizeChanged) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      const ctx = canvas.getContext('2d', { alpha: false });
+      if (!ctx) return;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      // Fill matching deep nocturnal emerald backdrop behind tall portrait seams
+      ctx.fillStyle = '#061517';
+      ctx.fillRect(0, 0, safeW, safeH);
+
+      const activeLayout = layoutRef.current;
+      const { drawX, drawY, drawW, drawH, frameTop, frameBottom } =
+        computeCanvasPortalDrawParams(safeW, safeH, activeLayout, scale);
+
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+      // On tall mobile screens whose height exceeds the portrait artwork, paint soft top/bottom
+      // emerald edge feathers directly on canvas (zero CSS mask-image render-pass overhead).
+      if (activeLayout.needsVerticalFeather && scale < 1.35) {
+        const featherAlpha = Math.max(0, Math.min(1, 1 - (scale - 1) / 0.35));
+        const featherSpan = Math.max(
+          32,
+          Math.round(activeLayout.heightPx * 0.075),
+        );
+
+        if (frameTop > 0) {
+          const topGrad = ctx.createLinearGradient(
+            0,
+            frameTop,
+            0,
+            frameTop + featherSpan,
+          );
+          topGrad.addColorStop(0, `rgba(6, 21, 23, ${featherAlpha})`);
+          topGrad.addColorStop(1, 'rgba(6, 21, 23, 0)');
+          ctx.fillStyle = topGrad;
+          ctx.fillRect(0, Math.max(0, frameTop - 2), safeW, featherSpan + 2);
+        }
+
+        if (frameBottom < safeH) {
+          const botGrad = ctx.createLinearGradient(
+            0,
+            frameBottom - featherSpan,
+            0,
+            frameBottom,
+          );
+          botGrad.addColorStop(0, 'rgba(6, 21, 23, 0)');
+          botGrad.addColorStop(1, `rgba(6, 21, 23, ${featherAlpha})`);
+          ctx.fillStyle = botGrad;
+          ctx.fillRect(
+            0,
+            frameBottom - featherSpan,
+            safeW,
+            featherSpan + 2,
+          );
+        }
+      }
+
+      lastPaintedScaleRef.current = scale;
+    },
+    [syncViewportSize],
+  );
 
   useImperativeHandle(ref, () => ({
     renderPortal(scale: number, opacity: number) {
@@ -158,8 +192,35 @@ const AlohomoraPortalCanvas = memo(
   // Keep layout ref current and force crisp repaint on viewport/orientation changes
   useEffect(() => {
     layoutRef.current = layout;
+    syncViewportSize(true);
     paintFrame(lastScaleRef.current, lastOpacityRef.current, true);
-  }, [layout]);
+  }, [layout, paintFrame, syncViewportSize]);
+
+  // Ignore vertical-only mobile URL-bar resize events; only resize canvas on width/orientation changes
+  useEffect(() => {
+    let orientationRaf = 0;
+    const onResize = () => {
+      if (syncViewportSize(false)) {
+        paintFrame(lastScaleRef.current, lastOpacityRef.current, true);
+      }
+    };
+    const onOrientationChange = () => {
+      window.cancelAnimationFrame(orientationRaf);
+      orientationRaf = window.requestAnimationFrame(() => {
+        syncViewportSize(true);
+        paintFrame(lastScaleRef.current, lastOpacityRef.current, true);
+      });
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onOrientationChange, {
+      passive: true,
+    });
+    return () => {
+      window.cancelAnimationFrame(orientationRaf);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onOrientationChange);
+    };
+  }, [paintFrame, syncViewportSize]);
 
   // Preload and decode the active responsive ALOHOMORA artwork into an HTMLImageElement
   useEffect(() => {
@@ -198,7 +259,7 @@ const AlohomoraPortalCanvas = memo(
       cancelled = true;
       document.removeEventListener('visibilitychange', handleResume);
     };
-  }, [layout.imageSrc]);
+  }, [layout.imageSrc, paintFrame]);
 
   return (
     <div
@@ -220,6 +281,8 @@ const AlohomoraPortalCanvas = memo(
             alt="Alohomora engraved gothic plaque surrounded by Literary Club arcane crests"
             fill
             priority
+            fetchPriority="high"
+            decoding="async"
             sizes="100vw"
             referrerPolicy="no-referrer"
             className="object-cover"

@@ -17,7 +17,7 @@ export const ALOHOMORA_DESKTOP_SRC = '/assets/webp/alohomora-desktop.webp';
 export const ALOHOMORA_MOBILE_SRC = '/assets/webp/alohomora-mobile.webp';
 export const CASTLE_ARTWORK_SRC = '/assets/webp/gothic-castle.webp';
 export const CLUB_CREST_SRC = '/assets/webp/literary-club-crest.webp';
-export const EVENTS_STADIUM_SRC = '/assets/events-stadium-bg.jpg';
+export const EVENTS_STADIUM_SRC = '/assets/webp/events-stadium-bg.webp';
 
 /**
  * Exact hollow center of the middle "O" in ALOHOMORA inside

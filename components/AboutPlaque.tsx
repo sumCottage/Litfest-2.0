@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useCallback, useRef } from 'react';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface AboutPlaqueProps {
   onBackToElysium?: () => void;
@@ -64,14 +65,15 @@ export const ABOUT_INK_LINES: {
 ];
 
 const AboutPlaque = memo(function AboutPlaque({
-  onBackToElysium,
   onRegisterInkLine,
   inkDividerRef,
 }: AboutPlaqueProps) {
   const sheenRef = useRef<SVGEllipseElement | null>(null);
+  const isMobile = useIsMobile();
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType === 'touch') return;
       const sheen = sheenRef.current;
       if (!sheen) return;
       const rect = e.currentTarget.getBoundingClientRect();
@@ -98,191 +100,199 @@ const AboutPlaque = memo(function AboutPlaque({
       <div
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="relative w-full drop-shadow-[0_28px_56px_rgba(0,0,0,0.92)]"
+        className="relative w-full md:drop-shadow-[0_28px_56px_rgba(0,0,0,0.92)]"
       >
-        {/* Sculpted Gothic Emerald Slate Molding & Brushed Verdigris-Silver Plate */}
-        <svg
-          viewBox="0 0 680 526"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full pointer-events-none select-none"
-        >
-          <defs>
-            {/* Carved dark obsidian-emerald molding */}
-            <linearGradient
-              id="about-frame-emerald"
-              x1="15%"
-              y1="0%"
-              x2="85%"
-              y2="100%"
-            >
-              <stop offset="0%" stopColor="#264b4b" />
-              <stop offset="24%" stopColor="#163233" />
-              <stop offset="58%" stopColor="#0d2021" />
-              <stop offset="88%" stopColor="#183637" />
-              <stop offset="100%" stopColor="#071213" />
-            </linearGradient>
-
-            {/* Recessed carved inner emerald bevel */}
-            <linearGradient
-              id="about-frame-inner"
-              x1="0%"
-              y1="0%"
-              x2="0%"
-              y2="100%"
-            >
-              <stop offset="0%" stopColor="#356160" />
-              <stop offset="35%" stopColor="#102526" />
-              <stop offset="100%" stopColor="#061011" />
-            </linearGradient>
-
-            {/* Moonlit antique verdigris-silver plate lit from top-center */}
-            <radialGradient
-              id="about-verdigris-plate"
-              cx="50%"
-              cy="20%"
-              r="82%"
-              fx="50%"
-              fy="10%"
-            >
-              <stop offset="0%" stopColor="#d2e4e1" />
-              <stop offset="28%" stopColor="#adc7c4" />
-              <stop offset="58%" stopColor="#85a6a4" />
-              <stop offset="85%" stopColor="#618281" />
-              <stop offset="100%" stopColor="#466364" />
-            </radialGradient>
-
-            {/* Moonlit emerald sheen clipped strictly inside the inner plate */}
-            <radialGradient id="about-moon-sheen" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#e8fffd" stopOpacity="0.26" />
-              <stop offset="48%" stopColor="#a7dbd7" stopOpacity="0.08" />
-              <stop offset="100%" stopColor="#a7dbd7" stopOpacity="0" />
-            </radialGradient>
-
-            <clipPath id="about-plate-clip">
-              <path d={VERDIGRIS_PLATE_PATH} />
-            </clipPath>
-
-            {/* Subtle horizontal brushed weathered patina grain */}
-            <filter
-              id="emerald-patina-grain"
-              x="0%"
-              y="0%"
-              width="100%"
-              height="100%"
-            >
-              <feTurbulence
-                type="fractalNoise"
-                baseFrequency="0.014 0.16"
-                numOctaves="2"
-                seed="23"
-                result="grain"
-              />
-              <feColorMatrix
-                type="matrix"
-                values="0 0 0 0 0.05
-                        0 0 0 0 0.16
-                        0 0 0 0 0.17
-                        0 0 0 0.16 0"
-                in="grain"
-                result="tintedGrain"
-              />
-              <feComposite
-                in="tintedGrain"
-                in2="SourceAlpha"
-                operator="in"
-                result="clippedGrain"
-              />
-              <feBlend
-                in="SourceGraphic"
-                in2="clippedGrain"
-                mode="multiply"
-              />
-            </filter>
-          </defs>
-
-          {/* Outer carved emerald slate body */}
-          <path
-            d={OUTER_FRAME_PATH}
-            fill="url(#about-frame-emerald)"
-            stroke="#040c0d"
-            strokeWidth="3"
-          />
-
-          {/* Subtle top arch moonlight catchlight */}
-          <path
-            d={OUTER_FRAME_PATH}
-            fill="none"
-            stroke="rgba(164, 218, 214, 0.3)"
-            strokeWidth="1.4"
-            transform="translate(0, 1.5) scale(0.996)"
-          />
-
-          {/* Carved double-bevel inner molding */}
-          <path
-            d={INNER_BEVEL_PATH}
-            fill="url(#about-frame-inner)"
-            stroke="#050e0f"
-            strokeWidth="2.5"
-          />
-
-          {/* Brushed antique silver-verdigris plate */}
-          <path
-            d={VERDIGRIS_PLATE_PATH}
-            fill="url(#about-verdigris-plate)"
-            filter="url(#emerald-patina-grain)"
-            stroke="#0d2122"
-            strokeWidth="2"
-          />
-
-          {/* Pointer-reactive moonlit emerald sheen strictly clipped to plate silhouette */}
-          <g clipPath="url(#about-plate-clip)">
-            <ellipse
-              ref={sheenRef}
-              cx="340"
-              cy="132"
-              rx="250"
-              ry="165"
-              fill="url(#about-moon-sheen)"
-            />
-          </g>
-
-          {/* Recessed inner shadow rim along the plate edge */}
-          <path
-            d={VERDIGRIS_PLATE_PATH}
-            fill="none"
-            stroke="rgba(6, 22, 24, 0.44)"
-            strokeWidth="6"
-          />
-
-          {/* Subtle engraved inner hairline border */}
-          <path
-            d={VERDIGRIS_PLATE_PATH}
-            fill="none"
-            stroke="rgba(16, 46, 48, 0.36)"
-            strokeWidth="1.2"
-            transform="translate(10.2, 7.9) scale(0.97)"
-          />
-        </svg>
-
-        {/* 6 perfectly circular raised tarnished pewter-emerald rivets */}
+        {/* Isolated static gothic frame & rivets layer (rasterized once separately from animated ink lines) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[5]"
+          className="pointer-events-none absolute inset-0"
+          style={{ transform: 'translate3d(0, 0, 0)' }}
         >
-          {EMERALD_RIVETS.map((rivet, idx) => (
-            <span
-              key={idx}
-              className="absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 rounded-full border border-[#142b2c]"
-              style={{
-                left: rivet.leftPct,
-                top: rivet.topPct,
-                background:
-                  'radial-gradient(circle at 34% 30%, #e6f5f3 0%, #89a9a8 46%, #365455 84%, #102021 100%)',
-                boxShadow: '1px 2px 3px rgba(3, 12, 13, 0.68)',
-              }}
+          {/* Sculpted Gothic Emerald Slate Molding & Brushed Verdigris-Silver Plate */}
+          <svg
+            viewBox="0 0 680 526"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full pointer-events-none select-none"
+          >
+            <defs>
+              {/* Carved dark obsidian-emerald molding */}
+              <linearGradient
+                id="about-frame-emerald"
+                x1="15%"
+                y1="0%"
+                x2="85%"
+                y2="100%"
+              >
+                <stop offset="0%" stopColor="#264b4b" />
+                <stop offset="24%" stopColor="#163233" />
+                <stop offset="58%" stopColor="#0d2021" />
+                <stop offset="88%" stopColor="#183637" />
+                <stop offset="100%" stopColor="#071213" />
+              </linearGradient>
+
+              {/* Recessed carved inner emerald bevel */}
+              <linearGradient
+                id="about-frame-inner"
+                x1="0%"
+                y1="0%"
+                x2="0%"
+                y2="100%"
+              >
+                <stop offset="0%" stopColor="#356160" />
+                <stop offset="35%" stopColor="#102526" />
+                <stop offset="100%" stopColor="#061011" />
+              </linearGradient>
+
+              {/* Moonlit antique verdigris-silver plate lit from top-center */}
+              <radialGradient
+                id="about-verdigris-plate"
+                cx="50%"
+                cy="20%"
+                r="82%"
+                fx="50%"
+                fy="10%"
+              >
+                <stop offset="0%" stopColor="#d2e4e1" />
+                <stop offset="28%" stopColor="#adc7c4" />
+                <stop offset="58%" stopColor="#85a6a4" />
+                <stop offset="85%" stopColor="#618281" />
+                <stop offset="100%" stopColor="#466364" />
+              </radialGradient>
+
+              {/* Moonlit emerald sheen clipped strictly inside the inner plate */}
+              <radialGradient id="about-moon-sheen" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#e8fffd" stopOpacity="0.26" />
+                <stop offset="48%" stopColor="#a7dbd7" stopOpacity="0.08" />
+                <stop offset="100%" stopColor="#a7dbd7" stopOpacity="0" />
+              </radialGradient>
+
+              <clipPath id="about-plate-clip">
+                <path d={VERDIGRIS_PLATE_PATH} />
+              </clipPath>
+
+              {/* Subtle horizontal brushed weathered patina grain (desktop only) */}
+              {!isMobile && (
+                <filter
+                  id="emerald-patina-grain"
+                  x="0%"
+                  y="0%"
+                  width="100%"
+                  height="100%"
+                >
+                  <feTurbulence
+                    type="fractalNoise"
+                    baseFrequency="0.014 0.16"
+                    numOctaves="2"
+                    seed="23"
+                    result="grain"
+                  />
+                  <feColorMatrix
+                    type="matrix"
+                    values="0 0 0 0 0.05
+                            0 0 0 0 0.16
+                            0 0 0 0 0.17
+                            0 0 0 0.16 0"
+                    in="grain"
+                    result="tintedGrain"
+                  />
+                  <feComposite
+                    in="tintedGrain"
+                    in2="SourceAlpha"
+                    operator="in"
+                    result="clippedGrain"
+                  />
+                  <feBlend
+                    in="SourceGraphic"
+                    in2="clippedGrain"
+                    mode="multiply"
+                  />
+                </filter>
+              )}
+            </defs>
+
+            {/* Outer carved emerald slate body */}
+            <path
+              d={OUTER_FRAME_PATH}
+              fill="url(#about-frame-emerald)"
+              stroke="#040c0d"
+              strokeWidth="3"
             />
-          ))}
+
+            {/* Subtle top arch moonlight catchlight */}
+            <path
+              d={OUTER_FRAME_PATH}
+              fill="none"
+              stroke="rgba(164, 218, 214, 0.3)"
+              strokeWidth="1.4"
+              transform="translate(0, 1.5) scale(0.996)"
+            />
+
+            {/* Carved double-bevel inner molding */}
+            <path
+              d={INNER_BEVEL_PATH}
+              fill="url(#about-frame-inner)"
+              stroke="#050e0f"
+              strokeWidth="2.5"
+            />
+
+            {/* Brushed antique silver-verdigris plate */}
+            <path
+              d={VERDIGRIS_PLATE_PATH}
+              fill="url(#about-verdigris-plate)"
+              className="about-plaque-grain"
+              stroke="#0d2122"
+              strokeWidth="2"
+            />
+
+            {/* Pointer-reactive moonlit emerald sheen strictly clipped to plate silhouette */}
+            <g clipPath="url(#about-plate-clip)">
+              <ellipse
+                ref={sheenRef}
+                cx="340"
+                cy="132"
+                rx="250"
+                ry="165"
+                fill="url(#about-moon-sheen)"
+              />
+            </g>
+
+            {/* Recessed inner shadow rim along the plate edge */}
+            <path
+              d={VERDIGRIS_PLATE_PATH}
+              fill="none"
+              stroke="rgba(6, 22, 24, 0.44)"
+              strokeWidth="6"
+            />
+
+            {/* Subtle engraved inner hairline border */}
+            <path
+              d={VERDIGRIS_PLATE_PATH}
+              fill="none"
+              stroke="rgba(16, 46, 48, 0.36)"
+              strokeWidth="1.2"
+              transform="translate(10.2, 7.9) scale(0.97)"
+            />
+          </svg>
+
+          {/* 6 perfectly circular raised tarnished pewter-emerald rivets */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[5]"
+          >
+            {EMERALD_RIVETS.map((rivet, idx) => (
+              <span
+                key={idx}
+                className="absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 rounded-full border border-[#142b2c] md:shadow-[1px_2px_3px_rgba(3,12,13,0.68)]"
+                style={{
+                  left: rivet.leftPct,
+                  top: rivet.topPct,
+                  background:
+                    'radial-gradient(circle at 34% 30%, #e6f5f3 0%, #89a9a8 46%, #365455 84%, #102021 100%)',
+                }}
+              />
+            ))}
+          </div>
         </div>
 
         {/* Magical Ink-Seep About Copy safely contained within the emerald plate */}
@@ -290,7 +300,7 @@ const AboutPlaque = memo(function AboutPlaque({
           <h2
             id="about-plaque-heading"
             ref={(el) => onRegisterInkLine(0, el)}
-            className="font-[family-name:var(--font-medieval)] text-2xl sm:text-3xl tracking-wide text-[#071516] [text-shadow:0_1px_0_rgba(220,242,240,0.45)] text-balance opacity-0 will-change-[opacity,transform]"
+            className="font-[family-name:var(--font-medieval)] text-2xl sm:text-3xl tracking-wide text-[#071516] [text-shadow:0_1px_0_rgba(220,242,240,0.45)] text-balance opacity-0"
           >
             {ABOUT_INK_LINES[0].text}
           </h2>
@@ -299,7 +309,7 @@ const AboutPlaque = memo(function AboutPlaque({
           <div
             ref={inkDividerRef}
             aria-hidden="true"
-            className="mt-3 mb-4 sm:mt-4 sm:mb-5 h-px w-28 sm:w-36 bg-gradient-to-r from-transparent via-[#0e2a2c]/75 to-transparent origin-center scale-x-0 opacity-0 will-change-transform"
+            className="mt-3 mb-4 sm:mt-4 sm:mb-5 h-px w-28 sm:w-36 bg-gradient-to-r from-transparent via-[#0e2a2c]/75 to-transparent origin-center scale-x-0 opacity-0"
           />
 
           <div className="max-w-[42ch] space-y-3 font-[family-name:var(--font-literary)] text-[15px] sm:text-[20px] font-semibold leading-[1.52] text-[#081718] [text-shadow:0_1px_0_rgba(218,240,238,0.34)]">
@@ -307,7 +317,7 @@ const AboutPlaque = memo(function AboutPlaque({
               <p
                 key={item.id}
                 ref={(el) => onRegisterInkLine(idx + 1, el)}
-                className={`${item.desktopOnly ? 'hidden sm:block ' : ''}opacity-0 will-change-[opacity,transform]`}
+                className={`${item.desktopOnly ? 'hidden sm:block ' : ''}opacity-0`}
               >
                 {item.text}
               </p>

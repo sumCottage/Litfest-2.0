@@ -15,6 +15,7 @@ export default function nextConfig(phase: string): NextConfig {
     },
     // Allow access to remote image placeholder.
     images: {
+      minimumCacheTTL: 604800,
       remotePatterns: [
         {
           protocol: 'https',
@@ -23,6 +24,19 @@ export default function nextConfig(phase: string): NextConfig {
           pathname: '/**', // This allows any path under the hostname
         },
       ],
+    },
+    async headers() {
+      return [
+        {
+          source: '/assets/webp/:path*',
+          headers: [
+            {
+              key: 'Cache-Control',
+              value: 'public, max-age=604800, stale-while-revalidate=2592000',
+            },
+          ],
+        },
+      ];
     },
     output: 'standalone',
     transpilePackages: ['motion'],

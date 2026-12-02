@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { isCoarsePointerOrMobile } from '@/hooks/use-mobile';
 import { evaluateStormLightning } from '@/lib/scrollChoreography';
 
 export interface AtmosphereRuntimeState {
@@ -361,6 +362,9 @@ export default function WebGLAtmosphere({
 
     let disposed = false;
     let contextLost = false;
+    let isIntersecting = true;
+    let isPageVisible = document.visibilityState !== 'hidden';
+    let isRunning = false;
     let frameId = 0;
     let lastTimestamp = performance.now();
     let elapsed = 0;
@@ -368,21 +372,29 @@ export default function WebGLAtmosphere({
     let smoothPointerY = 0;
     let lastStrikeWindow = -1;
 
-    const handleContextLost = (e: Event) => {
-      e.preventDefault();
-      contextLost = true;
+    const stopLoop = () => {
+      isRunning = false;
+      if (isSoftwareGl) {
+        window.clearTimeout(frameId);
+      } else {
+        window.cancelAnimationFrame(frameId);
+      }
+      frameId = 0;
     };
-    const handleContextRestored = () => {
-      contextLost = false;
-    };
-    canvas.addEventListener('webglcontextlost', handleContextLost, false);
-    canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
 
-    const handleResize = () => {
+    let lastWindowWidth = window.innerWidth;
+    let orientationRaf = 0;
+
+    const handleResize = (force = false) => {
       if (!container || disposed) return;
+      const innerW = window.innerWidth;
+      if (!force && isCoarsePointerOrMobile() && innerW === lastWindowWidth) {
+        return;
+      }
+      lastWindowWidth = innerW;
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
-      const mobileNow = window.innerWidth < 768;
+      const mobileNow = innerW < 768;
       const nextRatio = isSoftwareGl
         ? 1
         : Math.min(window.devicePixelRatio || 1, mobileNow ? 1.15 : 1.5);
@@ -393,7 +405,15 @@ export default function WebGLAtmosphere({
       particleCamera.aspect = w / h;
       particleCamera.updateProjectionMatrix();
     };
-    window.addEventListener('resize', handleResize, { passive: true });
+    const onResize = () => handleResize(false);
+    const onOrientationChange = () => {
+      window.cancelAnimationFrame(orientationRaf);
+      orientationRaf = window.requestAnimationFrame(() => handleResize(true));
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onOrientationChange, {
+      passive: true,
+    });
 
     const afterDraw = (cb: () => void) => {
       const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -404,7 +424,7 @@ export default function WebGLAtmosphere({
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
       const poll = () => {
-        if (disposed) {
+        if (disposed || !isRunning || !isIntersecting || !isPageVisible || contextLost) {
           if (sync) gl.deleteSync(sync);
           return;
         }
@@ -420,7 +440,10 @@ export default function WebGLAtmosphere({
     };
 
     const renderFrame = () => {
-      if (disposed) return;
+      if (disposed || !isIntersecting || !isPageVisible || contextLost) {
+        isRunning = false;
+        return;
+      }
 
       const now = performance.now();
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
@@ -467,16 +490,16 @@ export default function WebGLAtmosphere({
       particleCamera.position.x = smoothPointerX * 0.35;
       particleCamera.position.y = smoothPointerY * 0.22;
 
-      if (!contextLost && !document.hidden) {
-        renderer.clear();
-        renderer.render(fogScene, fogCamera);
-        renderer.render(particleScene, particleCamera);
-      }
+      renderer.clear();
+      renderer.render(fogScene, fogCamera);
+      renderer.render(particleScene, particleCamera);
 
       if (prefersReducedMotion) {
+        isRunning = false;
         return;
       }
 
+      isRunning = true;
       if (isSoftwareGl) {
         afterDraw(renderFrame);
       } else {
@@ -484,13 +507,63 @@ export default function WebGLAtmosphere({
       }
     };
 
-    renderFrame();
+    const startLoop = () => {
+      if (disposed || isRunning || !isIntersecting || !isPageVisible || contextLost) {
+        return;
+      }
+      isRunning = true;
+      lastTimestamp = performance.now();
+      renderFrame();
+    };
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      stopLoop();
+    };
+    const handleContextRestored = () => {
+      contextLost = false;
+      startLoop();
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost, false);
+    canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
+
+    const handleVisibilityChange = () => {
+      isPageVisible = document.visibilityState !== 'hidden';
+      if (isPageVisible) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              isIntersecting = entries.some((entry) => entry.isIntersecting);
+              if (isIntersecting) {
+                startLoop();
+              } else {
+                stopLoop();
+              }
+            },
+            { threshold: 0 },
+          )
+        : null;
+    observer?.observe(container);
+
+    startLoop();
 
     return () => {
       disposed = true;
-      window.cancelAnimationFrame(frameId);
-      window.clearTimeout(frameId);
-      window.removeEventListener('resize', handleResize);
+      stopLoop();
+      observer?.disconnect();
+      window.cancelAnimationFrame(orientationRaf);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onOrientationChange);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
 
