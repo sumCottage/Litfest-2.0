@@ -1,116 +1,146 @@
-# Elysium — Literary Club (`Litfest-2.0`)
+<div align="center">
 
-An atmospheric, scroll-choreographed web experience for **Elysium**, the Literary Club's festival showcase. Built with **Next.js 15**, **React 19**, **Three.js**, **GSAP**, **Lenis**, and **Tailwind CSS v4**, combining a WebGL storm canvas, procedural Web Audio thunder & wind ambience, interactive unrolling parchment event scrolls, and collectible-style member cards.
+# ✨ ELYSIUM — Literary Club ✨
 
----
+> *"Where ancient ink awakens in the storm, and every chapter unlocks a hidden realm."*
 
-## Features & Experience Flow
+**The official interactive web experience for the Literary Club's annual festival.**  
+Built with **Next.js 15**, **React 19**, **Three.js**, **GSAP**, **Lenis**, and **Tailwind CSS v4**.
 
-1. **Alohomora Storm Intro & Portal**
-   - Opening storm curtain with forked lightning, a custom **Golden Snitch** cursor (`SnitchCursor`), and optional Web Audio wind & thunder ambience (`GothicAmbienceEngine`, muted by default and toggled from the top bar).
-   - Scroll-driven dive through the middle **"O"** of the *Alohomora* blueprint into a brooding gothic castle (`AlohomoraPortalCanvas` + `WebGLAtmosphere`).
-2. **Elysium Title Reveal**
-   - Letter-by-letter emergence of the *Elysium* wordmark crowned by the Literary Club crest.
-3. **About (`Welcome to Elysium`)**
-   - Nocturnal emerald sanctuary backdrop with a scroll-scrubbed ink-seep reveal and a live countdown timer (`AboutPlaque`).
-4. **Who Are We?**
-   - Ornate emerald frame showcase introducing the club (`WhoAreWeSection`).
-5. **Events & Enchantments**
-   - Six interactive parchment scrolls (`ELYSIUM_EVENTS`) presented in an auto-fitting zigzag mobile view (switching to a 2-column grid in short landscape viewports) and a scrollable desktop section.
-   - Selecting any scroll unrolls the textured parchment with counter-rotating rollers (`EventsSection`, `UnrolledParchment`, `EventDetails`).
-6. **Meet Our Members**
-   - Showcases **Office Bearers** (`CORE_MEMBERS`) with an expandable **Guild Domains** selector (`Design`, `Content`, `PR`, `Management`, `Technical`, `Media and Production`, `Social Media`), displaying designations for Office Bearers and domain Leads/Co-Leads (`MeetOurMembersSection`, `MemberCard`).
-7. **Atmospheric Footer**
-   - Layered mist transition (`Footer`) with quick chapter navigation back through the experience.
+![Next.js](https://img.shields.io/badge/Next.js-15-040d0e?style=for-the-badge&logo=next.js&logoColor=e2eceb)
+![React](https://img.shields.io/badge/React-19-040d0e?style=for-the-badge&logo=react&logoColor=9cd1cd)
+![Three.js](https://img.shields.io/badge/Three.js-WebGL-040d0e?style=for-the-badge&logo=three.js&logoColor=d8b878)
+![GSAP](https://img.shields.io/badge/GSAP-ScrollTrigger-040d0e?style=for-the-badge&logo=greensock&logoColor=9cd1cd)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-040d0e?style=for-the-badge&logo=tailwindcss&logoColor=a7c8c6)
+
+</div>
 
 ---
 
-## Tech Stack
+## 🪄 Step Through the Keyhole
 
-- **Framework**: Next.js `15` (App Router), React `19`, TypeScript `5`
-- **Styling & Typography**: Tailwind CSS `v4`, `MedievalSharp` & `Cormorant Garamond` via `next/font/google`
-- **3D & Motion**: Three.js (`WebGLAtmosphere`), GSAP + ScrollTrigger, Lenis, Motion, Lucide React
-- **Audio**: Zero-dependency Web Audio API synthesizer (`lib/ambientAudio.ts`)
+Forget static fest landing pages. **Elysium** opens inside a raging storm — complete with forked lightning, a fluttering **Golden Snitch** cursor, and optional procedural wind & thunder ambience — before pulling you straight through the **"O"** of *Alohomora* into the castle grounds.
+
+### The Seven Chapters
+
+| Chapter | Realm | What Unfolds |
+| :---: | :--- | :--- |
+| **I** | **Alohomora** | Storm-veiled blueprint portal, lightning flashes & Web Audio ambience (`GothicAmbienceEngine`) |
+| **II** | **The Passage** | GPU canvas zoom diving straight through the keyhole into the brooding gothic castle |
+| **III** | **Elysium** | Crest & letter-by-letter emergence of the *Elysium* wordmark in volumetric WebGL mist |
+| **IV** | **About** | Nocturnal emerald sanctuary plaque with scroll-scrubbed ink & a live fest countdown timer |
+| **V** | **Who Are We?** | Ornate emerald frame showcase introducing the Literary Club |
+| **VI** | **Events & Enchantments** | Blood-moon stadium backdrop with **six interactive parchment scrolls** that unroll on tap |
+| **VII** | **Meet Our Members** | **Core Council** cards + expandable **7 Guild Domains**, closed out by a drifting mist footer |
 
 ---
 
-## Getting Started
+## 📜 The Six Scrolls (Events Lineup)
 
-### Prerequisites
+Tap any scroll in the archive (`data/eventsData.ts`) and watch its carved rollers rotate open:
 
-- **Node.js** `20+`
-- **npm** (or **Bun**, as `bun.lock` is also present)
+| Scroll | Event | Vibe |
+| :---: | :--- | :--- |
+| **01** | **Kabhi Quiz Kabhi Fun** | Fast, chaotic teams quiz blending literature, pop culture & trick questions |
+| **02** | **Unfiltered — Open Mic** | Poetry, shayari, singing & unscripted storytelling with live dares |
+| **03** | **Sansad Unplugged — Open Debate** | Surprise motion, two fiery camps, rapid crossfire |
+| **04** | **Plot Twist — Story Writing** | Everyone starts with the same opening line — then the genre flips mid-way |
+| **05** | **Murder Mystery** | Live whodunit packed with suspects, clues & interrogations |
+| **06** | **Literary Cosplay & Character Parade** | Books, mythology & graphic novels brought to the runway |
 
-### Installation & Development
+---
+
+## 🛡️ The Guilds Behind the Magic
+
+Under **Meet Our Members** (`data/membersData.ts`), the fest runs on the **Core Council** (*Office Bearers*) and seven specialized guilds:
+
+- 🎨 **Design Guild** (`Design`)
+- ✒️ **Chronicle Scribes** (`Content`)
+- 📣 **Envoys & Heralds** (`PR`)
+- ⚖️ **Order Stewards** (`Management`)
+- ⚡ **Arcane Engineers** (`Technical`)
+- 🎥 **Pensieve Lens** (`Media and Production`)
+- 🦉 **Owl Post** (`Social Media`)
+
+---
+
+## ⚗️ Summon It Locally
+
+Make sure **Node.js 20+** is installed, then cast the setup spells:
 
 ```bash
-# Install dependencies
+# 1. Install dependencies
 npm install
 
-# Optional: copy environment template if using AI Studio / server-side Gemini keys
+# 2. (Optional) Copy env template if configuring AI Studio / Gemini keys
 cp .env.example .env.local
 
-# Start the development server (outputs dev cache to .next-dev/)
+# 3. Light up the dev server
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Head to **[http://localhost:3000](http://localhost:3000)** and scroll to unlock the seal.
 
-### Available Scripts
+### Spellbook (Scripts)
 
-| Script | Command | Description |
-| :--- | :--- | :--- |
-| `npm run dev` | `next dev` | Runs the Next.js development server |
-| `npm run build` | `next build` | Builds the production bundle (`.next/`) |
-| `npm run start` | `next start` | Serves the production build |
-| `npm run lint` | `eslint .` | Runs ESLint across the repository |
-| `npm run clean` | `next clean` | Clears Next.js build artifacts |
+| Command | What It Does |
+| :--- | :--- |
+| `npm run dev` | Starts Next.js dev server (`.next-dev/`) |
+| `npm run build` | Compiles & prerenders the production bundle (`.next/`) |
+| `npm run start` | Serves the production build |
+| `npm run lint` | Runs ESLint across the codebase |
+| `npm run clean` | Clears Next.js build output |
 
 ---
 
-## Project Structure
+## 🗺️ Marauder's Map (Repo Layout)
 
 ```text
 Litfest-2.0/
 ├── app/
-│   ├── globals.css                 # Tailwind v4 setup, Lenis styles, custom keyframes
-│   ├── layout.tsx                  # Google Fonts (MedievalSharp, Cormorant Garamond) & metadata
+│   ├── globals.css                 # Tailwind v4, Lenis & custom keyframes
+│   ├── layout.tsx                  # MedievalSharp & Cormorant Garamond fonts + metadata
 │   ├── not-found.tsx               # Custom 404 page
-│   └── page.tsx                    # Entry page wrapping Preloader & ScrollExperience
+│   └── page.tsx                    # Preloader + ScrollExperience entry
 ├── components/
-│   ├── events/                     # EventsSection, ScrollCollection, EventScroll, ScrollRoller,
-│   │                               # UnrolledParchment, EventDetails, ScrollCloseControl
-│   ├── members/                    # MeetOurMembersSection, MemberCard
-│   ├── AboutPlaque.tsx             # Sanctuary plaque, ink-seep lines & countdown timer
-│   ├── AlohomoraPortalCanvas.tsx   # GPU canvas portal zoom
-│   ├── ElysiumTitle.tsx            # Forged Elysium wordmark
-│   ├── Footer.tsx                  # Mist footer & chapter jump links
-│   ├── GlimmerLoader.tsx           # Gold/emerald loading shimmer placeholder
+│   ├── events/                     # Interactive scroll archive & unrolling parchment modal
+│   ├── members/                    # Core Council & Guild MemberCard showcase
+│   ├── AboutPlaque.tsx             # Ink-seep About plaque & live countdown
+│   ├── AlohomoraPortalCanvas.tsx   # Canvas portal zoom into the castle
+│   ├── ElysiumTitle.tsx            # Elysium crest & animated title
+│   ├── Footer.tsx                  # Drifting mist footer & chapter jump links
+│   ├── GlimmerLoader.tsx           # Gold & emerald loading shimmer
 │   ├── Preloader.tsx               # Initial page preloader
-│   ├── ScrollExperience.tsx        # Main scroll runway, GSAP/Lenis & WebGL orchestration
+│   ├── ScrollExperience.tsx        # Master scroll runway, GSAP/Lenis & WebGL stage
 │   ├── SnitchCursor.tsx            # Animated Golden Snitch cursor
-│   ├── TopNavBar.tsx               # Fixed header with chapter links, audio & replay controls
-│   ├── WebGLAtmosphere.tsx         # Three.js storm fog, lightning & ash particles
-│   └── WhoAreWeSection.tsx         # "Who Are We?" showcase section
+│   ├── TopNavBar.tsx               # Top bar with chapter nav, sound toggle & replay
+│   ├── WebGLAtmosphere.tsx         # Three.js volumetric fog, lightning & ash
+│   └── WhoAreWeSection.tsx         # "Who Are We?" reel showcase
 ├── data/
-│   ├── eventsData.ts               # Event archive definitions (ELYSIUM_EVENTS)
-│   └── membersData.ts              # Office Bearers (CORE_MEMBERS) & Guild members (ELYSIUM_MEMBERS)
-├── hooks/
-│   └── use-mobile.ts               # Mobile viewport helper hook
+│   ├── eventsData.ts               # All 6 event scrolls
+│   └── membersData.ts              # Core Council + all Guild members
+├── hooks/use-mobile.ts             # Mobile viewport detection
 ├── lib/
-│   ├── ambientAudio.ts             # Procedural Web Audio wind & thunder engine
-│   ├── scrollChoreography.ts       # Deterministic scroll stage & portal math
-│   ├── scrollChoreography.test.ts  # Unit tests for scroll choreography math
-│   └── utils.ts                    # Shared class/utility helpers
-├── public/assets/                  # WebP artwork, member card portraits, and UI sprites
-└── next.config.ts                  # Separate .next-dev / .next distDir & asset cache headers
+│   ├── ambientAudio.ts             # Zero-dependency Web Audio wind & thunder synth
+│   ├── scrollChoreography.ts       # Scroll timeline & portal math
+│   ├── scrollChoreography.test.ts  # Choreography unit tests
+│   └── utils.ts                    # Utility helpers
+└── public/assets/                  # Scroll textures, stadium & castle art, member cards
 ```
 
 ---
 
-## Updating Content
+## ✍️ Customizing for Future Editions
 
-- **Events**: Edit `ELYSIUM_EVENTS` in `data/eventsData.ts` to update titles, descriptions, dates, venues, rules, or registration URLs.
-- **Members & Office Bearers**: Edit `CORE_MEMBERS` and `ELYSIUM_MEMBERS` in `data/membersData.ts`. Designations are automatically displayed on cards for Office Bearers (`titleBadge: 'Core Council'`) and domain Leads/Co-Leads (`role` containing `Lead` or `Co-Lead`).
-- **Countdown Target & About Copy**: Update `PROPHECY_TARGET_ISO` and `ABOUT_INK_LINES` in `components/AboutPlaque.tsx`.
-- **Who Are We Copy**: Update `WHO_ARE_WE_LINES` in `components/WhoAreWeSection.tsx`.
+- **Update Events, Venues & Registration Links** → `ELYSIUM_EVENTS` in `data/eventsData.ts`
+- **Add / Update Members & Designations** → `CORE_MEMBERS` & `ELYSIUM_MEMBERS` in `data/membersData.ts` *(designations auto-display for Office Bearers and domain Leads/Co-Leads)*
+- **Set Fest Countdown Target & About Copy** → `PROPHECY_TARGET_ISO` & `ABOUT_INK_LINES` in `components/AboutPlaque.tsx`
+- **Edit Club Intro Copy** → `WHO_ARE_WE_LINES` in `components/WhoAreWeSection.tsx`
+
+---
+
+<div align="center">
+
+*Forged with ink, stormlight, and late-night code by the Literary Club.*
+
+</div>
