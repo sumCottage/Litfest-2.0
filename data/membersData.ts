@@ -23,6 +23,7 @@ export interface MemberCardItem {
   photoScale?: number;
   cardImageUrl?: string;
   instagramUrl?: string;
+  shimmer?: boolean;
 }
 
 export const MEMBER_TEAMS: MemberTeamTab[] = [
@@ -598,15 +599,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     cardImageUrl:'/assets/members/technical/card-3.webp',
     instagramUrl:'https://www.instagram.com/nandini30167?bqrl=MWR0cnVxZzF1NXg3eQ=='
   },
-  {
-    id: 'technical-7',
-    team: 'technical',
-    name: 'Sumeet Paul',
-    role: 'Lighting Artisan',
-    titleBadge: 'Arcane Engineers',
-    photoUrl:'',
-    instagramUrl:''
-  },
+
   {
     id: 'technical-5',
     team: 'technical',
@@ -615,6 +608,16 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     titleBadge: 'Chronicle Scribes',
     cardImageUrl: '/assets/members/content/card-4.webp',
     instagramUrl:'https://www.instagram.com/_shreshyyy_?bqrl=MW84cTF1bzR3OXF2YQ=='
+  },
+  {
+    id: 'technical-7',
+    team: 'technical',
+    name: 'Sumeet Paul',
+    role: 'Lighting Artisan',
+    titleBadge: 'Arcane Engineers',
+    photoUrl: ' ',
+    instagramUrl: '',
+    shimmer: true,
   },
   // Media and Production (2-5=image (45)..(48) in order; member 1 removed)
   {

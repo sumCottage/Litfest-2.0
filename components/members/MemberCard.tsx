@@ -29,6 +29,7 @@ function isLeadOrCoLeadRole(role: string): boolean {
 export default function MemberCard({ member, index }: MemberCardProps) {
   const floatDuration = 4.8 + (index % 4) * 0.45;
   const floatDelay = (index % 4) * 0.35;
+  const enterDelay = Math.min(index, 8) * 0.08;
   const showName = !isPlaceholderMemberName(member.name);
   const isOfficeBearer = member.titleBadge === 'Core Council';
   const showRole = isOfficeBearer || isLeadOrCoLeadRole(member.role);
@@ -63,7 +64,13 @@ export default function MemberCard({ member, index }: MemberCardProps) {
   }, [imgSrc]);
 
   return (
-    <article
+    <div
+      className="w-full"
+      style={{
+        animation: `gentleFadeIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${enterDelay}s both`,
+      }}
+    >
+      <article
       className="group relative flex flex-col w-full aspect-[714/1024] rounded-xl md:rounded-2xl overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-1.5"
       style={{
         animation: `memberFloat ${floatDuration}s ease-in-out ${floatDelay}s infinite alternate`,
@@ -80,8 +87,8 @@ export default function MemberCard({ member, index }: MemberCardProps) {
         }}
       />
 
-      {/* Compact Gold Glimmer Loader while image is loading */}
-      {imgSrc && !loaded && (
+      {/* Compact Gold Glimmer Loader while image is loading or when shimmer is forced */}
+      {(member.shimmer || (imgSrc && !loaded)) && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-15 rounded-xl md:rounded-2xl overflow-hidden bg-[#0a0a0d] border border-[#cbb06a]/20 flex items-center justify-center"
@@ -226,6 +233,7 @@ export default function MemberCard({ member, index }: MemberCardProps) {
           )}
         </div>
       )}
-    </article>
+      </article>
+    </div>
   );
 }
