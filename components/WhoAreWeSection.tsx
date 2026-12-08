@@ -38,7 +38,7 @@ const WhoAreWeSection = memo(function WhoAreWeSection({
     >
       <div
         ref={cardRef}
-        className="w-full max-w-[min(660px,94vw)] flex flex-col items-center justify-center text-center"
+        className="w-full max-w-[min(860px,94vw)] flex flex-col items-center justify-center text-center"
       >
         {/* TOP: Ornate Emerald Gemstone & Foliage 16:9 Frame for Upcoming Video */}
         <div className="relative w-full max-w-[min(570px,92vw)] aspect-video flex items-center justify-center select-none md:drop-shadow-[0_24px_48px_rgba(0,0,0,0.92)]">
@@ -87,7 +87,7 @@ const WhoAreWeSection = memo(function WhoAreWeSection({
         {/* BELOW FRAME: "Who Are We?" in Mystical Harry Potter Theme Font */}
         <h2
           id="who-are-we-heading"
-          className="mt-1 sm:mt-2 font-[family-name:var(--font-medieval)] text-[2.35rem] sm:text-[3.1rem] md:text-[3.6rem] tracking-[0.14em] text-[#e9f3f2] [text-shadow:0_4px_18px_rgba(0,0,0,0.95)] md:[text-shadow:none] md:drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)] select-none"
+          className="mt-1 sm:mt-2 font-[family-name:var(--font-medieval)] text-[1.65rem] sm:text-[2.35rem] tracking-[0.08em] text-[#eef6f5] [text-shadow:0_4px_18px_rgba(0,0,0,0.95)] md:[text-shadow:none] md:drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)] select-none"
         >
           Who Are We?
         </h2>
@@ -95,18 +95,18 @@ const WhoAreWeSection = memo(function WhoAreWeSection({
         {/* Subtle Divider */}
         <div
           aria-hidden="true"
-          className="mt-1.5 mb-2 sm:mb-2.5 h-px w-28 sm:w-36 bg-gradient-to-r from-transparent via-[#8ec4c0]/75 to-transparent"
+          className="mt-2.5 mb-3.5 sm:mt-3 sm:mb-4 h-px w-28 sm:w-36 bg-gradient-to-r from-transparent via-[#c9a460]/70 to-transparent"
         />
 
-        {/* BELOW HEADING: Placeholder Lorem Ipsum same style as About Us */}
+        {/* BELOW HEADING: Placeholder Lorem Ipsum same style & span as Welcome to Elysium */}
         <div
           ref={textRef}
-          className="max-w-[min(560px,92vw)] space-y-2.5 sm:space-y-3"
+          className="w-full max-w-[70ch] space-y-2.5 sm:space-y-3"
         >
           {WHO_ARE_WE_LINES.map((line, index) => (
             <p
               key={index}
-              className="font-[family-name:var(--font-literary)] text-[15px] leading-[1.55] sm:text-[18px] sm:leading-[1.62] md:text-[19px] md:leading-[1.64] text-[#dceae9] [text-shadow:0_2px_8px_rgba(0,0,0,0.9)] md:[text-shadow:none] md:drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+              className="font-[family-name:var(--font-literary)] text-[14.5px] sm:text-[18.5px] leading-[1.58] text-[#d4e4e2]/92 [text-shadow:0_2px_10px_rgba(0,0,0,0.92)] md:[text-shadow:none] md:drop-shadow-[0_2px_10px_rgba(0,0,0,0.92)]"
             >
               {line}
             </p>
