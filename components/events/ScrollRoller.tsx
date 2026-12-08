@@ -1,7 +1,6 @@
 'use client';
 
-import { forwardRef, useState } from 'react';
-import Image from 'next/image';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import GlimmerLoader from '@/components/GlimmerLoader';
 
 interface ScrollRollerProps {
@@ -15,12 +14,23 @@ interface ScrollRollerProps {
 const ScrollRoller = forwardRef<HTMLDivElement, ScrollRollerProps>(
   function ScrollRoller({ position }, ref) {
     const [loaded, setLoaded] = useState(false);
+    const imgRef = useRef<HTMLImageElement | null>(null);
     const src =
       position === 'top'
-        ? '/assets/webp/scroll-top-roller.webp'
-        : '/assets/webp/scroll-bottom-roller.webp';
+        ? '/assets/webp/scroll-top-roller.webp?v=3'
+        : '/assets/webp/scroll-bottom-roller.webp?v=3';
     const aspectClass =
-      position === 'top' ? 'aspect-[408/101]' : 'aspect-[408/107]';
+      position === 'top' ? 'aspect-[712/131]' : 'aspect-[712/134]';
+
+    useEffect(() => {
+      const rafId = window.requestAnimationFrame(() => {
+        const img = imgRef.current;
+        if (img && img.complete && img.naturalWidth > 0) {
+          setLoaded(true);
+        }
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }, [src]);
 
     return (
       <div
@@ -35,16 +45,16 @@ const ScrollRoller = forwardRef<HTMLDivElement, ScrollRollerProps>(
           {!loaded && (
             <GlimmerLoader tone="gold" className="rounded-full opacity-75" />
           )}
-          <Image
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            ref={imgRef}
             src={src}
             alt=""
-            fill
-            loading="lazy"
+            loading="eager"
             decoding="async"
-            sizes="(max-width: 640px) 90vw, 480px"
             onLoad={() => setLoaded(true)}
             onError={() => setLoaded(true)}
-            className={`object-contain pointer-events-none transition-opacity duration-300 ${
+            className={`absolute inset-0 h-full w-full object-contain pointer-events-none transition-opacity duration-300 ${
               loaded ? 'opacity-100' : 'opacity-0'
             }`}
           />

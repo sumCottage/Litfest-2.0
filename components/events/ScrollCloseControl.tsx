@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import GlimmerLoader from '@/components/GlimmerLoader';
 
 interface ScrollCloseControlProps {
@@ -19,6 +19,17 @@ export default function ScrollCloseControl({
   onClose,
 }: ScrollCloseControlProps) {
   const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      const img = imgRef.current;
+      if (img && img.complete && img.naturalWidth > 0) {
+        setLoaded(true);
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
   return (
     <button
@@ -33,6 +44,7 @@ export default function ScrollCloseControl({
       {!loaded && <GlimmerLoader tone="gold" className="rounded-full" />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        ref={imgRef}
         src="/assets/scroll-close-medallion.png"
         alt=""
         aria-hidden="true"

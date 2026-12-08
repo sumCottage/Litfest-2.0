@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Film } from 'lucide-react';
 import GlimmerLoader from '@/components/GlimmerLoader';
@@ -28,6 +28,17 @@ const WhoAreWeSection = memo(function WhoAreWeSection({
   textRef,
 }: WhoAreWeSectionProps) {
   const [frameLoaded, setFrameLoaded] = useState(false);
+  const frameImgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      const img = frameImgRef.current;
+      if (img && img.complete && img.naturalWidth > 0) {
+        setFrameLoaded(true);
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
   return (
     <section
@@ -70,10 +81,11 @@ const WhoAreWeSection = memo(function WhoAreWeSection({
 
           {/* Supplied Ornate Emerald Frame (Transparent Outer PNG, 16:9) */}
           <Image
+            ref={frameImgRef}
             src={WHO_VIDEO_FRAME_SRC}
             alt="Ornate emerald frame for Who Are We video"
             fill
-            loading="lazy"
+            loading="eager"
             decoding="async"
             sizes="(max-width: 640px) 94vw, 620px"
             onLoad={() => setFrameLoaded(true)}

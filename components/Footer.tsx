@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import GlimmerLoader from '@/components/GlimmerLoader';
 import { CLUB_CREST_SRC, type ScrollChapterId } from '@/lib/scrollChoreography';
@@ -37,6 +37,17 @@ const MIST_PARTICLES = [
  */
 export default function Footer({ onJumpToChapter }: FooterProps) {
   const [bgLoaded, setBgLoaded] = useState(false);
+  const bgImgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      const img = bgImgRef.current;
+      if (img && img.complete && img.naturalWidth > 0) {
+        setBgLoaded(true);
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
   return (
     <footer
@@ -112,6 +123,7 @@ export default function Footer({ onJumpToChapter }: FooterProps) {
       >
         {!bgLoaded && <GlimmerLoader tone="emerald" className="opacity-70" />}
         <Image
+          ref={bgImgRef}
           src="/assets/footer-dark-mark.png"
           alt=""
           fill

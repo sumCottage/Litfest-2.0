@@ -341,7 +341,7 @@ export default function ScrollExperience() {
       } else if (resolvedChapter === 'events') {
         resolvedChapter = 'who';
       }
-    } else if (membersTop <= vh * 0.52) {
+    } else if (membersTop <= vh * 0.16) {
       resolvedChapter = 'members';
     }
 
@@ -718,36 +718,86 @@ export default function ScrollExperience() {
     };
   }, [autostart, applyScrollProgress, playScaryIntro, syncScrollFromViewport]);
 
-  // Mobile-only GSAP ScrollTrigger crossfade between Events and Meet Our Members
-  // (matches Who Are We? -> Events fade + 28px rise over the continuous Quidditch Stadium)
+  // GSAP ScrollTrigger transitions for Meet Our Members:
+  // - Mobile: smooth scrubbed crossfade immediately after Events fades out
+  // - Desktop: gentle scroll-triggered fade-in as the section enters view
   useEffect(() => {
-    if (isDesktop) return;
+    const membersEl = membersSectionRef.current;
+    if (!membersEl) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+
+    if (isDesktop) {
+      if (prefersReducedMotion) return;
+
+      const ctx = gsap.context(() => {
+        gsap.fromTo(
+          membersEl,
+          { opacity: 0, y: 28 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.75,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: membersEl,
+              start: 'top 85%',
+              once: true,
+              invalidateOnRefresh: true,
+            },
+          },
+        );
+      });
+      return () => ctx.revert();
+    }
+
     const triggerEl = mobileMembersWrapRef.current;
     const eventsEl = mobileEventsTransitionRef.current;
-    const membersEl = membersSectionRef.current;
-    if (!triggerEl || !eventsEl || !membersEl) return;
+    if (!triggerEl || !eventsEl) return;
+
+    const syncPointerState = (progress: number) => {
+      const showMembers = progress >= 0.4;
+      eventsEl.style.pointerEvents = showMembers ? 'none' : 'auto';
+      triggerEl.style.pointerEvents = showMembers ? 'auto' : 'none';
+    };
 
     const ctx = gsap.context(() => {
+      syncPointerState(0);
+
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: triggerEl,
-          start: 'top 95%',
-          end: 'top 25%',
-          scrub: 0.35,
+          start: 'top 25%',
+          end: 'top 0%',
+          scrub: prefersReducedMotion ? true : 0.6,
           invalidateOnRefresh: true,
+          onUpdate: (self) => syncPointerState(self.progress),
+          onLeave: () => syncPointerState(1),
+          onLeaveBack: () => syncPointerState(0),
         },
       });
 
       tl.fromTo(
         eventsEl,
         { opacity: 1, y: 0 },
-        { opacity: 0, y: -28, ease: 'sine.inOut', duration: 0.6 },
+        {
+          opacity: 0,
+          y: prefersReducedMotion ? 0 : -26,
+          ease: 'sine.inOut',
+          duration: 0.45,
+        },
         0,
       ).fromTo(
         membersEl,
-        { opacity: 0, y: 28 },
-        { opacity: 1, y: 0, ease: 'power3.out', duration: 0.7 },
-        0.2,
+        {
+          opacity: 0,
+          y: prefersReducedMotion ? 0 : 32,
+          scale: prefersReducedMotion ? 1 : 0.96,
+        },
+        { opacity: 1, y: 0, scale: 1, ease: 'power2.out', duration: 0.65 },
+        0.35,
       );
     });
 
@@ -1246,7 +1296,7 @@ export default function ScrollExperience() {
       {!isDesktop && (
         <div
           ref={mobileMembersWrapRef}
-          className="relative z-35 w-full bg-transparent"
+          className="relative z-35 w-full -mt-[76svh] bg-transparent pointer-events-none"
         >
           <MeetOurMembersSection sectionRef={membersSectionRef} />
           <Footer onJumpToChapter={handleJumpToChapter} />

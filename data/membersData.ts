@@ -80,7 +80,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     id: 'design-1',
     team: 'design',
     name: 'Khushi Jhunjhunwala',
-    role: 'Design Lead',
+    role: 'Lead',
     titleBadge: 'Design Guild',
     cardImageUrl: '/assets/members/design/card-1.webp',
     instagramUrl: 'https://www.instagram.com/eldritchorror?avpt=MWJqcnNsYWg1djgwOQ==',
@@ -172,7 +172,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     id: 'content-1',
     team: 'content',
     name: 'Maithilee Mahapatra',
-    role: 'Content Lead',
+    role: 'Lead',
     titleBadge: 'Chronicle Scribes',
     cardImageUrl: '/assets/members/content/card-1.webp',
     instagramUrl:'https://www.instagram.com/maithileemahapatra?gwpx=aGZ3eW12a3dmbmo0&utm_source=qr'
@@ -181,7 +181,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     id: 'content-2',
     team: 'content',
     name: 'Tanishqa Sharma',
-    role: 'Content Co-Lead',
+    role: 'Co-Lead',
     titleBadge: 'Chronicle Scribes',
     cardImageUrl: '/assets/members/content/card-2.webp',
     instagramUrl: 'https://www.instagram.com/literallyamelomaniac?knvt=bXNjeG84YXR2MTZl'
@@ -319,7 +319,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     id: 'pt-1',
     team: 'pt',
     name: 'Anubhav Singh deo ',
-    role: 'PR Lead',
+    role: 'Lead',
     titleBadge: 'Envoys & Heralds',
     cardImageUrl: '/assets/members/pr/card-1.webp',
     instagramUrl:'https://www.instagram.com/a_n_u_b_h_a_v_09?lqvp=MXY2aXAyaDlpNW55cw%3D%3D&utm_source=qr'
@@ -404,6 +404,16 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     instagramUrl:'https://www.instagram.com/a_nushka_02?gwpx=MW92NGwyOGUzbjZkMg=='
   },
   {
+    id: 'pt-13',
+    team: 'pt',
+    name: 'Ujjwal Singh',
+    role: 'Event Coordinator',
+    titleBadge: 'Order Stewards',
+    cardImageUrl: '/assets/members/pr/card-9.webp',
+    instagramUrl:'https://www.instagram.com/ujjwalsingh_3882?bqrl=MTR1N3JodjQzNzBlcw=='
+  },
+
+  {
     id: 'pt-10',
     team: 'pt',
     name: 'Niharika Paul',
@@ -428,7 +438,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     id: 'management-1',
     team: 'management',
     name: 'N Kranti Kiran',
-    role: 'Management Lead',
+    role: 'Lead',
     titleBadge: 'Order Stewards',
     photoUrl:'/assets/members/management/card-1.5.webp',
     instagramUrl:'https://www.instagram.com/im_kranti_?evlk=MXhiZXZlam55MG1uMA=='
@@ -538,7 +548,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     id: 'technical-1',
     team: 'technical',
     name: 'Angelina Samantaray',
-    role: 'Technical Lead',
+    role: 'Lead',
     titleBadge: 'Arcane Engineers',
     cardImageUrl: '/assets/members/technical/card-1.webp',
     instagramUrl:'https://www.instagram.com/samantaray_khush_/'
@@ -558,7 +568,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     name: 'Anshu Kumar',
     role: 'Campus Herald',
     titleBadge: 'Envoys & Heralds',
-    cardImageUrl: '/assets/members/technical/card-6.webp',
+    cardImageUrl: '/assets/members/pr/card-6.webp',
     instagramUrl:'https://www.instagram.com/anshhhu_1104/?hl=en'
 
   },
@@ -682,7 +692,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     id: 'social-1',
     team: 'social-media',
     name: 'Aditi Singh',
-    role: 'Social Media Lead',
+    role: 'Lead',
     titleBadge: 'Owl Post',
     cardImageUrl: '/assets/members/social-media/card-1.webp',
     instagramUrl:'https://www.instagram.com/barely_aditi?cnvx=NHlha3ZyaGc1ajk0'

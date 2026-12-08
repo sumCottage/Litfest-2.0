@@ -32,6 +32,7 @@ export default function EventsSection({
 
   const sourceElRef = useRef<HTMLButtonElement | null>(null);
   const sourceRectRef = useRef<DOMRect | null>(null);
+  const closedHeightRef = useRef<number>(40);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
 
   const backdropRef = useRef<HTMLDivElement | null>(null);
@@ -50,6 +51,14 @@ export default function EventsSection({
 
       sourceElRef.current = el;
       sourceRectRef.current = el.getBoundingClientRect();
+      const stripEl = el.querySelector<HTMLElement>('[data-scroll-strip]');
+      const stripHeight = stripEl?.getBoundingClientRect().height ?? 0;
+      closedHeightRef.current =
+        stripHeight > 0
+          ? Math.round(stripHeight)
+          : window.innerWidth < 768
+            ? 26
+            : 40;
       setActiveEvent(event);
       setInteractionState('SCROLL_SELECTED');
       onScrollModalChange?.(true);
@@ -87,9 +96,10 @@ export default function EventsSection({
 
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const closedH = vw < 640 ? 40 : 44;
-      const targetWidth = Math.min(vw * 0.9, 480);
-      const targetHeight = Math.min(vh * 0.56, 460);
+      const closedH = closedHeightRef.current;
+      const isCompactViewport = vh < 500;
+      const targetWidth = Math.min(vw * 0.9, isCompactViewport ? 360 : 480);
+      const targetHeight = Math.min(vh * 0.56, Math.max(140, vh - 200), 460);
 
       const startX = rect.left + rect.width / 2 - vw / 2;
       const startY = rect.top + rect.height / 2 - vh / 2;
@@ -131,7 +141,7 @@ export default function EventsSection({
           activeWrap,
           {
             x: 0,
-            y: 16,
+            y: isCompactViewport ? 8 : 16,
             width: targetWidth,
             scale: 1,
             duration: 0.52 * durScale,
@@ -235,7 +245,14 @@ export default function EventsSection({
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const closedH = vw < 640 ? 40 : 44;
+    const returnStripHeight =
+      sourceElRef.current
+        ?.querySelector<HTMLElement>('[data-scroll-strip]')
+        ?.getBoundingClientRect().height ?? 0;
+    const closedH =
+      returnStripHeight > 0
+        ? Math.round(returnStripHeight)
+        : closedHeightRef.current;
     const endX = returnRect.left + returnRect.width / 2 - vw / 2;
     const endY = returnRect.top + returnRect.height / 2 - vh / 2;
 
@@ -334,6 +351,49 @@ export default function EventsSection({
     };
   }, []);
 
+  const archiveHeader = (
+    <header
+      className={`relative z-10 shrink-0 text-center ${
+        flowMode ? 'mb-8 md:mb-10' : 'mb-1.5 sm:mb-3'
+      } transition-opacity duration-400 ${
+        activeEvent ? 'opacity-25' : 'opacity-100'
+      }`}
+    >
+      <p className="font-[family-name:var(--font-manuscript)] text-[9px] sm:text-xs tracking-[0.26em] sm:tracking-[0.34em] uppercase text-[#a7c8c6] mb-0.5 sm:mb-1">
+        THE ELYSIUM ARCHIVES
+      </p>
+      <h2
+        id="events-archive-heading"
+        className={`font-[family-name:var(--font-medieval)] ${
+          flowMode
+            ? 'text-[1.45rem] sm:text-[2.3rem] md:text-[2.7rem] tracking-[0.12em] sm:tracking-[0.14em]'
+            : 'text-[clamp(1.02rem,4.7vw,1.85rem)] leading-[1.15] tracking-[0.07em] sm:tracking-[0.12em]'
+        } uppercase text-[#f2e8dc] [text-shadow:0_4px_18px_rgba(0,0,0,0.95)] md:[text-shadow:none] md:drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)]`}
+      >
+        EVENTS &amp; ENCHANTMENTS
+      </h2>
+      <p
+        className={`font-[family-name:var(--font-literary)] italic text-[#cde0de]/85 ${
+          flowMode
+            ? 'mt-1 text-xs sm:text-base'
+            : 'mt-0.5 text-[11px] sm:text-sm'
+        }`}
+      >
+        &ldquo;Six scrolls. Six stories waiting to unfold.&rdquo;
+      </p>
+    </header>
+  );
+
+  const scrollsCollection = (
+    <ScrollCollection
+      events={ELYSIUM_EVENTS}
+      activeEventId={activeEvent?.id ?? null}
+      locked={isLocked}
+      compact={!flowMode}
+      onSelect={handleSelectScroll}
+    />
+  );
+
   return (
     <section
       id="event-info"
@@ -342,39 +402,21 @@ export default function EventsSection({
       data-scroll-state={interactionState}
       className={
         flowMode
-          ? 'relative z-20 flex flex-col items-center w-full min-h-[100svh] px-6 lg:px-10 pt-36 lg:pt-40 pb-36 pointer-events-auto'
-          : 'absolute inset-0 z-32 flex flex-col items-center justify-center px-3 sm:px-6 pt-14 pb-4 opacity-0 invisible pointer-events-none overflow-hidden'
+          ? 'relative z-20 flex flex-col items-center w-full min-h-[100svh] px-4 sm:px-6 lg:px-10 pt-32 md:pt-36 lg:pt-40 pb-28 md:pb-36 pointer-events-auto'
+          : 'absolute inset-0 z-32 opacity-0 invisible pointer-events-none overflow-hidden'
       }
     >
-      {/* Archive Header */}
-      <header
-        className={`relative z-10 text-center ${
-          flowMode ? 'mb-10' : 'mb-2.5 sm:mb-5'
-        } transition-opacity duration-400 ${
-          activeEvent ? 'opacity-25' : 'opacity-100'
-        }`}
-      >
-        <p className="font-[family-name:var(--font-manuscript)] text-[9px] sm:text-xs tracking-[0.34em] uppercase text-[#a7c8c6] mb-1">
-          THE ELYSIUM ARCHIVES
-        </p>
-        <h2
-          id="events-archive-heading"
-          className="font-[family-name:var(--font-medieval)] text-[1.4rem] sm:text-[2.3rem] md:text-[2.7rem] tracking-[0.12em] sm:tracking-[0.14em] uppercase text-[#f2e8dc] [text-shadow:0_4px_18px_rgba(0,0,0,0.95)] md:[text-shadow:none] md:drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)]"
-        >
-          EVENTS &amp; ENCHANTMENTS
-        </h2>
-        <p className="mt-1 font-[family-name:var(--font-literary)] italic text-xs sm:text-base text-[#cde0de]/85">
-          &ldquo;Six scrolls. Six stories waiting to unfold.&rdquo;
-        </p>
-      </header>
-
-      {/* Six Closed Scrolls Collection */}
-      <ScrollCollection
-        events={ELYSIUM_EVENTS}
-        activeEventId={activeEvent?.id ?? null}
-        locked={isLocked}
-        onSelect={handleSelectScroll}
-      />
+      {flowMode ? (
+        <>
+          {archiveHeader}
+          {scrollsCollection}
+        </>
+      ) : (
+        <div className="w-full h-[100svh] max-h-full flex flex-col items-center justify-start px-2.5 sm:px-6 pt-[calc(env(safe-area-inset-top)+3.625rem)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {archiveHeader}
+          {scrollsCollection}
+        </div>
+      )}
 
       {/* Foreground Active Unrolling Scroll Layer */}
       {activeEvent && (

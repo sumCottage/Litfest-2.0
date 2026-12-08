@@ -12,9 +12,14 @@ interface MemberCardProps {
 }
 
 const PLACEHOLDER_NAME_RE = /^(?:Core|Member)\s+[A-Za-z0-9]+$/i;
+const LEAD_OR_CO_LEAD_RE = /\b(?:co-?)?lead\b/i;
 
 function isPlaceholderMemberName(name: string): boolean {
   return PLACEHOLDER_NAME_RE.test(name.trim());
+}
+
+function isLeadOrCoLeadRole(role: string): boolean {
+  return LEAD_OR_CO_LEAD_RE.test(role.trim());
 }
 
 /**
@@ -25,17 +30,36 @@ export default function MemberCard({ member, index }: MemberCardProps) {
   const floatDuration = 4.8 + (index % 4) * 0.45;
   const floatDelay = (index % 4) * 0.35;
   const showName = !isPlaceholderMemberName(member.name);
+  const isOfficeBearer = member.titleBadge === 'Core Council';
+  const showRole = isOfficeBearer || isLeadOrCoLeadRole(member.role);
+  const handleSizeClass = isOfficeBearer
+    ? 'text-[7.5px] sm:text-[9.5px] md:text-[11px] leading-[1.12]'
+    : showRole
+      ? 'text-[6.5px] sm:text-[8.5px] md:text-[9.5px] leading-[1.12]'
+      : 'text-[8.5px] sm:text-[11px] md:text-xs leading-tight';
+  const roleSizeClass = isOfficeBearer
+    ? 'text-[6.5px] sm:text-[8px] md:text-[9.5px] leading-[1.12]'
+    : 'text-[5.5px] sm:text-[7.5px] md:text-[8.5px] leading-[1.12]';
+  const roleClassName = `font-[family-name:var(--font-manuscript)] ${roleSizeClass} tracking-[0.1em] uppercase text-[#e2c280]/85 text-center truncate max-w-full`;
   const imageAlt = showName ? member.name : `${member.role} portrait`;
 
   const imgSrc = member.cardImageUrl ?? member.photoUrl;
-  const [loaded, setLoaded] = useState(false);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const loaded = !imgSrc || loadedSrc === imgSrc;
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
-    setLoaded(false);
-    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
-      setLoaded(true);
-    }
+    if (!imgSrc) return;
+    const rafId = window.requestAnimationFrame(() => {
+      if (
+        imgRef.current &&
+        imgRef.current.complete &&
+        imgRef.current.naturalWidth > 0
+      ) {
+        setLoadedSrc(imgSrc);
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [imgSrc]);
 
   return (
@@ -83,8 +107,8 @@ export default function MemberCard({ member, index }: MemberCardProps) {
           alt={imageAlt}
           loading="lazy"
           decoding="async"
-          onLoad={() => setLoaded(true)}
-          onError={() => setLoaded(true)}
+          onLoad={() => setLoadedSrc(imgSrc ?? null)}
+          onError={() => setLoadedSrc(imgSrc ?? null)}
           className={`absolute inset-0 z-10 h-full w-full rounded-xl md:rounded-2xl object-contain object-center select-none pointer-events-none transition-opacity duration-300 ${
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
@@ -102,8 +126,8 @@ export default function MemberCard({ member, index }: MemberCardProps) {
                   alt={imageAlt}
                   loading="lazy"
                   decoding="async"
-                  onLoad={() => setLoaded(true)}
-                  onError={() => setLoaded(true)}
+                  onLoad={() => setLoadedSrc(imgSrc ?? null)}
+                  onError={() => setLoadedSrc(imgSrc ?? null)}
                   className={`h-full w-full object-cover brightness-[0.96] contrast-[1.04] transition-opacity duration-300 ${
                     loaded ? 'opacity-100' : 'opacity-0'
                   }`}
@@ -151,30 +175,54 @@ export default function MemberCard({ member, index }: MemberCardProps) {
         </>
       )}
 
-      {/* LAYER 3: Dimmed Golden Member Name & @handle centered inside the bottom dark nameplate box */}
-      {(showName || member.instagramUrl) && (
-        <div className="absolute inset-x-[10%] bottom-[5%] h-[20%] z-20 flex flex-col items-center justify-center px-1.5 gap-0.5">
+      {/* LAYER 3: Dimmed Golden Designation, Member Name & @handle centered inside the bottom dark nameplate box */}
+      {(showName || showRole || member.instagramUrl) && (
+        <div className="absolute inset-x-[10%] bottom-[4.5%] h-[21%] z-20 flex flex-col items-center justify-center px-1.5 gap-[2px] sm:gap-[3px] md:gap-1">
           {member.instagramUrl ? (
             <a
               href={member.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={showName ? `${member.name} on Instagram` : `${member.role} on Instagram`}
-              className="group/insta flex flex-col items-center max-w-full cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#cbb06a] rounded"
+              className="group/insta flex flex-col items-center gap-[2px] sm:gap-[3px] md:gap-1 max-w-full cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#cbb06a] rounded"
             >
+              {showRole && <span className={roleClassName}>{member.role}</span>}
               {showName && (
-                <h3 className="font-[family-name:var(--font-medieval)] text-[9.5px] sm:text-xs md:text-[15px] tracking-[0.03em] md:tracking-[0.05em] text-[#cbb06a] group-hover/insta:text-[#ffe294] text-center leading-tight truncate max-w-full drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)] transition-colors">
+                <h3
+                  className={`font-[family-name:var(--font-medieval)] ${
+                    isOfficeBearer
+                      ? 'text-[10px] sm:text-xs md:text-[14.5px] leading-[1.12]'
+                      : showRole
+                        ? 'text-[8.5px] sm:text-[11px] md:text-[13.5px] leading-[1.12]'
+                        : 'text-[9.5px] sm:text-xs md:text-[15px] leading-tight'
+                  } tracking-[0.03em] md:tracking-[0.05em] text-[#cbb06a] group-hover/insta:text-[#ffe294] text-center truncate max-w-full drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)] transition-colors`}
+                >
                   {member.name}
                 </h3>
               )}
-              <span className="font-[family-name:var(--font-literary)] text-[8.5px] sm:text-[11px] md:text-xs italic text-[#b79b5c] group-hover/insta:text-[#ffe294] group-hover/insta:underline underline-offset-2 text-center leading-tight truncate max-w-full transition-colors">
+              <span
+                className={`font-[family-name:var(--font-literary)] ${handleSizeClass} italic text-[#b79b5c] group-hover/insta:text-[#ffe294] group-hover/insta:underline underline-offset-2 text-center truncate max-w-full transition-colors`}
+              >
                 @{member.instagramUrl.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').split(/[/?#]/)[0]}
               </span>
             </a>
           ) : (
-            <h3 className="font-[family-name:var(--font-medieval)] text-[10px] sm:text-sm md:text-base tracking-[0.04em] md:tracking-[0.06em] text-[#cbb06a] text-center leading-tight truncate max-w-full drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)]">
-              {member.name}
-            </h3>
+            <>
+              {showRole && <span className={roleClassName}>{member.role}</span>}
+              {showName && (
+                <h3
+                  className={`font-[family-name:var(--font-medieval)] ${
+                    isOfficeBearer
+                      ? 'text-[10px] sm:text-xs md:text-[14.5px] leading-[1.12]'
+                      : showRole
+                        ? 'text-[8.5px] sm:text-[11px] md:text-[13.5px] leading-[1.12]'
+                        : 'text-[10px] sm:text-sm md:text-base leading-tight'
+                  } tracking-[0.04em] md:tracking-[0.06em] text-[#cbb06a] text-center truncate max-w-full drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)]`}
+                >
+                  {member.name}
+                </h3>
+              )}
+            </>
           )}
         </div>
       )}
