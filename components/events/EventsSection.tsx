@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { createTimeline } from 'animejs';
 import { ELYSIUM_EVENTS, type ElysiumEventItem } from '@/data/eventsData';
 import ScrollCollection from '@/components/events/ScrollCollection';
@@ -23,6 +24,12 @@ interface EventsSectionProps {
 
 function getPaperSize() {
   const vh = window.innerHeight;
+  if (window.innerWidth < 768) {
+    return {
+      width: Math.min(window.innerWidth * 0.82, 340),
+      height: Math.min(vh * 0.5, Math.max(140, vh - 180), 400),
+    };
+  }
   return {
     width: Math.min(window.innerWidth * 0.9, vh < 500 ? 360 : 480),
     height: Math.min(vh * 0.56, Math.max(140, vh - 200), 460),
@@ -48,6 +55,17 @@ export default function EventsSection({
   const bottomRollerGrainRef = useRef<HTMLDivElement | null>(null);
 
   const isLocked = interactionState !== 'ALL_SCROLLS_CLOSED';
+
+  // Keep the return slot stationary while the parchment itself scrolls.
+  useLayoutEffect(() => {
+    if (!isLocked || flowMode) return;
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => {
+      root.style.overflow = previous;
+    };
+  }, [isLocked, flowMode]);
 
   // Crop the closed strip from a sheet with the same proportions as the dialog.
   useLayoutEffect(() => {
@@ -289,42 +307,49 @@ export default function EventsSection({
         </div>
       )}
 
-      {activeEvent && (
-        <div
-          ref={backdropRef}
-          onClick={interactionState === 'SCROLL_OPEN' ? handleCloseScroll : undefined}
-          aria-hidden="true"
-          className="fixed inset-x-0 top-0 h-[100lvh] md:inset-0 md:h-auto z-40 opacity-0 touch-none"
-          style={{
-            background:
-              'radial-gradient(ellipse at 50% 48%, rgba(6, 22, 20, 0.68) 0%, rgba(3, 9, 10, 0.82) 70%, rgba(2, 5, 6, 0.92) 100%)',
-          }}
-        />
-      )}
+      {/* The pinned archive can be translated and translucent mid-swipe.
+          Keep the dialog and its viewport coordinates outside that layer. */}
+      {typeof document !== 'undefined' && createPortal(
+        <>
+          {activeEvent && (
+            <div
+              ref={backdropRef}
+              onClick={interactionState === 'SCROLL_OPEN' ? handleCloseScroll : undefined}
+              aria-hidden="true"
+              className="fixed inset-x-0 top-0 h-[100lvh] md:inset-0 md:h-auto z-40 opacity-0 touch-none"
+              style={{
+                background:
+                  'radial-gradient(ellipse at 50% 48%, rgba(6, 22, 20, 0.68) 0%, rgba(3, 9, 10, 0.82) 70%, rgba(2, 5, 6, 0.92) 100%)',
+              }}
+            />
+          )}
 
-      {/* Keep both rollers mounted so their images are ready before the first tap. */}
-      <div
-        ref={activeWrapRef}
-        role={activeEvent ? 'dialog' : undefined}
-        aria-modal={activeEvent ? true : undefined}
-        aria-label={activeEvent ? `${activeEvent.title} parchment scroll` : undefined}
-        className={`fixed left-1/2 top-1/2 -translate-1/2 z-50 flex-col items-center md:drop-shadow-[0_28px_56px_rgba(0,0,0,0.92)] ${activeEvent ? 'flex' : 'hidden'}`}
-      >
-        <ScrollRoller ref={topRollerGrainRef} position="top" />
-        {activeEvent && (
-          <UnrolledParchment
-            event={activeEvent}
-            parchmentRef={parchmentRef}
-            closedFaceRef={closedFaceRef}
-            detailsRef={detailsRef}
-            compact={!flowMode}
-            isOpen={interactionState === 'SCROLL_OPEN'}
-            isClosing={interactionState === 'SCROLL_CLOSING'}
-            onClose={handleCloseScroll}
-          />
-        )}
-        <ScrollRoller ref={bottomRollerGrainRef} position="bottom" />
-      </div>
+          {/* Keep both rollers mounted so their images are ready before the first tap. */}
+          <div
+            ref={activeWrapRef}
+            role={activeEvent ? 'dialog' : undefined}
+            aria-modal={activeEvent ? true : undefined}
+            aria-label={activeEvent ? `${activeEvent.title} parchment scroll` : undefined}
+            className={`fixed left-1/2 top-1/2 -translate-1/2 z-50 flex-col items-center md:drop-shadow-[0_28px_56px_rgba(0,0,0,0.92)] ${activeEvent ? 'flex' : 'hidden'}`}
+          >
+            <ScrollRoller ref={topRollerGrainRef} position="top" />
+            {activeEvent && (
+              <UnrolledParchment
+                event={activeEvent}
+                parchmentRef={parchmentRef}
+                closedFaceRef={closedFaceRef}
+                detailsRef={detailsRef}
+                compact={!flowMode}
+                isOpen={interactionState === 'SCROLL_OPEN'}
+                isClosing={interactionState === 'SCROLL_CLOSING'}
+                onClose={handleCloseScroll}
+              />
+            )}
+            <ScrollRoller ref={bottomRollerGrainRef} position="bottom" />
+          </div>
+        </>,
+        document.body,
+      )}
     </section>
   );
 }

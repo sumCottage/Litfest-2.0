@@ -79,6 +79,13 @@ html.lenis body {
     url('/assets/webp/scroll-parchment.webp?v=2') center / cover no-repeat;
 }
 
+@media (max-width: 767px) {
+  /* Keep the transparent side margins of the full sheet on tall screens. */
+  .event-paper {
+    background-size: auto, 100% 100%;
+  }
+}
+
 [data-spinning] {
   overflow: clip;
 }
