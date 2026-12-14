@@ -1139,6 +1139,7 @@ export default function ScrollExperience() {
                 <EventsSection
                   sectionRef={eventsLayerRef}
                   onScrollModalChange={handleScrollModalChange}
+                  onMount={syncScrollFromViewport}
                 />
               </div>
             </>

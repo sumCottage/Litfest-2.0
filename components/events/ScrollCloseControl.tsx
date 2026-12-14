@@ -63,7 +63,7 @@ export default function ScrollCloseControl({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imgRef}
-        src="/assets/scroll-close-medallion.png"
+        src="/assets/webp/scroll-close-medallion.webp"
         alt=""
         aria-hidden="true"
         onLoad={() => setLoaded(true)}

@@ -19,6 +19,7 @@ export type ScrollInteractionState =
 interface EventsSectionProps {
   sectionRef: React.RefObject<HTMLDivElement | null>;
   onScrollModalChange?: (isOpenOrAnimating: boolean) => void;
+  onMount?: () => void;
   flowMode?: boolean;
 }
 
@@ -26,8 +27,8 @@ function getPaperSize() {
   const vh = window.innerHeight;
   if (window.innerWidth < 768) {
     return {
-      width: Math.min(window.innerWidth * 0.82, 340),
-      height: Math.min(vh * 0.5, Math.max(140, vh - 180), 400),
+      width: Math.min(window.innerWidth * 0.94, vh < 500 ? 400 : 440),
+      height: Math.min(vh * 0.68, Math.max(140, vh - 160), 580),
     };
   }
   return {
@@ -39,6 +40,7 @@ function getPaperSize() {
 export default function EventsSection({
   sectionRef,
   onScrollModalChange,
+  onMount,
   flowMode = false,
 }: EventsSectionProps) {
   const [interactionState, setInteractionState] =
@@ -66,6 +68,10 @@ export default function EventsSection({
       root.style.overflow = previous;
     };
   }, [isLocked, flowMode]);
+
+  useLayoutEffect(() => {
+    onMount?.();
+  }, [onMount]);
 
   // Crop the closed strip from a sheet with the same proportions as the dialog.
   useLayoutEffect(() => {
