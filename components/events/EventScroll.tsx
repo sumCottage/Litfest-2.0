@@ -9,9 +9,33 @@ interface EventScrollProps {
   compact?: boolean;
   gridMode?: boolean;
   isHiddenSlot: boolean;
-  isDimmed: boolean;
   disabled: boolean;
   onSelect: (event: ElysiumEventItem, el: HTMLButtonElement) => void;
+}
+
+export function ScrollLabel({ event, compact }: Pick<EventScrollProps, 'event' | 'compact'>) {
+  return (
+    <div className="flex items-center justify-center gap-1 sm:gap-2 min-w-0">
+      <span
+        className={`font-[family-name:var(--font-medieval)] font-bold text-[#3b2612] shrink-0 ${
+          compact
+            ? 'text-[8.5px] min-[375px]:text-[9px] tracking-[0.08em]'
+            : 'text-[11px] md:text-xs tracking-[0.12em] md:tracking-[0.14em]'
+        }`}
+      >
+        {event.number}
+      </span>
+      <span
+        className={`font-[family-name:var(--font-medieval)] font-bold text-[#120a04] truncate ${
+          compact
+            ? 'text-[8.5px] min-[375px]:text-[9px] tracking-[0.02em]'
+            : 'text-[11.5px] md:text-[13px] tracking-[0.03em] md:tracking-[0.04em]'
+        }`}
+      >
+        {event.title}
+      </span>
+    </div>
+  );
 }
 
 /**
@@ -24,7 +48,6 @@ export default function EventScroll({
   compact = false,
   gridMode = false,
   isHiddenSlot,
-  isDimmed,
   disabled,
   onSelect,
 }: EventScrollProps) {
@@ -47,18 +70,13 @@ export default function EventScroll({
       disabled={disabled}
       onClick={(e) => onSelect(event, e.currentTarget)}
       aria-label={`Open ${event.title} scroll (Chronicle ${event.number})`}
-      className={`group relative text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-md transition-[opacity,transform] md:transition-[opacity,filter,transform] duration-500 ease-out [-webkit-tap-highlight-color:transparent] ${layoutClass} ${
-        isHiddenSlot ? 'invisible pointer-events-none' : 'visible'
-      } ${
-        isDimmed
-          ? 'opacity-30 md:brightness-50 md:contrast-85 pointer-events-none'
-          : 'opacity-100 hover:-translate-y-1'
-      }`}
+      className={`group relative text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-md disabled:pointer-events-none enabled:hover:-translate-y-1 transition-transform duration-200 ease-out [-webkit-tap-highlight-color:transparent] ${layoutClass} ${isHiddenSlot ? 'invisible' : ''}`}
       style={{
         animation:
-          !isDimmed && !isHiddenSlot
+          !compact
             ? `scrollFloat ${4.6 + index * 0.45}s ease-in-out ${index * 0.35}s infinite alternate`
             : 'none',
+        animationPlayState: disabled ? 'paused' : 'running',
       }}
     >
       {/* Soft emerald hover aura */}
@@ -77,37 +95,18 @@ export default function EventScroll({
         {/* Compact Rolled Parchment Strip using the exact parchment texture */}
         <div
           data-scroll-strip
-          className={`relative w-[90%] flex items-center justify-center gap-1.5 sm:gap-2 ${
+          className={`relative isolate w-full overflow-hidden flex items-center justify-center gap-1.5 sm:gap-2 ${
             compact
-              ? 'h-[28px] px-[10%]'
-              : 'h-[38px] md:h-[44px] px-[10%] md:px-[11%]'
+              ? 'h-[28px] px-[15%]'
+              : 'h-[38px] md:h-[44px] px-[15%] md:px-[16%]'
           }`}
-          style={{
-            backgroundImage: "url('/assets/webp/scroll-parchment.webp?v=2')",
-            backgroundSize: '100% 100%',
-            backgroundRepeat: 'no-repeat',
-          }}
         >
-          <div className="flex items-center justify-center gap-1 sm:gap-2 min-w-0">
-            <span
-              className={`font-[family-name:var(--font-medieval)] font-bold text-[#3b2612] shrink-0 ${
-                compact
-                  ? 'text-[8.5px] min-[375px]:text-[9px] tracking-[0.08em]'
-                  : 'text-[11px] md:text-xs tracking-[0.12em] md:tracking-[0.14em]'
-              }`}
-            >
-              {event.number}
-            </span>
-            <span
-              className={`font-[family-name:var(--font-medieval)] font-bold text-[#120a04] truncate ${
-                compact
-                  ? 'text-[8.5px] min-[375px]:text-[9px] tracking-[0.02em]'
-                  : 'text-[11.5px] md:text-[13px] tracking-[0.03em] md:tracking-[0.04em]'
-              }`}
-            >
-              {event.title}
-            </span>
-          </div>
+          <div
+            aria-hidden="true"
+            className="event-paper absolute inset-x-0 top-1/2 -z-10 -translate-y-1/2"
+            style={{ aspectRatio: 'var(--paper-aspect, 1)' }}
+          />
+          <ScrollLabel event={event} compact={compact} />
         </div>
 
         <ScrollRoller position="bottom" />

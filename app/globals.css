@@ -73,6 +73,22 @@ html.lenis body {
   }
 }
 
+.event-paper {
+  background:
+    radial-gradient(ellipse at center, rgba(242, 224, 186, 0.42), transparent 60%),
+    url('/assets/webp/scroll-parchment.webp?v=2') center / cover no-repeat;
+}
+
+[data-spinning] {
+  overflow: clip;
+}
+
+[data-spinning] > button {
+  animation: none !important;
+  transition: none;
+  translate: none;
+}
+
 @keyframes scrollFloat {
   0% {
     transform: translate3d(0, 0px, 0);
@@ -220,32 +236,56 @@ body.snitch-cursor-active * {
   z-index: 1;
 }
 
-@keyframes cloudDriftSlow {
-  0%,
-  100% {
-    transform: translate3d(-3%, 0, 0) scale(1.02);
+/* A narrow band of reflected moonlight travels with the stadium's leading edge. */
+.stadium-horizon {
+  background:
+    radial-gradient(ellipse 34% 10% at 50% 50%, #ffac6a52, transparent),
+    radial-gradient(ellipse 42% 26% at 16% 54%, #661310ac, transparent),
+    radial-gradient(ellipse 36% 32% at 82% 45%, #76170db0, transparent),
+    radial-gradient(ellipse 65% 46% at 50% 50%, #9f241caa, transparent);
+}
+
+@keyframes horizonFade {
+  to { opacity: 0; }
+}
+
+@keyframes archiveArrival {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
   }
-  50% {
-    transform: translate3d(3.5%, -1.5%, 0) scale(1.06);
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
-@keyframes cloudDriftReverse {
-  0%,
-  100% {
-    transform: translate3d(3%, 0, 0) scale(1.04);
-  }
-  50% {
-    transform: translate3d(-3.5%, 1.5%, 0) scale(1);
-  }
-}
+@supports (animation-timeline: view()) {
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .stadium-horizon {
+      animation: horizonFade linear both;
+      animation-timeline: view();
+      animation-range: cover 50% cover 83%;
+    }
 
-.animate-cloud-drift-slow {
-  animation: cloudDriftSlow 18s ease-in-out infinite;
-}
+    #event-info > header {
+      view-timeline-name: --archive;
+    }
 
-.animate-cloud-drift-reverse {
-  animation: cloudDriftReverse 22s ease-in-out infinite;
+    #event-info > header > * {
+      animation: archiveArrival linear both;
+      animation-timeline: --archive;
+      animation-range: entry 0% entry 85%;
+    }
+
+    #events-archive-heading {
+      animation-range: entry 20% cover 22%;
+    }
+
+    #event-info > header > p:last-child {
+      animation-range: entry 50% cover 28%;
+    }
+  }
 }
 
 /* Desktop-only SVG turbulence grain for AboutPlaque (skipped on mobile/coarse GPUs) */

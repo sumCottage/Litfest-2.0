@@ -18,6 +18,7 @@ export interface AtmosphereRuntimeState {
 }
 
 interface WebGLAtmosphereProps {
+  paused: boolean;
   stateRef: React.MutableRefObject<AtmosphereRuntimeState>;
   onLightningStrike?: (intensity: number) => void;
 }
@@ -190,11 +191,19 @@ const PARTICLE_FRAGMENT_SHADER = `
 `;
 
 export default function WebGLAtmosphere({
+  paused,
   stateRef,
   onLightningStrike,
 }: WebGLAtmosphereProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const strikeCallbackRef = useRef(onLightningStrike);
+  const pausedRef = useRef(paused);
+  const resumeRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+    if (!paused) resumeRef.current?.();
+  }, [paused]);
 
   useEffect(() => {
     strikeCallbackRef.current = onLightningStrike;
@@ -440,7 +449,8 @@ export default function WebGLAtmosphere({
     };
 
     const renderFrame = () => {
-      if (disposed || !isIntersecting || !isPageVisible || contextLost) {
+      // Leave the last frame in place while the event reels are on screen.
+      if (pausedRef.current || disposed || !isIntersecting || !isPageVisible || contextLost) {
         isRunning = false;
         return;
       }
@@ -554,10 +564,12 @@ export default function WebGLAtmosphere({
         : null;
     observer?.observe(container);
 
+    resumeRef.current = startLoop;
     startLoop();
 
     return () => {
       disposed = true;
+      resumeRef.current = null;
       stopLoop();
       observer?.disconnect();
       window.cancelAnimationFrame(orientationRaf);

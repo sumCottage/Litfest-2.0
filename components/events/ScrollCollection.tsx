@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import type { ElysiumEventItem } from '@/data/eventsData';
 import EventScroll from '@/components/events/EventScroll';
 
@@ -82,9 +83,102 @@ export default function ScrollCollection({
     };
   }, [compact, fitState.twoCol, events.length]);
 
+  useEffect(() => {
+    const collection = contentRef.current;
+    const section = collection?.closest('section');
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!collection || !section || motion.matches) return;
+
+    const rolls = Array.from(collection.querySelectorAll('button'));
+    if (rolls.length < 4) return;
+
+    let reelWidth = 0;
+    let startTimer = 0;
+    const handleResize = () => {
+      // Mobile browser controls can change viewport height during a swipe.
+      if (collection.clientWidth !== reelWidth) stop();
+    };
+    const reset = () => {
+      for (const roll of rolls) {
+        roll.style.removeProperty('transform');
+        roll.style.removeProperty('opacity');
+      }
+      collection.removeAttribute('data-spinning');
+      window.removeEventListener('resize', handleResize);
+    };
+    const timeline = gsap.timeline({ paused: true, onComplete: reset });
+    const stop = () => {
+      window.clearTimeout(startTimer);
+      observer.disconnect();
+      timeline.kill();
+      reset();
+    };
+
+    const start = () => {
+      observer.disconnect();
+      collection.setAttribute('data-spinning', '');
+      reelWidth = collection.clientWidth;
+      window.addEventListener('resize', handleResize);
+
+      // Alternating scrolls form two reels in both zigzag and landscape layouts.
+      for (const column of [0, 1]) {
+        const reel = rolls.filter((_, index) => index % 2 === column);
+        const pitch = reel[1].offsetTop - reel[0].offsetTop;
+        const wrap = gsap.utils.wrap(-0.5, reel.length - 0.5);
+        const clamp = gsap.utils.clamp(0, reel.length - 1);
+        const spin = { rows: 0 };
+        timeline.to(spin, {
+          rows: reel.length * 2,
+          duration: (compact ? 1.35 : 1.65) + column * 0.2,
+          ease: 'power1.inOut',
+          onUpdate: () => {
+            reel.forEach((roll, index) => {
+              const row = wrap(index + spin.rows);
+              const tilt = row - clamp(row);
+              roll.style.transform = `translate3d(0, ${(row - index) * pitch}px, 0) rotateX(${tilt * 180}deg)`;
+              roll.style.opacity = String(1 - Math.abs(tilt) * 2);
+            });
+          },
+        }, 0);
+      }
+      timeline.play();
+    };
+
+    // The pinned mobile section is already intersecting while still invisible.
+    const checkReveal = () => {
+      window.clearTimeout(startTimer);
+      if (Number(section.style.opacity) >= 0.9) {
+        // Let the pinned section finish following the swipe before spinning.
+        startTimer = window.setTimeout(start, 100);
+      }
+    };
+    const observer = compact
+      ? new MutationObserver(checkReveal)
+      : new IntersectionObserver(([entry]) => {
+          if (entry.intersectionRatio >= 0.3) start();
+        }, { threshold: 0.3 });
+
+    if (observer instanceof MutationObserver) {
+      observer.observe(section, { attributes: true, attributeFilter: ['style'] });
+      checkReveal();
+    } else {
+      observer.observe(collection);
+    }
+
+    collection.addEventListener('click', stop, true);
+    collection.addEventListener('focusin', stop);
+    motion.addEventListener('change', stop);
+    return () => {
+      stop();
+      collection.removeEventListener('click', stop, true);
+      collection.removeEventListener('focusin', stop);
+      motion.removeEventListener('change', stop);
+    };
+  }, [compact, events.length]);
+
   const collectionNode = (
     <div
-      ref={compact ? contentRef : undefined}
+      ref={contentRef}
       className={
         compact
           ? fitState.twoCol
@@ -109,7 +203,6 @@ export default function ScrollCollection({
           compact={compact}
           gridMode={compact && fitState.twoCol}
           isHiddenSlot={activeEventId === event.id}
-          isDimmed={Boolean(activeEventId && activeEventId !== event.id)}
           disabled={locked}
           onSelect={onSelect}
         />

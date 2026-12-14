@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createTimeline } from 'animejs';
 import { ELYSIUM_EVENTS, type ElysiumEventItem } from '@/data/eventsData';
 import ScrollCollection from '@/components/events/ScrollCollection';
 import ScrollRoller from '@/components/events/ScrollRoller';
@@ -21,6 +21,14 @@ interface EventsSectionProps {
   flowMode?: boolean;
 }
 
+function getPaperSize() {
+  const vh = window.innerHeight;
+  return {
+    width: Math.min(window.innerWidth * 0.9, vh < 500 ? 360 : 480),
+    height: Math.min(vh * 0.56, Math.max(140, vh - 200), 460),
+  };
+}
+
 export default function EventsSection({
   sectionRef,
   onScrollModalChange,
@@ -31,10 +39,6 @@ export default function EventsSection({
   const [activeEvent, setActiveEvent] = useState<ElysiumEventItem | null>(null);
 
   const sourceElRef = useRef<HTMLButtonElement | null>(null);
-  const sourceRectRef = useRef<DOMRect | null>(null);
-  const closedHeightRef = useRef<number>(40);
-  const timelineRef = useRef<gsap.core.Timeline | null>(null);
-
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const activeWrapRef = useRef<HTMLDivElement | null>(null);
   const parchmentRef = useRef<HTMLDivElement | null>(null);
@@ -45,20 +49,22 @@ export default function EventsSection({
 
   const isLocked = interactionState !== 'ALL_SCROLLS_CLOSED';
 
+  // Crop the closed strip from a sheet with the same proportions as the dialog.
+  useLayoutEffect(() => {
+    const syncPaper = () => {
+      const { width, height } = getPaperSize();
+      sectionRef.current?.style.setProperty('--paper-aspect', `${width} / ${height}`);
+    };
+    syncPaper();
+    window.addEventListener('resize', syncPaper);
+    return () => window.removeEventListener('resize', syncPaper);
+  }, [sectionRef]);
+
   const handleSelectScroll = useCallback(
     (event: ElysiumEventItem, el: HTMLButtonElement) => {
       if (interactionState !== 'ALL_SCROLLS_CLOSED') return;
 
       sourceElRef.current = el;
-      sourceRectRef.current = el.getBoundingClientRect();
-      const stripEl = el.querySelector<HTMLElement>('[data-scroll-strip]');
-      const stripHeight = stripEl?.getBoundingClientRect().height ?? 0;
-      closedHeightRef.current =
-        stripHeight > 0
-          ? Math.round(stripHeight)
-          : window.innerWidth < 768
-            ? 26
-            : 40;
       setActiveEvent(event);
       setInteractionState('SCROLL_SELECTED');
       onScrollModalChange?.(true);
@@ -66,273 +72,147 @@ export default function EventsSection({
     [interactionState, onScrollModalChange],
   );
 
-  // Open Sequence: Select -> Lift -> Move to Foreground -> Rotate Rollers & Unroll -> Reveal Details
-  useEffect(() => {
-    if (interactionState !== 'SCROLL_SELECTED' || !activeEvent) return;
-
-    const rafId = requestAnimationFrame(() => {
-      const rect = sourceRectRef.current;
-      const activeWrap = activeWrapRef.current;
-      const parchment = parchmentRef.current;
-      const closedFace = closedFaceRef.current;
-      const details = detailsRef.current;
-      const backdrop = backdropRef.current;
-      const topGrain = topRollerGrainRef.current;
-      const bottomGrain = bottomRollerGrainRef.current;
-
-      if (!rect || !activeWrap || !parchment || !closedFace || !details) {
-        setInteractionState('ALL_SCROLLS_CLOSED');
-        setActiveEvent(null);
-        onScrollModalChange?.(false);
-        return;
-      }
-
-      timelineRef.current?.kill();
-
-      const reducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)',
-      ).matches;
-      const durScale = reducedMotion ? 0.15 : 1;
-
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const closedH = closedHeightRef.current;
-      const isCompactViewport = vh < 500;
-      const targetWidth = Math.min(vw * 0.9, isCompactViewport ? 360 : 480);
-      const targetHeight = Math.min(vh * 0.56, Math.max(140, vh - 200), 460);
-
-      const startX = rect.left + rect.width / 2 - vw / 2;
-      const startY = rect.top + rect.height / 2 - vh / 2;
-
-      gsap.set(activeWrap, {
-        left: '50%',
-        top: '50%',
-        xPercent: -50,
-        yPercent: -50,
-        x: startX,
-        y: startY,
-        width: rect.width,
-        scale: 1,
-      });
-      gsap.set(parchment, { height: closedH });
-      gsap.set(closedFace, { opacity: 1 });
-      gsap.set(details, { opacity: 0, y: 12 });
-      if (topGrain) gsap.set(topGrain, { rotateX: 0 });
-      if (bottomGrain) gsap.set(bottomGrain, { rotateX: 0 });
-      if (backdrop) gsap.set(backdrop, { opacity: 0 });
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          setInteractionState('SCROLL_OPEN');
-        },
-      });
-      timelineRef.current = tl;
-
-      // Step 1: Subtle selection lift
-      tl.to(activeWrap, {
-        y: startY - 10,
-        scale: 1.04,
-        duration: 0.14 * durScale,
-        ease: 'power2.out',
-      })
-        // Step 2: Move scroll forward to viewport center & enlarge
-        .add(() => setInteractionState('SCROLL_MOVING_TO_FOREGROUND'))
-        .to(
-          activeWrap,
-          {
-            x: 0,
-            y: isCompactViewport ? 8 : 16,
-            width: targetWidth,
-            scale: 1,
-            duration: 0.52 * durScale,
-            ease: 'power3.inOut',
-          },
-          '>',
-        );
-
-      if (backdrop) {
-        tl.to(
-          backdrop,
-          { opacity: 1, duration: 0.45 * durScale, ease: 'power2.out' },
-          '<',
-        );
-      }
-
-      // Step 3 & 4: Rotate rollers in opposite directions & unroll parchment vertically
-      tl.add(() => setInteractionState('SCROLL_UNROLLING'))
-        .to(
-          closedFace,
-          { opacity: 0, duration: 0.16 * durScale, ease: 'power1.out' },
-          '>',
-        )
-        .to(
-          parchment,
-          {
-            height: targetHeight,
-            duration: 0.72 * durScale,
-            ease: 'power3.inOut',
-          },
-          '<',
-        );
-
-      if (topGrain) {
-        tl.to(
-          topGrain,
-          { rotateX: 28, duration: 0.36 * durScale, ease: 'power2.out' },
-          '<',
-        ).to(
-          topGrain,
-          { rotateX: 0, duration: 0.36 * durScale, ease: 'power2.inOut' },
-          '>',
-        );
-      }
-      if (bottomGrain) {
-        tl.to(
-          bottomGrain,
-          { rotateX: -28, duration: 0.36 * durScale, ease: 'power2.out' },
-          '<',
-        ).to(
-          bottomGrain,
-          { rotateX: 0, duration: 0.36 * durScale, ease: 'power2.inOut' },
-          '>',
-        );
-      }
-
-      // Step 5: Reveal event information only after parchment opens
-      tl.to(
-        details,
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.42 * durScale,
-          ease: 'power2.out',
-        },
-        '>-0.12',
-      );
-    });
-
-    return () => cancelAnimationFrame(rafId);
-  }, [activeEvent, interactionState, onScrollModalChange]);
-
-  // Close Sequence: Fade Text -> Roll Parchment Back -> Rotate Rollers -> Return to Archive
+  const closing = interactionState === 'SCROLL_CLOSING';
   const handleCloseScroll = useCallback(() => {
-    if (interactionState !== 'SCROLL_OPEN') return;
+    if (interactionState === 'SCROLL_OPEN') setInteractionState('SCROLL_CLOSING');
+  }, [interactionState]);
 
-    const activeWrap = activeWrapRef.current;
+  // Measure the slot again on close in case the phone rotated while reading.
+  useLayoutEffect(() => {
+    if (!activeEvent) return;
+    const source = sourceElRef.current;
+    const wrap = activeWrapRef.current;
     const parchment = parchmentRef.current;
-    const closedFace = closedFaceRef.current;
+    const face = closedFaceRef.current;
     const details = detailsRef.current;
     const backdrop = backdropRef.current;
-    const topGrain = topRollerGrainRef.current;
-    const bottomGrain = bottomRollerGrainRef.current;
-    const returnRect =
-      sourceElRef.current?.getBoundingClientRect() ?? sourceRectRef.current;
+    const top = topRollerGrainRef.current;
+    const bottom = bottomRollerGrainRef.current;
 
-    if (!activeWrap || !parchment || !closedFace || !details || !returnRect) {
-      setInteractionState('ALL_SCROLLS_CLOSED');
+    const release = () => {
       setActiveEvent(null);
+      setInteractionState('ALL_SCROLLS_CLOSED');
       onScrollModalChange?.(false);
+    };
+    if (!source || !wrap || !parchment || !face || !details || !backdrop || !top || !bottom) {
+      release();
       return;
     }
 
-    setInteractionState('SCROLL_CLOSING');
-    timelineRef.current?.kill();
-
-    const reducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
-    const durScale = reducedMotion ? 0.15 : 1;
-
+    const rect = source.getBoundingClientRect();
+    const strip = source.querySelector<HTMLElement>('[data-scroll-strip]');
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const returnStripHeight =
-      sourceElRef.current
-        ?.querySelector<HTMLElement>('[data-scroll-strip]')
-        ?.getBoundingClientRect().height ?? 0;
-    const closedH =
-      returnStripHeight > 0
-        ? Math.round(returnStripHeight)
-        : closedHeightRef.current;
-    const endX = returnRect.left + returnRect.width / 2 - vw / 2;
-    const endY = returnRect.top + returnRect.height / 2 - vh / 2;
+    const compact = vh < 500;
+    const { width, height } = closing
+      ? { width: parseFloat(wrap.style.width), height: parseFloat(parchment.style.height) }
+      : getPaperSize();
+    // Scale the whole scroll during travel so the paper and rollers move together.
+    const scale = rect.width / width || 1;
+    const folded = (strip?.getBoundingClientRect().height || 40) / scale;
+    const x = rect.left + rect.width / 2 - vw / 2;
+    const y = rect.top + rect.height / 2 - vh / 2;
+    const centerY = compact ? 8 : 16;
+    const travelStart = closing ? 660 : 0;
+    const rollStart = closing ? 250 : 310;
+    const rollDuration = closing ? 590 : 810;
+    const inset = Math.max(0, (height - folded) / 2);
+    const foldedMask = `inset(${inset}px 0px)`;
+    const openMask = 'inset(0px 0px)';
+    const range = (from: number, to: number) => closing ? [to, from] : [from, to];
 
-    const tl = gsap.timeline({
+    wrap.style.width = `${width}px`;
+    // Reveal a fixed-size sheet from its center. Each roller follows a clip edge.
+    parchment.style.height = `${height}px`;
+    // Keep the label the same size and truncation as the original slot at handoff.
+    if (strip) {
+      const style = getComputedStyle(strip);
+      const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      face.style.width = `${strip.clientWidth - padding}px`;
+      face.style.scale = String(width / source.offsetWidth);
+    }
+    const timeline = createTimeline({
+      autoplay: false,
       onComplete: () => {
-        setActiveEvent(null);
-        setInteractionState('ALL_SCROLLS_CLOSED');
-        onScrollModalChange?.(false);
+        if (closing) release();
+        else setInteractionState('SCROLL_OPEN');
       },
     });
-    timelineRef.current = tl;
 
-    // Step 1: Event text fades away
-    tl.to(details, {
-      opacity: 0,
-      y: 8,
-      duration: 0.22 * durScale,
-      ease: 'power2.in',
-    })
-      // Step 2 & 3: Parchment rolls back onto rotating rollers
-      .to(
-        parchment,
-        {
-          height: closedH,
-          duration: 0.56 * durScale,
-          ease: 'power3.inOut',
-        },
-        '>',
-      )
-      .to(
-        closedFace,
-        { opacity: 1, duration: 0.22 * durScale, ease: 'power1.in' },
-        '>-0.22',
-      );
+    timeline
+      .add(backdrop, {
+        opacity: range(0, 1),
+        duration: closing ? 430 : 380,
+        ease: 'inOutSine',
+      }, closing ? 650 : 0)
+      .add(wrap, {
+        translateX: range(x, 0),
+        translateY: range(y, centerY),
+        scale: range(scale, 1),
+        duration: closing ? 420 : 460,
+        ease: 'inOutCubic',
+      }, travelStart)
+      .add(face, {
+        opacity: range(1, 0),
+        id: 'event-roll-label',
+        duration: 290,
+        ease: 'inOutSine',
+      }, closing ? 660 : 210)
+      .add(parchment, {
+        id: 'parchment-reveal',
+        clipPath: closing ? [openMask, foldedMask] : [foldedMask, openMask],
+        duration: rollDuration,
+        ease: 'inOutCubic',
+      }, rollStart)
+      .add(top, {
+        id: 'parchment-top-edge',
+        translateY: range(inset, 0),
+        duration: rollDuration,
+        ease: 'inOutCubic',
+      }, rollStart)
+      .add(bottom, {
+        id: 'parchment-bottom-edge',
+        translateY: range(-inset, 0),
+        duration: rollDuration,
+        ease: 'inOutCubic',
+      }, rollStart)
+      .add(details.querySelectorAll('[data-event-heading]'), {
+        id: 'event-heading-fade',
+        opacity: range(0, 1),
+        translateY: range(6, 0),
+        duration: closing ? 300 : 410,
+        ease: 'inOutSine',
+      }, closing ? 65 : 715)
+      .add(details.querySelectorAll('[data-event-body]'), {
+        id: 'event-body-fade',
+        opacity: range(0, 1),
+        translateY: range(10, 0),
+        duration: closing ? 320 : 440,
+        ease: 'inOutSine',
+      }, closing ? 0 : 835);
 
-    if (topGrain) {
-      tl.to(
-        topGrain,
-        { rotateX: -26, duration: 0.28 * durScale, ease: 'power2.out' },
-        '<-0.34',
-      ).to(
-        topGrain,
-        { rotateX: 0, duration: 0.28 * durScale, ease: 'power2.inOut' },
-        '>',
-      );
+    for (const roller of [top, bottom]) {
+      const angle = (roller === top ? 28 : -28) * (closing ? -1 : 1);
+      timeline.add(roller, {
+        rotateX: [0, angle, 0],
+        duration: rollDuration,
+        ease: 'inOutSine',
+      }, rollStart);
     }
-    if (bottomGrain) {
-      tl.to(
-        bottomGrain,
-        { rotateX: 26, duration: 0.28 * durScale, ease: 'power2.out' },
-        '<',
-      ).to(
-        bottomGrain,
-        { rotateX: 0, duration: 0.28 * durScale, ease: 'power2.inOut' },
-        '>',
-      );
+
+    if (!closing) {
+      timeline.call(() => setInteractionState('SCROLL_MOVING_TO_FOREGROUND'), 1);
+      timeline.call(() => setInteractionState('SCROLL_UNROLLING'), rollStart);
     }
 
-    // Step 4 & 5: Shrink & return to exact archive position
-    tl.to(
-      activeWrap,
-      {
-        x: endX,
-        y: endY,
-        width: returnRect.width,
-        scale: 1,
-        duration: 0.48 * durScale,
-        ease: 'power3.inOut',
-      },
-      '>',
-    );
-
-    if (backdrop) {
-      tl.to(
-        backdrop,
-        { opacity: 0, duration: 0.42 * durScale, ease: 'power2.out' },
-        '<',
-      );
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      timeline.complete();
+    } else {
+      // Apply the slot geometry before the first paint, including delayed tracks.
+      timeline.init().play();
     }
-  }, [interactionState, onScrollModalChange]);
+    return () => { timeline.cancel(); };
+  }, [activeEvent, closing, onScrollModalChange]);
 
   // Escape key support when a scroll is open
   useEffect(() => {
@@ -344,19 +224,10 @@ export default function EventsSection({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [interactionState, handleCloseScroll]);
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      timelineRef.current?.kill();
-    };
-  }, []);
-
   const archiveHeader = (
     <header
       className={`relative z-10 shrink-0 text-center ${
         flowMode ? 'mb-8 md:mb-10' : 'mb-1.5 sm:mb-3'
-      } transition-opacity duration-400 ${
-        activeEvent ? 'opacity-25' : 'opacity-100'
       }`}
     >
       <p className="font-[family-name:var(--font-manuscript)] text-[9px] sm:text-xs tracking-[0.26em] sm:tracking-[0.34em] uppercase text-[#a7c8c6] mb-0.5 sm:mb-1">
@@ -418,47 +289,42 @@ export default function EventsSection({
         </div>
       )}
 
-      {/* Foreground Active Unrolling Scroll Layer */}
       {activeEvent && (
-        <>
-          {/* Subtle Emerald Atmospheric Glow Backdrop (dims archive behind active scroll) */}
-          <div
-            ref={backdropRef}
-            onClick={
-              interactionState === 'SCROLL_OPEN' ? handleCloseScroll : undefined
-            }
-            aria-hidden="true"
-            className="fixed inset-x-0 top-0 h-[100lvh] md:inset-0 md:h-auto z-40 opacity-0 touch-none"
-            style={{
-              background:
-                'radial-gradient(ellipse at 50% 48%, rgba(16, 64, 58, 0.36) 0%, rgba(3, 9, 10, 0.78) 70%, rgba(2, 5, 6, 0.92) 100%)',
-            }}
-          />
-
-          {/* The Physically Moving & Unrolling Scroll */}
-          <div
-            ref={activeWrapRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${activeEvent.title} parchment scroll`}
-            className="fixed z-50 flex flex-col items-center md:drop-shadow-[0_28px_56px_rgba(0,0,0,0.92)]"
-          >
-            <ScrollRoller ref={topRollerGrainRef} position="top" />
-
-            <UnrolledParchment
-              event={activeEvent}
-              parchmentRef={parchmentRef}
-              closedFaceRef={closedFaceRef}
-              detailsRef={detailsRef}
-              isOpen={interactionState === 'SCROLL_OPEN'}
-              isClosing={interactionState === 'SCROLL_CLOSING'}
-              onClose={handleCloseScroll}
-            />
-
-            <ScrollRoller ref={bottomRollerGrainRef} position="bottom" />
-          </div>
-        </>
+        <div
+          ref={backdropRef}
+          onClick={interactionState === 'SCROLL_OPEN' ? handleCloseScroll : undefined}
+          aria-hidden="true"
+          className="fixed inset-x-0 top-0 h-[100lvh] md:inset-0 md:h-auto z-40 opacity-0 touch-none"
+          style={{
+            background:
+              'radial-gradient(ellipse at 50% 48%, rgba(6, 22, 20, 0.68) 0%, rgba(3, 9, 10, 0.82) 70%, rgba(2, 5, 6, 0.92) 100%)',
+          }}
+        />
       )}
+
+      {/* Keep both rollers mounted so their images are ready before the first tap. */}
+      <div
+        ref={activeWrapRef}
+        role={activeEvent ? 'dialog' : undefined}
+        aria-modal={activeEvent ? true : undefined}
+        aria-label={activeEvent ? `${activeEvent.title} parchment scroll` : undefined}
+        className={`fixed left-1/2 top-1/2 -translate-1/2 z-50 flex-col items-center md:drop-shadow-[0_28px_56px_rgba(0,0,0,0.92)] ${activeEvent ? 'flex' : 'hidden'}`}
+      >
+        <ScrollRoller ref={topRollerGrainRef} position="top" />
+        {activeEvent && (
+          <UnrolledParchment
+            event={activeEvent}
+            parchmentRef={parchmentRef}
+            closedFaceRef={closedFaceRef}
+            detailsRef={detailsRef}
+            compact={!flowMode}
+            isOpen={interactionState === 'SCROLL_OPEN'}
+            isClosing={interactionState === 'SCROLL_CLOSING'}
+            onClose={handleCloseScroll}
+          />
+        )}
+        <ScrollRoller ref={bottomRollerGrainRef} position="bottom" />
+      </div>
     </section>
   );
 }

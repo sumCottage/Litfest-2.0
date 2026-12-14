@@ -114,23 +114,7 @@ export default function ScrollExperience() {
     pointerY: 0,
   });
 
-  // Apply deterministic scroll choreography straight to GPU-accelerated DOM transforms
-  const applyScrollProgress = useCallback((rawProgress: number) => {
-    const stage = evaluateScrollChoreography(rawProgress, maxZoomRef.current);
-    progressRef.current = stage.progress;
-
-    if (stageRef.current) {
-      stageRef.current.dataset.progress = stage.progress.toFixed(3);
-      stageRef.current.dataset.chapter = stage.chapter;
-    }
-
-    // Update WebGL atmosphere uniforms via ref
-    atmosphereStateRef.current.progress = stage.progress;
-    atmosphereStateRef.current.mistVortex = stage.mistVortex;
-    atmosphereStateRef.current.portalFlash = stage.portalFlashIntensity;
-    atmosphereStateRef.current.castlePresence = stage.castleOpacity;
-    atmosphereStateRef.current.chamberDepth = stage.chamberDepth;
-
+  const updateEarlyLayers = useCallback((stage: ReturnType<typeof evaluateScrollChoreography>) => {
     // Update optional Web Audio wind howl pitch with vortex speed
     audioRef.current?.setWindIntensity(stage.mistVortex);
 
@@ -257,6 +241,34 @@ export default function ScrollExperience() {
         }
       }
     }
+  }, []);
+
+  // Apply deterministic scroll choreography straight to GPU-accelerated DOM transforms
+  const applyScrollProgress = useCallback((rawProgress: number, refreshLayout = false) => {
+    // Read section positions before writing transforms and opacity for this frame.
+    const vh = window.innerHeight || 900;
+    const membersTop =
+      membersSectionRef.current?.getBoundingClientRect().top ?? Infinity;
+    const eventsTop =
+      desktopEventsWrapRef.current?.getBoundingClientRect().top ?? Infinity;
+    const stage = evaluateScrollChoreography(rawProgress, maxZoomRef.current);
+    // The portal, title and About layers have settled by the end of Act IV.
+    if (refreshLayout || stage.progress < 0.75 || progressRef.current < 0.75) {
+      updateEarlyLayers(stage);
+    }
+    progressRef.current = stage.progress;
+
+    if (stageRef.current) {
+      stageRef.current.dataset.progress = stage.progress.toFixed(3);
+      stageRef.current.dataset.chapter = stage.chapter;
+    }
+
+    // Update WebGL atmosphere uniforms via ref
+    atmosphereStateRef.current.progress = stage.progress;
+    atmosphereStateRef.current.mistVortex = stage.mistVortex;
+    atmosphereStateRef.current.portalFlash = stage.portalFlashIntensity;
+    atmosphereStateRef.current.castlePresence = stage.castleOpacity;
+    atmosphereStateRef.current.chamberDepth = stage.chamberDepth;
 
     // 7B. ACT V: "Who Are We?" chapter with headstone video frame, HP heading & Lorem copy
     const lockWhoVisibleOnDesktop = isDesktopRef.current && stage.progress >= 0.81;
@@ -304,10 +316,15 @@ export default function ScrollExperience() {
           stage.eventsReveal > 0.5 ? 'auto' : 'none';
       }
     } else if (stageRef.current && desktopEventsWrapRef.current) {
-      const vh = window.innerHeight || 900;
-      const eventsTop = desktopEventsWrapRef.current.getBoundingClientRect().top;
       const enterProgress = clamp01((vh - eventsTop) / (vh * 0.85));
       const stageFade = 1 - clamp01((enterProgress - 0.1) / 0.7);
+      if (eventsBgRef.current) {
+        eventsBgRef.current.style.opacity = String(1 - stageFade);
+      }
+      if (eventsBgWrapRef.current) {
+        const distance = 1 - easeOutCubic(clamp01((vh - eventsTop) / (vh * 1.25)));
+        eventsBgWrapRef.current.style.transform = `scale(${1 + distance * 0.14})`;
+      }
       stageRef.current.style.opacity = String(stageFade);
       stageRef.current.style.visibility =
         stageFade <= 0.01 ? 'hidden' : 'visible';
@@ -327,13 +344,7 @@ export default function ScrollExperience() {
     }
 
     let resolvedChapter = stage.chapter;
-    const vh = window.innerHeight || 900;
-    const membersTop =
-      membersSectionRef.current?.getBoundingClientRect().top ?? Infinity;
-
     if (isDesktopRef.current) {
-      const eventsTop =
-        desktopEventsWrapRef.current?.getBoundingClientRect().top ?? Infinity;
       if (membersTop <= vh * 0.52) {
         resolvedChapter = 'members';
       } else if (eventsTop <= vh * 0.52) {
@@ -349,7 +360,7 @@ export default function ScrollExperience() {
       activeChapterRef.current = resolvedChapter;
       setActiveChapter(resolvedChapter);
     }
-  }, []);
+  }, [updateEarlyLayers]);
 
   // Scary Harry Potter-style opening intro timeline
   const playScaryIntro = useCallback(
@@ -508,7 +519,7 @@ export default function ScrollExperience() {
       window.innerHeight,
     );
     currentProgressRef.current = p;
-    applyScrollProgress(p);
+    applyScrollProgress(p, true);
   }, [applyScrollProgress]);
 
   // Measure viewport & update responsive portal layout ONLY on width/orientation changes on mobile
@@ -642,12 +653,11 @@ export default function ScrollExperience() {
         if (Math.abs(diff) < 0.0001) {
           next = target;
         } else {
-          const lambda = isCoarsePointerOrMobile()
-            ? isTouchingRef.current
-              ? 14
-              : 7.5
-            : 20;
-          const alpha = 1 - Math.exp(-lambda * dt);
+          const lambda = isTouchOrMobile ? (isTouchingRef.current ? 14 : 7.5) : 20;
+          // Ease out the extra damping as the stadium appears. Native scrolling
+          // (or Lenis on desktop) then drives Events and Members directly.
+          const direct = clamp01((target - 0.84) / 0.06);
+          const alpha = 1 - (1 - direct) * Math.exp(-lambda * dt);
           next = current + diff * alpha;
           if (Math.abs(target - next) < 0.0001) {
             next = target;
@@ -771,7 +781,7 @@ export default function ScrollExperience() {
           trigger: triggerEl,
           start: 'top 25%',
           end: 'top 0%',
-          scrub: prefersReducedMotion ? true : 0.6,
+          scrub: true,
           invalidateOnRefresh: true,
           onUpdate: (self) => syncPointerState(self.progress),
           onLeave: () => syncPointerState(1),
@@ -1016,6 +1026,7 @@ export default function ScrollExperience() {
 
           {/* LAYER 4: 60fps Three.js WebGL Volumetric Storm Fog, Lightning & Silver Ash */}
           <WebGLAtmosphere
+            paused={activeChapter === 'events' || activeChapter === 'members'}
             stateRef={atmosphereStateRef}
             onLightningStrike={handleLightningStrike}
           />
@@ -1217,48 +1228,22 @@ export default function ScrollExperience() {
         </div>
       </main>
 
-      {/* DESKTOP SCROLLABLE EVENTS PAGE: Smooth red-black clouds & feathered fade after Who Are We? */}
+      {/* Desktop Events and Members share a sticky stadium backdrop */}
       {isDesktop && (
         <div
           ref={desktopEventsWrapRef}
           className="relative z-20 w-full -mt-[92svh]"
         >
-          {/* Red-Black Rolling Clouds Seam (overflow-visible + radial blur so there is zero harsh horizontal edge) */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-[16svh] inset-x-0 z-20 h-[44svh] overflow-x-clip"
-          >
+          <div className="relative w-full">
+            {/* Fade only the viewport-sized stadium, keeping the scrolling content independent. */}
             <div
-              className="absolute -left-[12%] top-0 h-full w-[124%] opacity-90 animate-cloud-drift-slow"
-              style={{
-                background:
-                  'radial-gradient(ellipse 30% 42% at 18% 52%, rgba(44, 6, 8, 0.78) 0%, transparent 70%), radial-gradient(ellipse 34% 46% at 48% 48%, rgba(16, 4, 6, 0.88) 0%, transparent 72%), radial-gradient(ellipse 32% 44% at 80% 54%, rgba(56, 10, 12, 0.74) 0%, transparent 70%)',
-                filter: 'blur(36px)',
-              }}
-            />
-            <div
-              className="absolute -left-[12%] top-[6%] h-full w-[124%] opacity-85 animate-cloud-drift-reverse"
-              style={{
-                background:
-                  'radial-gradient(ellipse 34% 44% at 28% 58%, rgba(14, 4, 5, 0.9) 0%, transparent 72%), radial-gradient(ellipse 38% 46% at 64% 52%, rgba(68, 10, 14, 0.62) 0%, transparent 74%), radial-gradient(ellipse 28% 40% at 90% 56%, rgba(18, 4, 6, 0.84) 0%, transparent 70%)',
-                filter: 'blur(42px)',
-              }}
-            />
-          </div>
-
-          {/* Feathered Stadium + Scrollable Events Content (top 24% smoothly fades from transparent -> opaque) */}
-          <div
-            className="relative w-full"
-            style={{
-              maskImage:
-                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 9%, rgba(0,0,0,0.85) 18%, #000 28%)',
-              WebkitMaskImage:
-                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 9%, rgba(0,0,0,0.85) 18%, #000 28%)',
-            }}
-          >
-            {/* Sticky 0%-Blur Blood-Moon Stadium Backdrop */}
-            <div className="sticky top-0 h-[100lvh] w-full overflow-hidden pointer-events-none">
-              <div className="relative h-full w-full">
+              ref={eventsBgRef}
+              className="sticky top-0 h-[100lvh] w-full overflow-hidden pointer-events-none"
+            >
+              <div
+                ref={eventsBgWrapRef}
+                className="relative h-full w-full origin-[50%_36%] motion-reduce:transform-none!"
+              >
                 <Image
                   src={EVENTS_STADIUM_SRC}
                   alt="Blood moon rising over the Hogwarts Quidditch Stadium"
@@ -1266,17 +1251,19 @@ export default function ScrollExperience() {
                   loading="lazy"
                   decoding="async"
                   sizes="100vw"
-                  className="object-cover object-center blur-none brightness-[0.82] contrast-[1.06]"
+                  className="object-cover object-center"
                 />
                 <div
                   className="absolute inset-0"
                   style={{
                     background:
-                      'radial-gradient(ellipse at 50% 42%, rgba(18, 4, 4, 0.14) 0%, rgba(6, 3, 4, 0.56) 68%, rgba(3, 3, 4, 0.88) 100%)',
+                      'radial-gradient(ellipse at 50% 42%, rgba(18, 4, 4, 0.28) 0%, rgba(6, 3, 4, 0.64) 68%, rgba(3, 3, 4, 0.90) 100%)',
                   }}
                 />
               </div>
             </div>
+
+            <div aria-hidden="true" className="stadium-horizon pointer-events-none absolute inset-x-0 top-0 h-[36svh] -translate-y-1/2" />
 
             {/* Scrollable Interactive Scrolls Archive + Meet Our Members */}
             <div className="relative z-10 -mt-[100lvh]">

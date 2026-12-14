@@ -1,6 +1,7 @@
 'use client';
 
 import type { ElysiumEventItem } from '@/data/eventsData';
+import { ScrollLabel } from '@/components/events/EventScroll';
 import EventDetails from '@/components/events/EventDetails';
 import ScrollCloseControl from '@/components/events/ScrollCloseControl';
 
@@ -9,6 +10,7 @@ interface UnrolledParchmentProps {
   parchmentRef: React.RefObject<HTMLDivElement | null>;
   closedFaceRef: React.RefObject<HTMLDivElement | null>;
   detailsRef: React.RefObject<HTMLDivElement | null>;
+  compact: boolean;
   isOpen: boolean;
   isClosing: boolean;
   onClose: () => void;
@@ -23,6 +25,7 @@ export default function UnrolledParchment({
   parchmentRef,
   closedFaceRef,
   detailsRef,
+  compact,
   isOpen,
   isClosing,
   onClose,
@@ -30,37 +33,14 @@ export default function UnrolledParchment({
   return (
     <div
       ref={parchmentRef}
-      className="relative w-full overflow-hidden will-change-[height]"
-      style={{
-        height: '40px',
-        backgroundImage: "url('/assets/webp/scroll-parchment.webp?v=2')",
-        backgroundSize: '100% 100%',
-        backgroundRepeat: 'no-repeat',
-      }}
+      className="event-paper relative w-full overflow-hidden"
     >
-      {/* Subtle warm readability glaze in the center so dark ink stays crisp over cracks */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-[10%_14%] rounded-sm"
-        style={{
-          background:
-            'radial-gradient(ellipse at 50% 48%, rgba(242, 224, 186, 0.42) 0%, rgba(226, 200, 152, 0.18) 70%, transparent 100%)',
-        }}
-      />
-
       {/* Closed Scroll Label Strip (fades out as parchment starts unrolling) */}
       <div
         ref={closedFaceRef}
-        className="absolute inset-0 flex items-center justify-center px-[16%] pointer-events-none"
+        className="absolute left-1/2 top-1/2 -translate-1/2 flex items-center justify-center pointer-events-none"
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="font-[family-name:var(--font-medieval)] text-[10.5px] sm:text-xs font-bold tracking-[0.14em] text-[#3b2612] shrink-0">
-            {event.number}
-          </span>
-          <span className="font-[family-name:var(--font-medieval)] text-[11.5px] sm:text-[13.5px] font-bold tracking-[0.04em] text-[#120a04] truncate">
-            {event.title}
-          </span>
-        </div>
+        <ScrollLabel event={event} compact={compact} />
       </div>
 
       {/* Pinned Close Control (stays accessible even when event details scroll) */}

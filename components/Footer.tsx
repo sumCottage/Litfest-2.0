@@ -16,6 +16,9 @@ const FOOTER_LINKS: { id: ScrollChapterId; label: string }[] = [
   { id: 'members', label: 'Members' },
 ];
 
+const CONTACT_LINK_CLASS =
+  'inline-flex min-h-11 items-center rounded px-2 text-sm text-[#c7dddc] underline decoration-[#7fb3b0]/50 underline-offset-4 transition-colors hover:text-[#f5e6c4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0]';
+
 const MIST_PARTICLES = [
   { left: '8%', top: '26%', size: 2, dur: '13s', delay: '0s' },
   { left: '16%', top: '44%', size: 1.5, dur: '17s', delay: '2.1s' },
@@ -185,6 +188,20 @@ export default function Footer({ onJumpToChapter }: FooterProps) {
             </button>
           ))}
         </nav>
+
+        <div className="pointer-events-auto mt-2 flex flex-wrap justify-center gap-x-5">
+          <a
+            href="https://www.instagram.com/cgu_literary_club/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={CONTACT_LINK_CLASS}
+          >
+            Instagram
+          </a>
+          <a href="mailto:queries.literaryclub@gmail.com" className={CONTACT_LINK_CLASS}>
+            Email
+          </a>
+        </div>
 
         <div
           aria-hidden="true"
