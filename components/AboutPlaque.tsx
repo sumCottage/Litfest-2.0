@@ -105,7 +105,7 @@ const AboutPlaque = memo(function AboutPlaque({
       </div>
 
       {/* Double-Bordered Dark Emerald Countdown Frame */}
-      <div className="w-full max-w-[700px] rounded-sm border border-[#7fb3b0]/35 bg-[#041011]/82 p-1.5 shadow-[0_22px_54px_rgba(0,0,0,0.88)] backdrop-blur-sm">
+      <div className="w-full max-w-[700px] rounded-sm border border-[#7fb3b0]/35 bg-[#041011]/82 p-1.5 shadow-[0_22px_54px_rgba(0,0,0,0.88)]">
         <div className="relative border border-[#c9a460]/30 px-3 sm:px-8 py-4 sm:py-6">
           {/* Subtle Corner Runes */}
           <span aria-hidden="true" className="absolute top-1.5 left-2 text-[9px] text-[#c9a460]/45 select-none">ᛟ</span>

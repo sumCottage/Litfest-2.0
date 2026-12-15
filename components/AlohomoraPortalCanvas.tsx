@@ -101,8 +101,11 @@ const AlohomoraPortalCanvas = memo(
         syncViewportSize(true);
       }
       const { width: safeW, height: safeH } = viewportSizeRef.current;
-      const isMobile = safeW < 768;
-      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75);
+      const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        1.5,
+        Math.sqrt(1_600_000 / (safeW * safeH)),
+      );
       const targetW = Math.max(1, Math.round(safeW * dpr));
       const targetH = Math.max(1, Math.round(safeH * dpr));
       const sizeChanged = canvas.width !== targetW || canvas.height !== targetH;
@@ -125,7 +128,7 @@ const AlohomoraPortalCanvas = memo(
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
+      ctx.imageSmoothingQuality = scale === 1 ? 'high' : 'low';
 
       // Fill matching deep nocturnal emerald backdrop behind tall portrait seams
       ctx.fillStyle = '#061517';
@@ -231,7 +234,7 @@ const AlohomoraPortalCanvas = memo(
     img.src = layout.imageSrc;
 
     const commitLoaded = () => {
-      if (cancelled) return;
+      if (cancelled || imageRef.current === img) return;
       imageRef.current = img;
       setCanvasReady(true);
       paintFrame(lastScaleRef.current, lastOpacityRef.current, true);

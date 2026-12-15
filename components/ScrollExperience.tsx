@@ -97,9 +97,6 @@ export default function ScrollExperience() {
   const maxZoomRef = useRef<number>(24);
   const activeChapterRef = useRef<ScrollChapterId>('alohomora');
   const progressRef = useRef<number>(0);
-  const currentProgressRef = useRef<number>(0);
-  const scrollRafRef = useRef<number>(0);
-  const isTouchingRef = useRef<boolean>(false);
 
   // Shared mutable state read directly by the WebGL shader loop
   const atmosphereStateRef = useRef<AtmosphereRuntimeState>({
@@ -249,10 +246,13 @@ export default function ScrollExperience() {
   const applyScrollProgress = useCallback((rawProgress: number, refreshLayout = false) => {
     // Read section positions before writing transforms and opacity for this frame.
     const vh = window.innerHeight || 900;
-    const membersTop =
-      membersSectionRef.current?.getBoundingClientRect().top ?? Infinity;
-    const eventsTop =
-      desktopEventsWrapRef.current?.getBoundingClientRect().top ?? Infinity;
+    const nearEvents = rawProgress >= 0.75;
+    const membersTop = nearEvents
+      ? membersSectionRef.current?.getBoundingClientRect().top ?? Infinity
+      : Infinity;
+    const eventsTop = nearEvents
+      ? desktopEventsWrapRef.current?.getBoundingClientRect().top ?? Infinity
+      : Infinity;
     const stage = evaluateScrollChoreography(rawProgress, maxZoomRef.current);
     // The portal, title and About layers have settled by the end of Act IV.
     if (refreshLayout || stage.progress < 0.75 || progressRef.current < 0.75) {
@@ -513,14 +513,11 @@ export default function ScrollExperience() {
   const syncScrollFromViewport = useCallback(() => {
     const runway = runwayRef.current;
     if (!runway) return;
-    window.cancelAnimationFrame(scrollRafRef.current);
-    scrollRafRef.current = 0;
     const p = computeNormalizedScrollProgress(
       window.scrollY,
       runway.offsetHeight,
       window.innerHeight,
     );
-    currentProgressRef.current = p;
     applyScrollProgress(p, true);
   }, [applyScrollProgress]);
 
@@ -598,8 +595,8 @@ export default function ScrollExperience() {
     return () => window.removeEventListener('pointermove', handlePointerMove);
   }, []);
 
-  // Scroll pipeline: desktop uses Lenis smooth wheel without a second damping pass (idling cleanly at rest);
-  // mobile/touch skips Lenis so native inertial touch momentum runs directly with adaptive 60Hz/120Hz zoom damping
+  // Use Lenis's frame on desktop and native scroll events on touch screens.
+  // Adding another animation frame or damping pass makes the scene trail input.
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
@@ -610,8 +607,7 @@ export default function ScrollExperience() {
       !prefersReducedMotion && !isTouchOrMobile
         ? new Lenis({
             autoRaf: true,
-            lerp: 0.09,
-            duration: 1.15,
+            duration: 0.55,
             easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
             smoothWheel: true,
             wheelMultiplier: 0.95,
@@ -620,80 +616,25 @@ export default function ScrollExperience() {
         : null;
     lenisRef.current = lenis;
 
-    const onTouchStart = () => {
-      isTouchingRef.current = true;
-    };
-    const onTouchEnd = () => {
-      isTouchingRef.current = false;
-    };
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchend', onTouchEnd, { passive: true });
-    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
-
-    let lastFrameTime = 0;
-
-    const stepScroll = (now: number) => {
-      scrollRafRef.current = 0;
+    const onScroll = () => {
       const runway = runwayRef.current;
       if (!runway) return;
-
-      const target = computeNormalizedScrollProgress(
+      if (window.scrollY > 24 && introTimelineRef.current?.isActive()) {
+        introTimelineRef.current.progress(1);
+      }
+      const progress = computeNormalizedScrollProgress(
         window.scrollY,
         runway.offsetHeight,
         window.innerHeight,
       );
-
-      const dt =
-        lastFrameTime > 0
-          ? Math.min(Math.max((now - lastFrameTime) / 1000, 0.001), 0.05)
-          : 1 / 60;
-      lastFrameTime = now;
-
-      let next = target;
-      if (!prefersReducedMotion && lenis?.isScrolling !== 'smooth') {
-        const current = currentProgressRef.current;
-        const diff = target - current;
-        if (Math.abs(diff) < 0.0001) {
-          next = target;
-        } else {
-          const lambda = isTouchOrMobile ? (isTouchingRef.current ? 14 : 10) : 20;
-          // Ease out the extra damping as the stadium appears. Native scrolling
-          // then drives Events and Members directly.
-          const direct = clamp01((target - 0.84) / 0.06);
-          const alpha = 1 - (1 - direct) * Math.exp(-lambda * dt);
-          next = current + diff * alpha;
-          if (Math.abs(target - next) < 0.0001) {
-            next = target;
-          }
-        }
-      }
-
-      currentProgressRef.current = next;
-      applyScrollProgress(next);
-
-      if (Math.abs(target - next) >= 0.0001) {
-        scrollRafRef.current = window.requestAnimationFrame(stepScroll);
-      } else {
-        lastFrameTime = 0;
+      // Events and Members still move after the runway reaches its end.
+      if (progress !== progressRef.current || progress === 1) {
+        applyScrollProgress(progress);
       }
     };
 
-    const scheduleScroll = () => {
-      if (
-        window.scrollY > 24 &&
-        introTimelineRef.current &&
-        introTimelineRef.current.isActive()
-      ) {
-        introTimelineRef.current.progress(1);
-      }
-      if (scrollRafRef.current === 0) {
-        lastFrameTime = 0;
-        scrollRafRef.current = window.requestAnimationFrame(stepScroll);
-      }
-    };
-
-    lenis?.on('scroll', scheduleScroll);
-    window.addEventListener('scroll', scheduleScroll, { passive: true });
+    if (lenis) lenis.on('scroll', onScroll);
+    else window.addEventListener('scroll', onScroll, { passive: true });
 
     // Set initial frame state deterministically
     syncScrollFromViewport();
@@ -710,15 +651,9 @@ export default function ScrollExperience() {
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchend', onTouchEnd);
-      window.removeEventListener('touchcancel', onTouchEnd);
-      isTouchingRef.current = false;
-      window.removeEventListener('scroll', scheduleScroll);
-      window.cancelAnimationFrame(scrollRafRef.current);
-      scrollRafRef.current = 0;
+      window.removeEventListener('scroll', onScroll);
       if (lenis) {
-        lenis.off('scroll', scheduleScroll);
+        lenis.off('scroll', onScroll);
         lenis.destroy();
       }
       lenisRef.current = null;
@@ -878,9 +813,6 @@ export default function ScrollExperience() {
         lenisRef.current.scrollTo(targetY, {
           duration: 1.2,
           onComplete: () => {
-            window.cancelAnimationFrame(scrollRafRef.current);
-            scrollRafRef.current = 0;
-            currentProgressRef.current = CHAPTER_SCROLL_TARGETS[chapter];
             applyScrollProgress(CHAPTER_SCROLL_TARGETS[chapter]);
           },
         });
@@ -892,14 +824,11 @@ export default function ScrollExperience() {
   );
 
   const handleReplayIntro = useCallback(() => {
-    window.cancelAnimationFrame(scrollRafRef.current);
-    scrollRafRef.current = 0;
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, { immediate: true });
     } else {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
-    currentProgressRef.current = 0;
     applyScrollProgress(0);
     playScaryIntro(false);
   }, [applyScrollProgress, playScaryIntro]);
@@ -1020,7 +949,7 @@ export default function ScrollExperience() {
             }}
           />
 
-          {/* LAYER 4: 60fps Three.js WebGL Volumetric Storm Fog, Lightning & Silver Ash */}
+          {/* LAYER 4: Three.js WebGL Volumetric Storm Fog, Lightning & Silver Ash */}
           <WebGLAtmosphere
             paused={activeChapter === 'events' || activeChapter === 'members'}
             stateRef={atmosphereStateRef}

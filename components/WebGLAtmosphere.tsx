@@ -164,7 +164,7 @@ const PARTICLE_VERTEX_SHADER = `
     vWarmth = aWarmth;
 
     float size = aScale * uPixelRatio * (18.0 / max(1.5, -mvPosition.z));
-    gl_PointSize = clamp(size, 1.5, 14.0);
+    gl_PointSize = clamp(size, 1.5 * uPixelRatio, 14.0 * uPixelRatio);
   }
 `;
 
@@ -237,7 +237,7 @@ export default function WebGLAtmosphere({
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
+        antialias: false,
         alpha: true,
         powerPreference: 'high-performance',
         depth: false,
@@ -248,12 +248,16 @@ export default function WebGLAtmosphere({
     }
 
     const isMobile = window.innerWidth < 768;
-    const pixelRatio = isSoftwareGl
-      ? 1
-      : Math.min(window.devicePixelRatio || 1, isMobile ? 1.15 : 1.5);
-
-    renderer.setPixelRatio(pixelRatio);
-    renderer.setSize(container.clientWidth, container.clientHeight, false);
+    // Soft fog needs far fewer samples than foreground artwork. Bound the
+    // shader cost on high-DPI screens and software renderers alike.
+    const atmosphereRatio = (width: number, height: number) => {
+      const budget = isSoftwareGl ? 120_000 : 480_000;
+      return Math.min(isSoftwareGl ? 0.5 : 0.8, Math.sqrt(budget / (width * height)));
+    };
+    const width = Math.max(1, container.clientWidth);
+    const height = Math.max(1, container.clientHeight);
+    const pixelRatio = atmosphereRatio(width, height);
+    renderer.setDrawingBufferSize(width, height, pixelRatio);
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -403,12 +407,8 @@ export default function WebGLAtmosphere({
       lastWindowWidth = innerW;
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
-      const mobileNow = innerW < 768;
-      const nextRatio = isSoftwareGl
-        ? 1
-        : Math.min(window.devicePixelRatio || 1, mobileNow ? 1.15 : 1.5);
-      renderer.setPixelRatio(nextRatio);
-      renderer.setSize(w, h, false);
+      const nextRatio = atmosphereRatio(w, h);
+      renderer.setDrawingBufferSize(w, h, nextRatio);
       fogUniforms.uResolution.value.set(w, h);
       particleUniforms.uPixelRatio.value = nextRatio;
       particleCamera.aspect = w / h;
