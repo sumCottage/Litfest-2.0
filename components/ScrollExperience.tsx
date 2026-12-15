@@ -39,7 +39,7 @@ import {
   type ScrollChapterId,
 } from '@/lib/scrollChoreography';
 
-const EventsSection = dynamic(() => import('@/components/events/EventsSection'));
+const EventsSection = dynamic(() => import('@/components/events/EventsSection'), { ssr: false });
 
 export default function ScrollExperience() {
   const searchParams = useSearchParams();
@@ -62,7 +62,6 @@ export default function ScrollExperience() {
   const mobileMembersWrapRef = useRef<HTMLDivElement | null>(null);
   const membersSectionRef = useRef<HTMLElement | null>(null);
   const isDesktopRef = useRef<boolean>(false);
-  const allowInkBlurRef = useRef(false);
   const alohomoraPortalRef = useRef<AlohomoraPortalHandle | null>(null);
   const keyholeOverlayRef = useRef<HTMLDivElement | null>(null);
   const portalFlashRef = useRef<HTMLDivElement | null>(null);
@@ -137,6 +136,7 @@ export default function ScrollExperience() {
     }
 
     // 3. Gothic castle artwork emerging through the parting storm, then smoothly zooming into the keep
+    // The opaque chamber covers the entire castle once the crossfade ends.
     const castleHidden = stage.castleOpacity <= 0.01;
     if (castleLayerRef.current) {
       castleLayerRef.current.style.opacity = String(stage.castleOpacity);
@@ -144,7 +144,7 @@ export default function ScrollExperience() {
         ? 'hidden'
         : 'visible';
     }
-    if (castleImageWrapRef.current) {
+    if (castleImageWrapRef.current && !castleHidden) {
       // Reach the mobile limit of 2.15 gradually instead of clipping mid-zoom.
       const safeCastleScale = isDesktopRef.current
         ? stage.castleScale
@@ -204,7 +204,7 @@ export default function ScrollExperience() {
         stage.plaqueReveal > 0.65 ? 'auto' : 'none';
     }
     if (plaqueCardRef.current) {
-      plaqueCardRef.current.style.transform = `translate3d(0, ${stage.plaqueOffsetY}px, 0) scale(${stage.plaqueScale})`;
+      plaqueCardRef.current.style.transform = `translate3d(0, ${stage.plaqueOffsetY}px, 0)`;
     }
 
     // Scroll-scrubbed magical ink-seep reveal across About heading, quill divider, and copy
@@ -222,23 +222,6 @@ export default function ScrollExperience() {
       const ink = evaluateInkLineReveal(stage.inkReveal, i, totalInkLines);
       el.style.opacity = String(ink.opacity);
       el.style.transform = `translate3d(0, ${ink.translateY}px, 0)`;
-
-      if (ink.progress <= 0.005 || ink.progress >= 0.995) {
-        el.style.maskImage = 'none';
-        el.style.setProperty('-webkit-mask-image', 'none');
-        el.style.filter = 'none';
-      } else {
-        const midPct = ((ink.maskSolidPct + ink.maskFadePct) * 0.5).toFixed(1);
-        const gradient = `linear-gradient(96deg, #000 0%, #000 ${ink.maskSolidPct}%, rgba(0, 0, 0, 0.42) ${midPct}%, transparent ${ink.maskFadePct}%)`;
-        el.style.maskImage = gradient;
-        el.style.setProperty('-webkit-mask-image', gradient);
-        if (allowInkBlurRef.current) {
-          const blurPx = (ink.wetSheen * 1.4).toFixed(2);
-          el.style.filter = blurPx === '0.00' ? 'none' : `blur(${blurPx}px)`;
-        } else {
-          el.style.filter = 'none';
-        }
-      }
     }
   }, []);
 
@@ -269,7 +252,8 @@ export default function ScrollExperience() {
     atmosphereStateRef.current.progress = stage.progress;
     atmosphereStateRef.current.mistVortex = stage.mistVortex;
     atmosphereStateRef.current.portalFlash = stage.portalFlashIntensity;
-    atmosphereStateRef.current.castlePresence = stage.castleOpacity;
+    // Fade the valley mist continuously even as the covered artwork is retired.
+    atmosphereStateRef.current.castlePresence = stage.castleOpacity * (1 - stage.chamberDepth);
     atmosphereStateRef.current.chamberDepth = stage.chamberDepth;
 
     // 7B. ACT V: "Who Are We?" chapter with headstone video frame, HP heading & Lorem copy
@@ -546,7 +530,6 @@ export default function ScrollExperience() {
       lastH = vh;
       const desktop = vw >= 768;
       isDesktopRef.current = desktop;
-      allowInkBlurRef.current = !ignoreVerticalOnly;
       setIsDesktop((prev) => (prev === desktop ? prev : desktop));
       const next = computePortalFrameLayout(vw, vh);
       maxZoomRef.current = next.maxZoomScale;
@@ -984,7 +967,7 @@ export default function ScrollExperience() {
           <div
             ref={chamberHallRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-14 overflow-hidden opacity-0 invisible"
+            className="pointer-events-none absolute inset-0 z-14 overflow-hidden bg-[#040d0e] opacity-0 invisible"
           >
             <Image
               src="/assets/webp/about-chamber-bg.webp"
@@ -993,7 +976,7 @@ export default function ScrollExperience() {
               loading="eager"
               decoding="async"
               sizes="100vw"
-              className="object-cover object-center scale-105"
+              className="object-cover object-center"
             />
             {/* Deep nocturnal vignette focusing all moonlight onto the emerald About plaque */}
             <div

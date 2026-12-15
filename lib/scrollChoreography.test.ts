@@ -125,10 +125,9 @@ test('Scroll choreography progresses smoothly through Alohomora -> O Zoom -> Ely
   assert.equal(aboutFinal.chapter, 'about');
   assert.equal(aboutFinal.castleZoomProgress, 1);
   assert.ok(aboutFinal.castleScale >= 2.5, 'Castle finishes zoomed deep into the keep');
-  assert.ok(aboutFinal.castleOpacity > 0.2, 'Zoomed emerald castle silhouette stays subtly atmospheric');
+  assert.equal(aboutFinal.castleOpacity, 0);
   assert.equal(aboutFinal.chamberDepth, 1);
   assert.equal(aboutFinal.plaqueReveal, 1);
-  assert.equal(aboutFinal.plaqueScale, 1);
   assert.equal(aboutFinal.plaqueOffsetY, 0);
   assert.equal(aboutFinal.inkReveal, 1);
 });
@@ -143,6 +142,8 @@ test('Elysium crossfades into About without a sudden zoom or plaque entrance', (
     assert.ok(frame.elysiumGroupOpacity <= previous.elysiumGroupOpacity);
     assert.ok(frame.castleZoomProgress >= previous.castleZoomProgress);
     assert.ok(frame.castleZoomProgress - previous.castleZoomProgress < 0.1);
+    assert.ok(frame.chamberDepth >= previous.chamberDepth);
+    assert.equal(frame.castleOpacity, frame.chamberDepth === 1 ? 0 : 1);
     assert.ok(frame.plaqueReveal >= previous.plaqueReveal);
     assert.ok(frame.plaqueReveal - previous.plaqueReveal < 0.16);
     previous = frame;
@@ -165,8 +166,13 @@ test('ink-seep reveal writes earlier lines before later lines and settles comple
     assert.equal(done.progress, 1);
     assert.equal(done.opacity, 1);
     assert.equal(done.translateY, 0);
-    assert.ok(done.maskSolidPct >= 100);
-    assert.ok(Math.abs(done.wetSheen) < 0.001);
+    let previous = evaluateInkLineReveal(0, i, 5);
+    for (let step = 1; step <= 100; step++) {
+      const line = evaluateInkLineReveal(step / 100, i, 5);
+      assert.ok(line.opacity >= previous.opacity);
+      assert.ok(line.translateY <= previous.translateY);
+      previous = line;
+    }
   }
 });
 

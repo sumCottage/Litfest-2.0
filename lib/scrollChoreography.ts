@@ -80,8 +80,6 @@ export interface ScrollStageValues {
   chamberDepth: number;
   /** Reveal progress [0, 1] for the carved emerald About plaque */
   plaqueReveal: number;
-  /** GPU scale for the About plaque emergence */
-  plaqueScale: number;
   /** Vertical slide in px for the About plaque emergence */
   plaqueOffsetY: number;
   /** Scroll-scrubbed magical ink writing progress [0, 1] across About copy */
@@ -105,12 +103,6 @@ export interface InkLineReveal {
   opacity: number;
   /** Subtle vertical ink-soak settle in px */
   translateY: number;
-  /** Percentage where solid inked text ends (used for soft feathered ink-seep mask) */
-  maskSolidPct: number;
-  /** Percentage where feathered wet ink edge fades to transparent */
-  maskFadePct: number;
-  /** Transient wet-ink shimmer intensity peaking mid-write and drying to 0 at rest */
-  wetSheen: number;
 }
 
 export interface PortalFrameLayout {
@@ -314,10 +306,11 @@ export function evaluateScrollChoreography(
   // smoothly zooms deep into the glowing castle keep [0.50 -> 0.68]
   const castleEnter = easeOutCubic(remap(progress, 0.29, 0.41, 0, 1));
   const castleZoomProgress = easeInOutSine(remap(progress, 0.50, 0.68, 0, 1));
-  const chamberDepth = easeInOutSine(remap(progress, 0.53, 0.67, 0, 1));
+  const chamberDepth = easeInOutSine(remap(progress, 0.53, 0.62, 0, 1));
 
-  // Keep a moody emerald silhouette of the zoomed castle visible behind About & Who Are We
-  const castleOpacity = clamp01(castleEnter * (1 - chamberDepth * 0.68));
+  // Fade only the incoming chamber. Retire the castle as soon as it is
+  // fully covered, before the countdown and its text finish entering.
+  const castleOpacity = chamberDepth === 1 ? 0 : castleEnter;
 
   const castleSettleScale =
     1.18 - 0.16 * easeOutCubic(remap(progress, 0.29, 0.49, 0, 1));
@@ -345,7 +338,6 @@ export function evaluateScrollChoreography(
   const plaqueIn = easeInOutSine(remap(progress, 0.56, 0.66, 0, 1));
   const plaqueExit = easeInOutSine(remap(progress, 0.70, 0.75, 0, 1));
   const plaqueReveal = clamp01(plaqueIn * (1 - plaqueExit));
-  const plaqueScale = 0.88 + 0.12 * plaqueIn + plaqueExit * 0.04;
   const plaqueOffsetY = ((1 - plaqueIn) * 36 - plaqueExit * 28) || 0;
 
   // Magical ink writing sweeps smoothly across the About text [0.61 -> 0.70]
@@ -400,7 +392,6 @@ export function evaluateScrollChoreography(
     scrollHintOpacity,
     chamberDepth,
     plaqueReveal,
-    plaqueScale,
     plaqueOffsetY,
     inkReveal,
     whoReveal,
@@ -440,7 +431,7 @@ export function evaluateLetterEmergence(
 
 /**
  * Computes sequential ink-seep reveal parameters for a line/clause inside the About plaque.
- * Mimics dark enchanted quill ink soaking smoothly left-to-right into antique parchment-metal.
+ * Use only opacity and translation so each line can stay rasterized during the zoom.
  */
 export function evaluateInkLineReveal(
   inkReveal: number,
@@ -459,21 +450,10 @@ export function evaluateInkLineReveal(
   const rawLocal = clamp01((clamped - start) / windowSpan);
   const progress = easeInOutSine(rawLocal);
 
-  // Feathered wet-ink gradient sweeps from -24% -> 100% solid and 0% -> 126% transparent
-  const maskSolidPct = Math.round((-22 + progress * 124) * 10) / 10;
-  const maskFadePct = Math.round((progress * 126) * 10) / 10;
-  const opacity = easeOutCubic(clamp01(rawLocal * 1.45));
-  const translateY = ((1 - progress) * 5) || 0;
-  // Wet ink sheen peaks mid-stroke and dries cleanly to 0 when settled
-  const wetSheen = Math.sin(progress * Math.PI);
-
   return {
     progress,
-    opacity,
-    translateY,
-    maskSolidPct,
-    maskFadePct,
-    wetSheen,
+    opacity: progress,
+    translateY: (1 - progress) * 5,
   };
 }
 

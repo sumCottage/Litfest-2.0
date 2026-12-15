@@ -94,7 +94,7 @@ const AboutPlaque = memo(function AboutPlaque({
           aria-hidden="true"
           className="h-px flex-1 bg-gradient-to-r from-transparent to-[#c9a460]/65"
         />
-        <span className="inline-flex items-center gap-2 font-[family-name:var(--font-manuscript)] text-[10px] sm:text-xs tracking-[0.28em] uppercase text-[#e2c685] drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+        <span className="inline-flex items-center gap-2 font-[family-name:var(--font-manuscript)] text-[10px] sm:text-xs tracking-[0.28em] uppercase text-[#e2c685] text-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
           <Hourglass className="h-3.5 w-3.5 text-[#c9a460]" aria-hidden="true" />
           <span>The Prophecy Has Begun</span>
         </span>
@@ -117,7 +117,7 @@ const AboutPlaque = memo(function AboutPlaque({
             {units.map((unit, idx) => (
               <Fragment key={unit.label}>
                 <div className="flex flex-col items-center justify-center py-1">
-                  <span className="font-[family-name:var(--font-literary)] text-[1.85rem] sm:text-[3rem] font-medium leading-none tracking-[0.04em] text-[#ecd7a4] tabular-nums drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+                  <span className="font-[family-name:var(--font-literary)] text-[1.85rem] sm:text-[3rem] font-medium leading-none tracking-[0.04em] text-[#ecd7a4] tabular-nums text-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
                     {unit.value}
                   </span>
                   <span className="mt-1.5 sm:mt-2 font-[family-name:var(--font-manuscript)] text-[8px] sm:text-[10.5px] tracking-[0.26em] uppercase text-[#a7c8c6]/85">
@@ -153,7 +153,7 @@ const AboutPlaque = memo(function AboutPlaque({
         <h2
           id="about-plaque-heading"
           ref={(el) => onRegisterInkLine(0, el)}
-          className="font-[family-name:var(--font-medieval)] text-[1.65rem] sm:text-[2.35rem] tracking-[0.08em] text-[#eef6f5] drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)] opacity-0"
+          className="font-[family-name:var(--font-medieval)] text-[1.65rem] sm:text-[2.35rem] tracking-[0.08em] text-[#eef6f5] text-shadow-[0_4px_18px_rgba(0,0,0,0.95)] opacity-0"
         >
           {ABOUT_INK_LINES[0].text}
         </h2>
@@ -164,7 +164,7 @@ const AboutPlaque = memo(function AboutPlaque({
           className="mt-2.5 mb-3.5 sm:mt-3 sm:mb-4 h-px w-28 sm:w-36 bg-gradient-to-r from-transparent via-[#c9a460]/70 to-transparent origin-center scale-x-0 opacity-0"
         />
 
-        <div className="w-full max-w-[70ch] space-y-2.5 sm:space-y-3 font-[family-name:var(--font-literary)] text-[14.5px] sm:text-[18.5px] leading-[1.58] text-[#d4e4e2]/92 drop-shadow-[0_2px_10px_rgba(0,0,0,0.92)]">
+        <div className="w-full max-w-[70ch] space-y-2.5 sm:space-y-3 font-[family-name:var(--font-literary)] text-[14.5px] sm:text-[18.5px] leading-[1.58] text-[#d4e4e2]/92 text-shadow-[0_2px_10px_rgba(0,0,0,0.92)]">
           {ABOUT_INK_LINES.slice(1).map((item, idx) => (
             <p
               key={item.id}
