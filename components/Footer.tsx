@@ -163,7 +163,7 @@ export default function Footer({ onJumpToChapter }: FooterProps) {
             height={44}
             className="h-10 w-10 sm:h-11 sm:w-11 object-contain drop-shadow-[0_0_14px_rgba(127,179,176,0.35)] transition-transform duration-300 group-hover:scale-105"
           />
-          <span className="font-[family-name:var(--font-medieval)] text-lg sm:text-xl tracking-[0.12em] text-[#eef6f5] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
+          <span className="font-[family-name:var(--font-elysium)] text-3xl sm:text-4xl tracking-[0.05em] text-[#eef6f5] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
             ELYSIUM
           </span>
         </button>

@@ -267,12 +267,8 @@ export function computeNormalizedScrollProgress(
 }
 
 /**
- * Deterministic 4-act scroll choreography evaluator mapping normalized scroll [0, 1]:
- *   Act I    [0.00 - 0.16]: Alohomora resting & tension pull
- *   Act II   [0.16 - 0.40]: Zoom into the middle "O" & emerald portal handoff
- *   Act III  [0.40 - 0.66]: Gothic Castle & "Elysium" Harry Potter reveal
- *   Act IV-A [0.66 - 0.84]: Smooth camera zoom deep into the gothic castle keep
- *   Act IV-B [0.80 - 1.00]: Emerald About plaque emergence & ink-seep text reveal
+ * Maps normalized scroll to the overlapping portal, Elysium, About,
+ * Who Are We and Events layers. The same positions apply in reverse.
  */
 export function evaluateScrollChoreography(
   rawProgress: number,
@@ -315,10 +311,10 @@ export function evaluateScrollChoreography(
     progress < 0.32 ? easeInOutSine(flashRise) : easeInOutSine(flashFall);
 
   // ACT III -> ACT IV-A: Gothic castle enters [0.29 -> 0.41], settles cleanly, then
-  // smoothly zooms deep into the glowing castle keep [0.51 -> 0.66]
+  // smoothly zooms deep into the glowing castle keep [0.50 -> 0.68]
   const castleEnter = easeOutCubic(remap(progress, 0.29, 0.41, 0, 1));
-  const castleZoomProgress = easeInOutCubic(remap(progress, 0.51, 0.66, 0, 1));
-  const chamberDepth = easeInOutSine(remap(progress, 0.56, 0.66, 0, 1));
+  const castleZoomProgress = easeInOutSine(remap(progress, 0.50, 0.68, 0, 1));
+  const chamberDepth = easeInOutSine(remap(progress, 0.53, 0.67, 0, 1));
 
   // Keep a moody emerald silhouette of the zoomed castle visible behind About & Who Are We
   const castleOpacity = clamp01(castleEnter * (1 - chamberDepth * 0.68));
@@ -329,26 +325,24 @@ export function evaluateScrollChoreography(
   const castleOffsetYPercent =
     4 - 4 * easeOutCubic(remap(progress, 0.29, 0.49, 0, 1)) - castleZoomProgress * 4.5 || 0;
 
-  // Literary Club crest crowns the castle [0.36 -> 0.46], glides away into castle zoom [0.51 -> 0.58]
+  // Literary Club crest crowns the castle [0.36 -> 0.46], glides away into castle zoom [0.51 -> 0.61]
   const crestIn = easeOutCubic(remap(progress, 0.36, 0.46, 0, 1));
-  const elysiumExit = easeInOutSine(remap(progress, 0.51, 0.58, 0, 1));
+  const elysiumExit = easeInOutSine(remap(progress, 0.51, 0.61, 0, 1));
   const crestReveal = clamp01(crestIn * (1 - elysiumExit));
 
-  // Forged Harry-P "Elysium" title letters emerge [0.38 -> 0.48], then glide away [0.51 -> 0.58]
-  const elysiumReveal = easeOutCubic(remap(progress, 0.38, 0.48, 0, 1));
-  const elysiumGroupOpacity = clamp01(
-    (elysiumReveal > 0.005 ? 1 : 0) * (1 - elysiumExit),
-  );
-  const elysiumScale = 0.8 + 0.2 * elysiumReveal + elysiumExit * 0.16;
+  // The group fades in early, leaving the letter animation time to settle.
+  const elysiumReveal = remap(progress, 0.37, 0.47, 0, 1);
+  const elysiumGroupOpacity = easeInOutSine(clamp01(elysiumReveal * 5)) * (1 - elysiumExit);
+  const elysiumScale = 0.81 + 0.19 * easeOutCubic(clamp01(elysiumReveal * 2)) + elysiumExit * 0.16;
   const elysiumOffsetY = -elysiumExit * 38 || 0;
 
-  // Subtitle appears cleanly [0.43 -> 0.50] and exits smoothly [0.51 -> 0.57]
+  // Subtitle appears cleanly [0.43 -> 0.50] and exits smoothly [0.51 -> 0.60]
   const subtitleIn = easeOutCubic(remap(progress, 0.43, 0.50, 0, 1));
-  const subtitleExit = easeInOutSine(remap(progress, 0.51, 0.57, 0, 1));
+  const subtitleExit = easeInOutSine(remap(progress, 0.51, 0.60, 0, 1));
   const subtitleReveal = clamp01(subtitleIn * (1 - subtitleExit));
 
-  // ACT IV: Carved Emerald & Silver-Verdigris About Plaque [0.58 -> 0.74]
-  const plaqueIn = easeOutCubic(remap(progress, 0.58, 0.65, 0, 1));
+  // Start the plaque softly under the last part of the title fade.
+  const plaqueIn = easeInOutSine(remap(progress, 0.56, 0.66, 0, 1));
   const plaqueExit = easeInOutSine(remap(progress, 0.70, 0.75, 0, 1));
   const plaqueReveal = clamp01(plaqueIn * (1 - plaqueExit));
   const plaqueScale = 0.88 + 0.12 * plaqueIn + plaqueExit * 0.04;
@@ -420,29 +414,27 @@ export function evaluateScrollChoreography(
   };
 }
 
-/**
- * Computes per-letter Harry Potter emergence transforms for the 7 letters of "Elysium"
- * so outer letters converge slightly later with dramatic depth parallax.
- */
+/** Bring the center forward first, then sweep light across the settled letters. */
 export function evaluateLetterEmergence(
-  elysiumReveal: number,
+  reveal: number,
   letterIndex: number,
   totalLetters: number,
-): { opacity: number; translateY: number; scale: number; translateX: number } {
-  const centerIndex = (totalLetters - 1) / 2;
-  const distFromCenter = Math.abs(letterIndex - centerIndex);
-  const signedOffset = letterIndex - centerIndex;
-
-  const delay = distFromCenter * 0.075;
-  const localT = easeOutCubic(
-    clamp01((elysiumReveal - delay) / Math.max(0.25, 1 - delay * 1.15)),
-  );
+  motionEase = easeOutCubic,
+) {
+  const center = (totalLetters - 1) / 2;
+  const offset = letterIndex - center;
+  const delay = Math.abs(offset) * 0.065;
+  const local = clamp01((reveal - delay) / 0.55);
+  const remaining = 1 - motionEase(local);
+  const glintTime = 0.56 + letterIndex * 0.05;
 
   return {
-    opacity: localT,
-    translateY: (1 - localT) * (16 + distFromCenter * 5),
-    scale: 0.78 + localT * 0.22,
-    translateX: (1 - localT) * signedOffset * 10 || 0,
+    opacity: easeInOutSine(local),
+    translateX: -offset * 0.12 * remaining || 0,
+    translateY: 0.22 * remaining,
+    rotation: -offset * 19 * remaining,
+    scale: 1 - 0.42 * remaining,
+    glint: easeInOutSine(clamp01(1 - Math.abs(reveal - glintTime) / 0.14)),
   };
 }
 
@@ -491,8 +483,8 @@ export function evaluateInkLineReveal(
 export const CHAPTER_SCROLL_TARGETS: Record<ScrollChapterId, number> = {
   alohomora: 0,
   passage: 0.22,
-  elysium: 0.45,
-  about: 0.68,
+  elysium: 0.50,
+  about: 0.70,
   who: 0.82,
   events: 0.97,
   members: 1,

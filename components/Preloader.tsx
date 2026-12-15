@@ -213,7 +213,7 @@ export default function Preloader() {
 
       {/* Minimal Hogwarts-inspired dark/gold title & progress shimmer */}
       <div className="mt-5 flex flex-col items-center text-center">
-        <p className="font-[family-name:var(--font-medieval)] text-lg sm:text-xl tracking-[0.26em] uppercase text-[#e6d6ae]">
+        <p className="font-[family-name:var(--font-elysium)] text-4xl sm:text-5xl tracking-[0.05em] uppercase text-[#e6d6ae]">
           Elysium
         </p>
         <p className="mt-1.5 font-[family-name:var(--font-literary)] italic text-xs sm:text-sm tracking-[0.14em] text-[#9ec2c0]/85">

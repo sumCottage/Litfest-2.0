@@ -1,6 +1,15 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Harry P';
+  src: url('/HARRYP__.TTF') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 html {
+  --font-elysium: 'Harry P', serif;
   background-color: #040d0e;
   color: #e2eceb;
   overscroll-behavior-y: none;
@@ -43,21 +52,66 @@ html.lenis body {
   overflow: hidden;
 }
 
-/* Custom carved silver glint sweep for Harry Potter style headings */
-@keyframes silver-sheen {
-  0% {
-    transform: translate3d(-140%, 0, 0) skewX(-22deg);
-    opacity: 0;
+.elysium-title {
+  position: relative;
+  display: flex;
+  gap: 0.025em;
+  font-family: var(--font-elysium);
+  font-weight: 400;
+  font-size: min(24vw, 35svh, 228px);
+  line-height: 1.16;
+  perspective: 5em;
+  user-select: none;
+}
+
+.elysium-bolt {
+  position: absolute;
+  z-index: -1;
+  bottom: 74%;
+  left: 0;
+  width: 48%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 56% 63%, #94eaff52, transparent 61%);
+  mask-image: linear-gradient(transparent, black 32%, black 92%, transparent);
+}
+
+.elysium-title > span {
+  position: relative;
+  color: #304449;
+  text-shadow: 0.009em 0.015em #233137, 0.015em 0.028em #0a161b,
+    0.02em 0.04em 0.045em #010709, 0 0 0.14em #061315;
+}
+
+/* Keep the steel face and its reflection aligned with the font's overhangs. */
+.elysium-title > span::before,
+.elysium-title > span::after {
+  content: attr(data-letter);
+  position: absolute;
+  inset: 0 -0.06em;
+  padding-inline: 0.06em;
+  color: transparent;
+  text-shadow: none;
+  background: linear-gradient(165deg, #75878c 4%, #f2f4e6 22%, #adbec0 38%,
+    #5e767d 51%, #d2dfdb 60%, #81989b 73%, #3b515b 93%);
+  background-clip: text;
+  -webkit-text-stroke: 0.004em #deebe6a1;
+}
+
+.elysium-title > span::after {
+  background-image: linear-gradient(110deg, transparent, #fffce7 50%, transparent);
+  opacity: var(--glint, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .elysium-title > span {
+    transform: none !important;
+    opacity: 1 !important;
   }
-  18% {
-    opacity: 0.45;
-  }
-  42% {
-    opacity: 0.12;
-  }
-  100% {
-    transform: translate3d(240%, 0, 0) skewX(-22deg);
-    opacity: 0;
+
+  .elysium-title > span::after,
+  .elysium-bolt {
+    display: none;
   }
 }
 
@@ -135,10 +189,6 @@ html.lenis body {
   }
 }
 
-.animate-silver-sheen {
-  animation: silver-sheen 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
 .animate-scroll-breath {
   animation: scroll-breath 2.6s ease-in-out infinite;
 }
@@ -157,7 +207,6 @@ html.lenis body {
 
 /* Respect reduced motion globally */
 @media (prefers-reduced-motion: reduce) {
-  .animate-silver-sheen,
   .animate-scroll-breath,
   .animate-preloader-glow,
   .animate-preloader-spin,

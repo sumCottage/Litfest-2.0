@@ -76,13 +76,13 @@ test('scroll normalization snaps mobile rubber-band overscroll cleanly to exact 
   assert.ok(Math.abs(computeNormalizedScrollProgress(1100, 3000, 800) - 0.5) < 0.001);
 });
 
-test('4-act choreography progresses smoothly through Alohomora -> O Zoom -> Elysium -> Castle Zoom -> Emerald About Ink', () => {
+test('Scroll choreography progresses smoothly through Alohomora -> O Zoom -> Elysium -> Castle Zoom -> Emerald About Ink', () => {
   const start = evaluateScrollChoreography(0);
   const midZoom = evaluateScrollChoreography(0.28);
-  const handoff = evaluateScrollChoreography(0.37);
-  const elysiumPeak = evaluateScrollChoreography(0.62);
-  const castleZoomMid = evaluateScrollChoreography(0.77);
-  const aboutFinal = evaluateScrollChoreography(1);
+  const handoff = evaluateScrollChoreography(0.32);
+  const elysiumPeak = evaluateScrollChoreography(CHAPTER_SCROLL_TARGETS.elysium);
+  const castleZoomMid = evaluateScrollChoreography(0.61);
+  const aboutFinal = evaluateScrollChoreography(CHAPTER_SCROLL_TARGETS.about);
 
   // Act I: Alohomora
   assert.equal(start.chapter, 'alohomora');
@@ -124,13 +124,29 @@ test('4-act choreography progresses smoothly through Alohomora -> O Zoom -> Elys
   // Act IV-B: Emerald About plaque & ink text settled cleanly
   assert.equal(aboutFinal.chapter, 'about');
   assert.equal(aboutFinal.castleZoomProgress, 1);
-  assert.ok(aboutFinal.castleScale > 2.5, 'Castle finishes zoomed deep into the keep');
+  assert.ok(aboutFinal.castleScale >= 2.5, 'Castle finishes zoomed deep into the keep');
   assert.ok(aboutFinal.castleOpacity > 0.2, 'Zoomed emerald castle silhouette stays subtly atmospheric');
   assert.equal(aboutFinal.chamberDepth, 1);
   assert.equal(aboutFinal.plaqueReveal, 1);
   assert.equal(aboutFinal.plaqueScale, 1);
   assert.equal(aboutFinal.plaqueOffsetY, 0);
   assert.equal(aboutFinal.inkReveal, 1);
+});
+
+test('Elysium crossfades into About without a sudden zoom or plaque entrance', () => {
+  const overlap = evaluateScrollChoreography(0.58);
+  assert.ok(overlap.elysiumGroupOpacity > 0 && overlap.plaqueReveal > 0);
+
+  let previous = evaluateScrollChoreography(0.50);
+  for (let step = 51; step <= 70; step++) {
+    const frame = evaluateScrollChoreography(step / 100);
+    assert.ok(frame.elysiumGroupOpacity <= previous.elysiumGroupOpacity);
+    assert.ok(frame.castleZoomProgress >= previous.castleZoomProgress);
+    assert.ok(frame.castleZoomProgress - previous.castleZoomProgress < 0.1);
+    assert.ok(frame.plaqueReveal >= previous.plaqueReveal);
+    assert.ok(frame.plaqueReveal - previous.plaqueReveal < 0.16);
+    previous = frame;
+  }
 });
 
 test('ink-seep reveal writes earlier lines before later lines and settles completely crisp at 1', () => {
@@ -173,6 +189,6 @@ test('storm lightning envelope stays dark most of the time and spikes cleanly on
   assert.ok(evaluateStormLightning(6.2) > 0.95);
   assert.ok(evaluateStormLightning(6.52) > 0.55);
   assert.equal(CHAPTER_SCROLL_TARGETS.alohomora, 0);
-  assert.equal(CHAPTER_SCROLL_TARGETS.elysium, 0.62);
-  assert.equal(CHAPTER_SCROLL_TARGETS.about, 1);
+  assert.equal(CHAPTER_SCROLL_TARGETS.elysium, 0.50);
+  assert.equal(CHAPTER_SCROLL_TARGETS.about, 0.70);
 });

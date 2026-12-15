@@ -34,7 +34,6 @@ import {
   computePortalFrameLayout,
   easeOutCubic,
   evaluateInkLineReveal,
-  evaluateLetterEmergence,
   evaluateScrollChoreography,
   type PortalFrameLayout,
   type ScrollChapterId,
@@ -63,6 +62,7 @@ export default function ScrollExperience() {
   const mobileMembersWrapRef = useRef<HTMLDivElement | null>(null);
   const membersSectionRef = useRef<HTMLElement | null>(null);
   const isDesktopRef = useRef<boolean>(false);
+  const allowInkBlurRef = useRef(false);
   const alohomoraPortalRef = useRef<AlohomoraPortalHandle | null>(null);
   const keyholeOverlayRef = useRef<HTMLDivElement | null>(null);
   const portalFlashRef = useRef<HTMLDivElement | null>(null);
@@ -70,7 +70,7 @@ export default function ScrollExperience() {
   const castleImageWrapRef = useRef<HTMLDivElement | null>(null);
   const crestWrapRef = useRef<HTMLDivElement | null>(null);
   const elysiumGroupRef = useRef<HTMLDivElement | null>(null);
-  const elysiumLetterRefs = useRef<(SVGGElement | null)[]>([]);
+  const titleTweenRef = useRef<gsap.core.Tween | null>(null);
   const subtitleWrapRef = useRef<HTMLDivElement | null>(null);
   const scrollHintRef = useRef<HTMLDivElement | null>(null);
   const progressFillRef = useRef<HTMLDivElement | null>(null);
@@ -148,10 +148,10 @@ export default function ScrollExperience() {
         : 'visible';
     }
     if (castleImageWrapRef.current) {
-      const safeCastleScale =
-        !isDesktopRef.current
-          ? Math.min(stage.castleScale, 2.15)
-          : stage.castleScale;
+      // Reach the mobile limit of 2.15 gradually instead of clipping mid-zoom.
+      const safeCastleScale = isDesktopRef.current
+        ? stage.castleScale
+        : stage.castleScale - 0.35 * stage.castleZoomProgress;
       castleImageWrapRef.current.style.transform = `translate3d(0, ${stage.castleOffsetYPercent}%, 0) scale(${safeCastleScale})`;
     }
 
@@ -170,13 +170,16 @@ export default function ScrollExperience() {
       elysiumGroupRef.current.style.transform = `translate3d(0, ${stage.elysiumOffsetY}px, 0) scale(${stage.elysiumScale})`;
     }
 
-    const letters = elysiumLetterRefs.current;
-    for (let i = 0; i < letters.length; i++) {
-      const el = letters[i];
-      if (!el) continue;
-      const l = evaluateLetterEmergence(stage.elysiumReveal, i, letters.length);
-      el.style.opacity = String(l.opacity);
-      el.style.transform = `translate3d(${l.translateX}px, ${l.translateY}px, 0) scale(${l.scale})`;
+    // Let the reveal finish even when a swipe ends partway through the chapter.
+    const titleTween = titleTweenRef.current;
+    if (titleTween) {
+      if (stage.elysiumReveal === 0) {
+        if (!titleTween.paused() || titleTween.progress()) titleTween.pause(0, false);
+      } else if (stage.elysiumReveal === 1 && stage.elysiumGroupOpacity <= 0.01) {
+        if (titleTween.progress() < 1) titleTween.progress(1).pause();
+      } else if (titleTween.paused() && titleTween.progress() < 1) {
+        titleTween.play();
+      }
     }
 
     // 6. Literary Club MedievalSharp Elysium subtitle & Enter the Castle button
@@ -214,7 +217,6 @@ export default function ScrollExperience() {
       inkDividerRef.current.style.opacity = String(dividerScale);
     }
 
-    const allowInkBlur = !isCoarsePointerOrMobile();
     const inkLines = inkLineRefs.current;
     const totalInkLines = ABOUT_INK_LINES.length;
     for (let i = 0; i < totalInkLines; i++) {
@@ -226,14 +228,14 @@ export default function ScrollExperience() {
 
       if (ink.progress <= 0.005 || ink.progress >= 0.995) {
         el.style.maskImage = 'none';
-        el.style.removeProperty('-webkit-mask-image');
+        el.style.setProperty('-webkit-mask-image', 'none');
         el.style.filter = 'none';
       } else {
         const midPct = ((ink.maskSolidPct + ink.maskFadePct) * 0.5).toFixed(1);
         const gradient = `linear-gradient(96deg, #000 0%, #000 ${ink.maskSolidPct}%, rgba(0, 0, 0, 0.42) ${midPct}%, transparent ${ink.maskFadePct}%)`;
         el.style.maskImage = gradient;
         el.style.setProperty('-webkit-mask-image', gradient);
-        if (allowInkBlur) {
+        if (allowInkBlurRef.current) {
           const blurPx = (ink.wetSheen * 1.4).toFixed(2);
           el.style.filter = blurPx === '0.00' ? 'none' : `blur(${blurPx}px)`;
         } else {
@@ -547,6 +549,7 @@ export default function ScrollExperience() {
       lastH = vh;
       const desktop = vw >= 768;
       isDesktopRef.current = desktop;
+      allowInkBlurRef.current = !ignoreVerticalOnly;
       setIsDesktop((prev) => (prev === desktop ? prev : desktop));
       const next = computePortalFrameLayout(vw, vh);
       maxZoomRef.current = next.maxZoomScale;
@@ -595,7 +598,7 @@ export default function ScrollExperience() {
     return () => window.removeEventListener('pointermove', handlePointerMove);
   }, []);
 
-  // Scroll pipeline: desktop uses Lenis smooth wheel + dt-normalized rAF damping (idling cleanly at rest);
+  // Scroll pipeline: desktop uses Lenis smooth wheel without a second damping pass (idling cleanly at rest);
   // mobile/touch skips Lenis so native inertial touch momentum runs directly with adaptive 60Hz/120Hz zoom damping
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
@@ -647,15 +650,15 @@ export default function ScrollExperience() {
       lastFrameTime = now;
 
       let next = target;
-      if (!prefersReducedMotion) {
+      if (!prefersReducedMotion && lenis?.isScrolling !== 'smooth') {
         const current = currentProgressRef.current;
         const diff = target - current;
         if (Math.abs(diff) < 0.0001) {
           next = target;
         } else {
-          const lambda = isTouchOrMobile ? (isTouchingRef.current ? 14 : 7.5) : 20;
+          const lambda = isTouchOrMobile ? (isTouchingRef.current ? 14 : 10) : 20;
           // Ease out the extra damping as the stadium appears. Native scrolling
-          // (or Lenis on desktop) then drives Events and Members directly.
+          // then drives Events and Members directly.
           const direct = clamp01((target - 0.84) / 0.06);
           const alpha = 1 - (1 - direct) * Math.exp(-lambda * dt);
           next = current + diff * alpha;
@@ -912,13 +915,6 @@ export default function ScrollExperience() {
     [],
   );
 
-  const handleRegisterLetter = useCallback(
-    (index: number, el: SVGGElement | null) => {
-      elysiumLetterRefs.current[index] = el;
-    },
-    [],
-  );
-
   const handleScrollModalChange = useCallback((isOpenOrAnimating: boolean) => {
     const lenis = lenisRef.current;
     if (lenis) {
@@ -1036,12 +1032,12 @@ export default function ScrollExperience() {
             {/* Center forged metallic Harry P style "Elysium" wordmark */}
             <div
               ref={elysiumGroupRef}
-              className="w-full flex flex-col items-center justify-center gap-3 sm:gap-4 opacity-0 invisible"
+              className="w-full flex flex-col items-center justify-center gap-3 sm:gap-4 opacity-0 invisible motion-reduce:transform-none!"
             >
               <p className="font-[family-name:var(--font-medieval)] text-sm sm:text-base tracking-[0.16em] text-[#a7c8c6] text-center">
                 Literary Club presents
               </p>
-              <ElysiumTitle onRegisterLetter={handleRegisterLetter} />
+              <ElysiumTitle tweenRef={titleTweenRef} />
             </div>
 
             {/* Bottom chapter inscription */}
@@ -1068,11 +1064,11 @@ export default function ScrollExperience() {
               loading="eager"
               decoding="async"
               sizes="100vw"
-              className="object-cover object-center scale-105 md:blur-[1.5px] md:brightness-[0.46] md:contrast-[1.08]"
+              className="object-cover object-center scale-105"
             />
             {/* Deep nocturnal vignette focusing all moonlight onto the emerald About plaque */}
             <div
-              className="absolute inset-0 bg-[#020809]/55 md:bg-transparent"
+              className="absolute inset-0 bg-[#020809]/55"
               style={{
                 backgroundImage:
                   'radial-gradient(circle at 50% 48%, rgba(4, 16, 16, 0.35) 0%, rgba(2, 8, 9, 0.88) 100%)',
