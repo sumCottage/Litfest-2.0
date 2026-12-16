@@ -153,7 +153,7 @@ export default function ScrollExperience() {
       const castleHidden = stage.castleOpacity <= 0.01;
       const wrap = castleImageWrapRef.current;
       if (wrap) {
-        wrap.style.visibility = stage.laneProgress >= 0.28 || castleHidden ? 'hidden' : 'visible';
+        wrap.style.visibility = stage.gateOpen === 1 || castleHidden ? 'hidden' : 'visible';
         wrap.style.transform = stage.castleZoomProgress > 0
           ? 'none'
           : `translateY(${stage.castleOffsetYPercent}%) scale(${stage.castleScale})`;

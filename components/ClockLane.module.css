@@ -104,3 +104,17 @@
   height: 100%;
   inset: 0;
 }
+
+/* Walls and paving at zero travel, centered on the same perspective origin.
+   Keep the clock and letter live while the arch expands. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .threshold .sky::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/assets/castle/threshold.webp') center / 100svh 120svh no-repeat;
+  }
+  .threshold [data-street] {
+    visibility: hidden;
+  }
+}

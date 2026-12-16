@@ -41,6 +41,8 @@ export interface ScrollStageValues {
   /** Normalized smooth zoom-into-castle progress [0, 1] during Act III -> Act IV */
   castleZoomProgress: number;
   laneProgress: number;
+  gateOpen: number;
+  laneWalk: number;
   paperProgress: number;
   /** Reveal progress [0, 1] for the Literary Club crest (glides out during castle zoom) */
   crestReveal: number;
@@ -156,7 +158,7 @@ export function computeNormalizedScrollProgress(
 export function evaluateScrollChoreography(
   rawProgress: number,
   maxZoomScale = 24,
-  fixedCastleIntro = false,
+  mobileCastle = false,
 ): ScrollStageValues {
   const progress = clamp01(rawProgress);
 
@@ -198,12 +200,16 @@ export function evaluateScrollChoreography(
   const castleEnter = easeOutCubic(remap(progress, 0.29, 0.41, 0, 1));
   const castleZoomProgress = easeInOutSine(remap(progress, 0.50, 0.533, 0, 1));
   const laneProgress = remap(progress, 0.516, 0.576, 0, 1);
+  // On phones let the castle supply the motion until the arch clears.
+  // Then ease into the street without compositing two moving scenes.
+  const gateOpen = easeInOutSine(remap(laneProgress, 0.06, mobileCastle ? 0.18 : 0.28, 0, 1));
+  const laneWalk = mobileCastle ? remap(laneProgress, 0.18, 1, 0, 1) : laneProgress;
   const paperProgress = remap(progress, 0.582, 0.61, 0, 1);
   const chamberDepth = easeInOutSine(remap(progress, 0.65, 0.68, 0, 1));
   const castleOpacity = chamberDepth === 1 ? 0 : castleEnter;
   // On narrow screens, lock the sky at its final framing while the towers
   // unfold. The first swipe then picks up at exactly the same scale.
-  const settle = fixedCastleIntro ? 1 : easeOutCubic(remap(progress, 0.29, 0.49, 0, 1));
+  const settle = mobileCastle ? 1 : easeOutCubic(remap(progress, 0.29, 0.49, 0, 1));
   const castleScale = (1.18 - 0.16 * settle) * 10 ** castleZoomProgress;
   const castleOffsetYPercent = 4 * (1 - settle);
 
@@ -268,6 +274,8 @@ export function evaluateScrollChoreography(
     castleOffsetYPercent,
     castleZoomProgress,
     laneProgress,
+    gateOpen,
+    laneWalk,
     paperProgress,
     crestReveal,
     elysiumReveal,

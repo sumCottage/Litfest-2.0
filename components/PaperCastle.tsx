@@ -48,6 +48,7 @@ const PaperCastle = memo(function PaperCastle({
     // Keep a bounded canvas through the full zoom, including reverse swipes.
     const canvas = root.querySelector('canvas')!;
     const context = canvas.getContext('2d');
+    let composite: HTMLCanvasElement | undefined;
     const art = root.querySelector<HTMLElement>('.paper-stage')!;
     const pieces = CASTLE_PIECES.map((part) => ({ ...part, image: piece(part.name) as HTMLImageElement }));
     let current: ScrollStageValues | undefined;
@@ -57,7 +58,7 @@ const PaperCastle = memo(function PaperCastle({
     const paint = () => {
       if (!current || !context || !loaded || !width || !height) return;
       const { castleScale: scale, castleZoomProgress: approach } = current;
-      if (!approach || current.laneProgress >= 0.28) {
+      if (!approach || current.gateOpen === 1) {
         art.style.visibility = '';
         canvas.hidden = true;
         return;
@@ -66,15 +67,17 @@ const PaperCastle = memo(function PaperCastle({
       const pan = scale - 1 + center * center * (3 - 2 * center);
       const x = width / 2 + pan * artWidth * 4.5 / 1600;
       const y = height / 2 - pan * (height * 0.05 + artHeight * 0.18);
-      if (phone.matches) {
-        // The completed castle is one texture. Move it on the compositor,
-        // without issuing any draw calls while the user swipes.
-        const dx = x - scale * artWidth / 2;
-        const dy = y + scale * (height * 0.05 - artHeight / 2);
-        canvas.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${scale})`;
+      context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+      context.clearRect(0, 0, width, height);
+      if (composite) {
+        // Sample just the viewport. Scaling a full CSS layer up to 10x can
+        // force mobile browsers to rasterize new tiles throughout the swipe.
+        const sx = composite.width / (scale * artWidth);
+        const sy = composite.height / (scale * artHeight);
+        const left = composite.width / 2 - x * sx;
+        const top = composite.height / 2 - (y + scale * height * 0.05) * sy;
+        context.drawImage(composite, left, top, width * sx, height * sy, 0, 0, width, height);
       } else {
-        context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-        context.clearRect(0, 0, width, height);
         context.translate(x, y);
         context.scale(scale, scale);
         context.translate(-artWidth / 2, height * 0.05 - artHeight / 2);
@@ -115,15 +118,22 @@ const PaperCastle = memo(function PaperCastle({
       artWidth = art.offsetWidth;
       artHeight = art.offsetHeight;
       if (!width || !height || !artWidth || !artHeight) return;
-      const ratio = Math.min(devicePixelRatio, 2, 2048 / Math.max(width, height));
-      canvas.width = mobile ? 1600 : Math.round(width * ratio);
-      canvas.height = mobile ? 1000 : Math.round(height * ratio);
-      canvas.style.width = mobile ? `${artWidth}px` : '';
-      canvas.style.height = mobile ? `${artHeight}px` : '';
-      canvas.style.transform = '';
+      const ratio = Math.min(devicePixelRatio, mobile ? 1.5 : 2, 2048 / Math.max(width, height));
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
       if (mobile) {
-        context.setTransform(1600 / artWidth, 0, 0, 1000 / artHeight, 0, 0);
-        drawCastle(context);
+        composite ??= document.createElement('canvas');
+        composite.width = 1600;
+        composite.height = 1000;
+        const cached = composite.getContext('2d');
+        if (cached) {
+          cached.setTransform(1600 / artWidth, 0, 0, 1000 / artHeight, 0, 0);
+          drawCastle(cached);
+        } else {
+          composite = undefined;
+        }
+      } else {
+        composite = undefined;
       }
       paint();
     };

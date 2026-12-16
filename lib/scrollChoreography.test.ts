@@ -209,8 +209,26 @@ test('mobile sky stays fixed through assembly and meets the gate zoom without a 
     assert.equal(frame.castleOffsetYPercent, 0);
   }
   for (const progress of [0.5, 0.50001, 0.516, 0.533]) {
-    assert.deepEqual(evaluateScrollChoreography(progress, undefined, true),
-      evaluateScrollChoreography(progress));
+    const mobile = evaluateScrollChoreography(progress, undefined, true);
+    const desktop = evaluateScrollChoreography(progress);
+    assert.equal(mobile.castleScale, desktop.castleScale);
+    assert.equal(mobile.castleZoomProgress, desktop.castleZoomProgress);
+    assert.equal(mobile.castleOffsetYPercent, desktop.castleOffsetYPercent);
   }
   assert.ok(evaluateScrollChoreography(0.32).castleScale > end.castleScale);
+});
+
+test('mobile gate clears before lane travel and the camera still reaches the clock', () => {
+  let previous = evaluateScrollChoreography(0.516, undefined, true);
+  assert.equal(previous.gateOpen, 0);
+  assert.equal(previous.laneWalk, 0);
+  for (let i = 5161; i <= 5760; i++) {
+    const frame = evaluateScrollChoreography(i / 10000, undefined, true);
+    assert.ok(frame.gateOpen >= previous.gateOpen);
+    assert.ok(frame.laneWalk >= previous.laneWalk);
+    if (frame.gateOpen < 1) assert.equal(frame.laneWalk, 0);
+    if (frame.laneWalk > 0 && previous.laneWalk === 0) assert.ok(frame.laneWalk < 0.003);
+    previous = frame;
+  }
+  assert.equal(previous.laneWalk, 1);
 });

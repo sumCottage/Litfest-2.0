@@ -144,6 +144,8 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
     const root = lane.current!;
     const street = world.current!;
     const sky = root.querySelector<HTMLElement>(`.${styles.sky}`)!;
+    const threshold = new Image();
+    if (matchMedia('(max-width: 767px)').matches) threshold.src = '/assets/castle/threshold.webp';
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const releaseStreet = paintStreet(street.querySelectorAll<HTMLCanvasElement>('[data-street]'));
     const camera = { travel: 0, turn: 0 };
@@ -173,9 +175,10 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
       ease: 'linear', loop: true, autoplay: false,
     });
 
+    let lastGate = -1;
     let lastWalk = -1;
     let lastLook = -1;
-    cameraRef.current = ({ laneProgress: p, paperProgress, inkReveal }, width, hidden) => {
+    cameraRef.current = ({ laneProgress: p, gateOpen, laneWalk, paperProgress, inkReveal }, width, hidden) => {
       const visible = p > 0 && !hidden;
       root.style.visibility = visible ? 'visible' : 'hidden';
       if (visible && !reduced.matches && paperProgress < 0.45) {
@@ -183,23 +186,24 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
       } else if (!drive.paused) { drive.pause(); pinion.pause(); }
       if (!visible) {
         street.style.transform = '';
-        lastWalk = lastLook = -1;
+        lastGate = lastWalk = lastLook = -1;
         return;
       }
 
       // Ink and countdown frames do not need another camera seek or transform.
       writeRef.current?.(reduced.matches ? Number(paperProgress > 0) : inkReveal);
-      const walk = reduced.matches ? 1 : p;
+      const walk = reduced.matches ? 1 : laneWalk;
       const tilt = reduced.matches ? Number(paperProgress > 0) : paperProgress;
-      if (walk === lastWalk && tilt === lastLook) return;
-      if (lastWalk < 0.28 || p < 0.28) {
-        const open = easeInOutSine(clamp01((p - 0.06) / 0.22));
+      if (gateOpen < 1 || lastGate !== 1) {
+        lastGate = gateOpen;
+        root.classList.toggle(styles.threshold, gateOpen < 1 && walk === 0 && threshold.naturalWidth > 0);
         root.style.opacity = String(clamp01(p / 0.06));
         const half = width / 2;
-        const edge = `calc(50% - ${half}px - ${open * 75}vmax)`;
-        root.style.clipPath = open === 1 || reduced.matches ? 'none'
-          : `inset(calc(50% - ${half * 2}px - ${open * 75}vmax) ${edge} round 50% 50% 0 0)`;
+        const edge = `calc(50% - ${half}px - ${gateOpen * 75}vmax)`;
+        root.style.clipPath = gateOpen === 1 || reduced.matches ? 'none'
+          : `inset(calc(50% - ${half * 2}px - ${gateOpen * 75}vmax) ${edge} round 50% 50% 0 0)`;
       }
+      if (walk === lastWalk && tilt === lastLook) return;
       if (walk !== lastWalk) move.seek(move.duration * walk);
       if (tilt !== lastLook) look.seek(look.duration * tilt);
       lastWalk = walk;
