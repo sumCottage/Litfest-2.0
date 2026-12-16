@@ -9,8 +9,6 @@ export interface AtmosphereRuntimeState {
   progress: number;
   mistVortex: number;
   portalFlash: number;
-  introReveal: number;
-  introLightning: number;
   castlePresence: number;
   chamberDepth: number;
   pointerX: number;
@@ -20,7 +18,6 @@ export interface AtmosphereRuntimeState {
 interface WebGLAtmosphereProps {
   paused: boolean;
   stateRef: React.MutableRefObject<AtmosphereRuntimeState>;
-  onLightningStrike?: (intensity: number) => void;
 }
 
 const FOG_VERTEX_SHADER = `
@@ -36,9 +33,9 @@ const FOG_FRAGMENT_SHADER = `
 
   varying vec2 vUv;
   uniform float uTime;
+  uniform float uVortexTime;
   uniform float uMistVortex;
   uniform float uPortalFlash;
-  uniform float uIntroReveal;
   uniform float uLightning;
   uniform float uCastlePresence;
   uniform float uChamberDepth;
@@ -64,7 +61,7 @@ const FOG_FRAGMENT_SHADER = `
     float val = 0.0;
     float amp = 0.54;
     mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < FOG_OCTAVES; i++) {
       val += amp * noise(p);
       p = rot * p * 2.03 + vec2(1.7, 9.2);
       amp *= 0.5;
@@ -88,7 +85,7 @@ const FOG_FRAGMENT_SHADER = `
     float cs = cos(swirl);
     float sn = sin(swirl);
     vortexUv = mat2(cs, -sn, sn, cs) * vortexUv;
-    vec2 radialPull = normalize(centered + 0.0001) * (uMistVortex * uTime * 0.45);
+    vec2 radialPull = normalize(centered + 0.0001) * (uVortexTime * 0.45);
 
     // Layered emerald storm clouds & creeping mist
     vec2 q = vortexUv * 2.1 + pShift + vec2(uTime * 0.045, -uTime * 0.025) - radialPull;
@@ -117,15 +114,13 @@ const FOG_FRAGMENT_SHADER = `
     float portalGlow = exp(-dist * 2.4) * uPortalFlash;
     fogColor += stormSilver * portalGlow * 0.65;
 
-    // Combine alpha: dense during intro darkness, delicate & quiet inside the About sanctuary
-    float introBlanket = (1.0 - uIntroReveal) * 0.78;
     float edgeMist = smoothstep(0.28, 0.95, dist) * 0.42;
     float baseAlpha = cloud * (0.22 + valleyMist * 0.42 + uMistVortex * 0.48 + edgeMist);
-    float alpha = clamp(baseAlpha + introBlanket + portalGlow * 0.5 + stormLightning * boltMask * 0.35, 0.0, 0.88);
+    float alpha = clamp(baseAlpha + portalGlow * 0.5 + stormLightning * boltMask * 0.35, 0.0, 0.88);
 
     // Keep center crystal clear on resting scenes and attenuate mist over the About plaque
     float centerClear = smoothstep(0.06, 0.52, dist);
-    float clearFactor = mix(1.0, 0.52 + 0.48 * centerClear, uIntroReveal * (1.0 - uMistVortex * 0.8));
+    float clearFactor = mix(1.0, 0.52 + 0.48 * centerClear, 1.0 - uMistVortex * 0.8);
     alpha *= clearFactor * (1.0 - uChamberDepth * 0.48);
 
     gl_FragColor = vec4(fogColor, alpha);
@@ -137,9 +132,9 @@ const PARTICLE_VERTEX_SHADER = `
   attribute float aPhase;
   attribute float aWarmth;
   uniform float uTime;
+  uniform float uVortexTime;
   uniform float uPixelRatio;
   uniform float uMistVortex;
-  uniform float uIntroReveal;
   varying float vAlpha;
   varying float vWarmth;
 
@@ -152,15 +147,14 @@ const PARTICLE_VERTEX_SHADER = `
     pos.y = mod(pos.y + uTime * 0.16 + 4.5, 9.0) - 4.5;
 
     // Rush forward in Z-depth during the O portal plunge
-    float zSpeed = 0.25 + uMistVortex * 4.2;
-    pos.z = mod(pos.z + uTime * zSpeed + 6.0, 12.0) - 6.0;
+    pos.z = mod(pos.z + uTime * 0.25 + uVortexTime * 4.2 + 6.0, 12.0) - 6.0;
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
     float depthFade = smoothstep(-6.0, -1.5, pos.z) * smoothstep(5.8, 2.0, pos.z);
     float twinkle = 0.55 + 0.45 * sin(uTime * 1.9 + aPhase * 25.0);
-    vAlpha = depthFade * twinkle * (0.25 + uIntroReveal * 0.58) * (1.0 + uMistVortex * 0.5);
+    vAlpha = depthFade * twinkle * 0.83 * (1.0 + uMistVortex * 0.5);
     vWarmth = aWarmth;
 
     float size = aScale * uPixelRatio * (18.0 / max(1.5, -mvPosition.z));
@@ -193,10 +187,8 @@ const PARTICLE_FRAGMENT_SHADER = `
 export default function WebGLAtmosphere({
   paused,
   stateRef,
-  onLightningStrike,
 }: WebGLAtmosphereProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const strikeCallbackRef = useRef(onLightningStrike);
   const pausedRef = useRef(paused);
   const resumeRef = useRef<(() => void) | null>(null);
 
@@ -204,10 +196,6 @@ export default function WebGLAtmosphere({
     pausedRef.current = paused;
     if (!paused) resumeRef.current?.();
   }, [paused]);
-
-  useEffect(() => {
-    strikeCallbackRef.current = onLightningStrike;
-  }, [onLightningStrike]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -247,11 +235,15 @@ export default function WebGLAtmosphere({
       return;
     }
 
-    const isMobile = window.innerWidth < 768;
+    const isMobile = isCoarsePointerOrMobile();
     // Soft fog needs far fewer samples than foreground artwork. Bound the
     // shader cost on high-DPI screens and software renderers alike.
     const atmosphereRatio = (width: number, height: number) => {
-      const budget = isSoftwareGl ? 120_000 : 480_000;
+      if (isMobile) {
+        const budget = isSoftwareGl ? 55_000 : 110_000;
+        return Math.min(0.6, Math.sqrt(budget / (width * height)));
+      }
+      const budget = isSoftwareGl ? 100_000 : 320_000;
       return Math.min(isSoftwareGl ? 0.5 : 0.8, Math.sqrt(budget / (width * height)));
     };
     const width = Math.max(1, container.clientWidth);
@@ -275,9 +267,9 @@ export default function WebGLAtmosphere({
 
     const fogUniforms = {
       uTime: { value: 0 },
+      uVortexTime: { value: 0 },
       uMistVortex: { value: 0 },
       uPortalFlash: { value: 0 },
-      uIntroReveal: { value: stateRef.current.introReveal },
       uLightning: { value: 0 },
       uCastlePresence: { value: 0 },
       uChamberDepth: { value: 0 },
@@ -294,6 +286,7 @@ export default function WebGLAtmosphere({
     const fogMaterial = new THREE.ShaderMaterial({
       vertexShader: FOG_VERTEX_SHADER,
       fragmentShader: FOG_FRAGMENT_SHADER,
+      defines: { FOG_OCTAVES: isMobile ? 2 : 3 },
       uniforms: fogUniforms,
       transparent: true,
       depthWrite: false,
@@ -349,9 +342,9 @@ export default function WebGLAtmosphere({
 
     const particleUniforms = {
       uTime: { value: 0 },
+      uVortexTime: { value: 0 },
       uPixelRatio: { value: pixelRatio },
       uMistVortex: { value: 0 },
-      uIntroReveal: { value: stateRef.current.introReveal },
       uChamberDepth: { value: 0 },
     };
 
@@ -381,9 +374,9 @@ export default function WebGLAtmosphere({
     let frameId = 0;
     let lastTimestamp = performance.now();
     let elapsed = 0;
+    let vortexTime = 0;
     let smoothPointerX = 0;
     let smoothPointerY = 0;
-    let lastStrikeWindow = -1;
 
     const stopLoop = () => {
       isRunning = false;
@@ -448,6 +441,10 @@ export default function WebGLAtmosphere({
       frameId = window.setTimeout(poll, 5);
     };
 
+    // Only the ambient texture runs at 30 Hz on phones. Keep fractional
+    // frame time so a late refresh doesn't halve the animation rate.
+    const ambientInterval = 1000 / (isMobile ? 30 : 60);
+    let nextDraw = 0;
     const renderFrame = () => {
       // Leave the last frame in place while the event reels are on screen.
       if (pausedRef.current || disposed || !isIntersecting || !isPageVisible || contextLost) {
@@ -456,45 +453,44 @@ export default function WebGLAtmosphere({
       }
 
       const now = performance.now();
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
+      if (!isSoftwareGl && !prefersReducedMotion && now + 1 < nextDraw) {
+        frameId = window.requestAnimationFrame(renderFrame);
+        return;
+      }
+      nextDraw = (now - nextDraw >= ambientInterval ? now : nextDraw) + ambientInterval;
+      const dt = Math.min(0.1, Math.max(0.001, (now - lastTimestamp) / 1000));
       lastTimestamp = now;
 
+      const st = stateRef.current;
       if (!prefersReducedMotion) {
         elapsed += dt;
+        // Integrate speed so changing scroll position cannot jump through
+        // minutes of particle travel after the page has been open a while.
+        vortexTime += st.mistVortex * dt;
       }
-
-      const st = stateRef.current;
 
       // Smooth pointer parallax with frame-rate independent exponential damping
       const damp = 1 - Math.exp(-5.0 * dt);
       smoothPointerX += (st.pointerX - smoothPointerX) * damp;
       smoothPointerY += (st.pointerY - smoothPointerY) * damp;
 
-      // Combine scheduled periodic ambient storm lightning with intro scripted flashes
+      // Ambient storm lightning
       const ambientFlash = prefersReducedMotion
         ? 0
         : evaluateStormLightning(elapsed);
-      const lightning = Math.max(ambientFlash, st.introLightning);
-
-      // Fire thunder audio hook once per lightning cycle peak
-      const strikeCycle = Math.floor(elapsed / 9.5);
-      if (ambientFlash > 0.82 && strikeCycle !== lastStrikeWindow) {
-        lastStrikeWindow = strikeCycle;
-        strikeCallbackRef.current?.(0.75);
-      }
 
       fogUniforms.uTime.value = elapsed;
+      fogUniforms.uVortexTime.value = vortexTime;
       fogUniforms.uMistVortex.value = st.mistVortex;
       fogUniforms.uPortalFlash.value = st.portalFlash;
-      fogUniforms.uIntroReveal.value = st.introReveal;
-      fogUniforms.uLightning.value = lightning;
+      fogUniforms.uLightning.value = ambientFlash;
       fogUniforms.uCastlePresence.value = st.castlePresence;
       fogUniforms.uChamberDepth.value = st.chamberDepth;
       fogUniforms.uPointer.value.set(smoothPointerX, smoothPointerY);
 
       particleUniforms.uTime.value = elapsed;
+      particleUniforms.uVortexTime.value = vortexTime;
       particleUniforms.uMistVortex.value = st.mistVortex;
-      particleUniforms.uIntroReveal.value = st.introReveal;
       particleUniforms.uChamberDepth.value = st.chamberDepth;
 
       particleCamera.position.x = smoothPointerX * 0.35;

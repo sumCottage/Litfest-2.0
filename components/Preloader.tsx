@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import {
-  CASTLE_ARTWORK_SRC,
+  CASTLE_PIECES,
   CLUB_CREST_SRC,
   EVENTS_STADIUM_SRC,
-  computePortalFrameLayout,
 } from '@/lib/scrollChoreography';
 
 const ABOUT_CHAMBER_SRC = '/assets/webp/about-chamber-bg.webp';
@@ -50,14 +49,15 @@ function preloadAndDecodeImage(src: string): Promise<void> {
   });
 }
 
-export default function Preloader() {
-  const [phase, setPhase] = useState<'loading' | 'fading' | 'done'>('loading');
+export default function Preloader({ onReady }: { onReady: () => void }) {
+  const [phase, setPhase] = useState<'loading' | 'fading'>('loading');
 
   useEffect(() => {
     let cancelled = false;
     let raf1 = 0;
     let raf2 = 0;
     let timeoutId = 0;
+    let crestTimer = 0;
 
     const previousOverflow = document.body.style.overflow;
     let overflowRestored = false;
@@ -69,25 +69,17 @@ export default function Preloader() {
 
     document.body.style.overflow = 'hidden';
 
-    const vw = Math.round(window.visualViewport?.width ?? window.innerWidth);
-    const vh = Math.round(window.visualViewport?.height ?? window.innerHeight);
-    const portalLayout = computePortalFrameLayout(vw, vh);
-
     const criticalAssets = [
       CLUB_CREST_SRC,
-      portalLayout.imageSrc,
-      CASTLE_ARTWORK_SRC,
+      ...CASTLE_PIECES.map(({ name }) => `/assets/castle/${name}.webp`),
       ABOUT_CHAMBER_SRC,
       EVENTS_STADIUM_SRC,
       ...SNITCH_ASSETS,
     ];
 
     const assetsReady = Promise.all(criticalAssets.map(preloadAndDecodeImage));
-    const fontsReady = document.fonts?.ready
-      ? document.fonts.ready.then(
-          () => undefined,
-          () => undefined,
-        )
+    const fontsReady = document.fonts
+      ? Promise.allSettled([document.fonts.load('1em "Harry P"'), document.fonts.ready])
       : Promise.resolve();
 
     const waitTwoFrames = () =>
@@ -101,7 +93,10 @@ export default function Preloader() {
         });
       });
 
-    const readinessPromise = Promise.all([assetsReady, fontsReady]).then(() =>
+    const crestReady = new Promise<void>((resolve) => {
+      crestTimer = window.setTimeout(resolve, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900);
+    });
+    const readinessPromise = Promise.all([assetsReady, fontsReady, crestReady]).then(() =>
       cancelled ? undefined : waitTwoFrames(),
     );
 
@@ -118,6 +113,7 @@ export default function Preloader() {
 
     return () => {
       cancelled = true;
+      window.clearTimeout(crestTimer);
       window.clearTimeout(timeoutId);
       window.cancelAnimationFrame(raf1);
       window.cancelAnimationFrame(raf2);
@@ -127,35 +123,26 @@ export default function Preloader() {
 
   useEffect(() => {
     if (phase !== 'fading') return;
-    const timer = window.setTimeout(() => {
-      setPhase('done');
-    }, FADE_DURATION_FALLBACK_MS);
+    const timer = window.setTimeout(onReady, FADE_DURATION_FALLBACK_MS);
     return () => window.clearTimeout(timer);
-  }, [phase]);
+  }, [phase, onReady]);
 
-  if (phase === 'done') {
-    return null;
-  }
+  return <LoadingCrest isFading={phase === 'fading'} />;
+}
 
-  const isFading = phase === 'fading';
-
+export function LoadingCrest({ isFading = false }: { isFading?: boolean }) {
   return (
     <div
       role="status"
       aria-live="polite"
       aria-busy={!isFading}
       aria-label="Loading Elysium experience"
-      onTransitionEnd={(e) => {
-        if (e.target === e.currentTarget && e.propertyName === 'opacity' && isFading) {
-          setPhase('done');
-        }
-      }}
       className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center px-6 select-none transition-opacity duration-500 ease-out will-change-[opacity] ${
         isFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       style={{
         background:
-          'radial-gradient(circle at 50% 45%, rgba(16, 46, 48, 0.42) 0%, rgba(4, 13, 14, 0.98) 68%, #040d0e 100%)',
+          'radial-gradient(circle at 50% 45%, rgb(16, 46, 48) 0%, rgb(4, 13, 14) 68%, #040d0e 100%)',
       }}
     >
       {/* Emblem stage: Literary Club crest + warm gold/emerald halo + arcane ring */}
@@ -211,27 +198,9 @@ export default function Preloader() {
         />
       </div>
 
-      {/* Minimal Hogwarts-inspired dark/gold title & progress shimmer */}
-      <div className="mt-5 flex flex-col items-center text-center">
-        <p className="font-[family-name:var(--font-elysium)] text-4xl sm:text-5xl tracking-[0.05em] uppercase text-[#e6d6ae]">
-          Elysium
-        </p>
-        <p className="mt-1.5 font-[family-name:var(--font-literary)] italic text-xs sm:text-sm tracking-[0.14em] text-[#9ec2c0]/85">
-          Awakening the Archives...
-        </p>
-        <div
-          aria-hidden="true"
-          className="mt-4 h-[2px] w-36 sm:w-44 overflow-hidden rounded-full bg-[#122b2d]"
-        >
-          <div
-            className="h-full w-1/2 rounded-full animate-preloader-shimmer will-change-transform"
-            style={{
-              background:
-                'linear-gradient(90deg, transparent 0%, rgba(212, 175, 95, 0.85) 50%, transparent 100%)',
-            }}
-          />
-        </div>
-      </div>
+      <p className="mt-5 font-[family-name:var(--font-medieval)] tracking-[0.28em] text-[#e6d6ae]">
+        Literary Club
+      </p>
     </div>
   );
 }

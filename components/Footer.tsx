@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import GlimmerLoader from '@/components/GlimmerLoader';
 import { CLUB_CREST_SRC, type ScrollChapterId } from '@/lib/scrollChoreography';
@@ -38,7 +38,7 @@ const MIST_PARTICLES = [
  * Atmospheric Dark-Mark footer closing the Elysium scroll experience,
  * bridged seamlessly from the section above via layered volumetric Hogwarts mist.
  */
-export default function Footer({ onJumpToChapter }: FooterProps) {
+function Footer({ onJumpToChapter }: FooterProps) {
   const [bgLoaded, setBgLoaded] = useState(false);
   const bgImgRef = useRef<HTMLImageElement | null>(null);
 
@@ -70,29 +70,26 @@ export default function Footer({ onJumpToChapter }: FooterProps) {
       >
         {/* Mist Layer 1: Deep slate-emerald ground fog */}
         <div
-          className="absolute -left-[18%] top-[8%] h-full w-[136%] animate-hogwarts-mist-a will-change-transform"
+          className="absolute -left-[18%] top-[8%] h-full w-[136%] animate-hogwarts-mist-a"
           style={{
             background:
               'radial-gradient(ellipse 34% 46% at 16% 52%, rgba(16, 30, 27, 0.78) 0%, transparent 72%), radial-gradient(ellipse 38% 50% at 50% 48%, rgba(24, 44, 39, 0.66) 0%, transparent 74%), radial-gradient(ellipse 34% 46% at 84% 54%, rgba(14, 26, 24, 0.78) 0%, transparent 72%)',
-            filter: 'blur(34px)',
           }}
         />
         {/* Mist Layer 2: Drifting muted grey-green wisps */}
         <div
-          className="absolute -left-[18%] top-[16%] h-full w-[136%] animate-hogwarts-mist-b will-change-transform"
+          className="absolute -left-[18%] top-[16%] h-full w-[136%] animate-hogwarts-mist-b"
           style={{
             background:
               'radial-gradient(ellipse 30% 42% at 28% 56%, rgba(30, 50, 44, 0.48) 0%, transparent 72%), radial-gradient(ellipse 36% 44% at 66% 50%, rgba(10, 20, 18, 0.84) 0%, transparent 74%), radial-gradient(ellipse 28% 40% at 92% 58%, rgba(26, 44, 39, 0.44) 0%, transparent 70%)',
-            filter: 'blur(40px)',
           }}
         />
         {/* Mist Layer 3: Subtle downward-creeping night shadow */}
         <div
-          className="absolute -left-[16%] top-[24%] h-full w-[132%] animate-hogwarts-mist-c will-change-transform"
+          className="absolute -left-[16%] top-[24%] h-full w-[132%] animate-hogwarts-mist-c"
           style={{
             background:
               'radial-gradient(ellipse 42% 48% at 38% 58%, rgba(4, 10, 9, 0.86) 0%, transparent 74%), radial-gradient(ellipse 38% 46% at 74% 62%, rgba(20, 36, 32, 0.46) 0%, transparent 72%)',
-            filter: 'blur(38px)',
           }}
         />
 
@@ -152,7 +149,7 @@ export default function Footer({ onJumpToChapter }: FooterProps) {
       <div className="relative z-20 max-w-5xl mx-auto flex flex-col items-center text-center">
         <button
           type="button"
-          onClick={() => onJumpToChapter('alohomora')}
+          onClick={() => onJumpToChapter('elysium')}
           className="group inline-flex flex-col items-center gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded-lg p-1"
           aria-label="Back to top of Elysium"
         >
@@ -163,7 +160,7 @@ export default function Footer({ onJumpToChapter }: FooterProps) {
             height={44}
             className="h-10 w-10 sm:h-11 sm:w-11 object-contain drop-shadow-[0_0_14px_rgba(127,179,176,0.35)] transition-transform duration-300 group-hover:scale-105"
           />
-          <span className="font-[family-name:var(--font-elysium)] text-3xl sm:text-4xl tracking-[0.05em] text-[#eef6f5] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
+          <span className="font-[family-name:var(--font-elysium)] text-3xl sm:text-4xl tracking-[0.05em] text-[#eef6f5] text-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
             ELYSIUM
           </span>
         </button>
@@ -219,3 +216,5 @@ export default function Footer({ onJumpToChapter }: FooterProps) {
     </footer>
   );
 }
+
+export default memo(Footer);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
@@ -9,37 +9,36 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 
 gsap.registerPlugin(ScrollTrigger);
-import { ChevronDown } from 'lucide-react';
+ScrollTrigger.config({ ignoreMobileResize: true });
 import { isCoarsePointerOrMobile } from '@/hooks/use-mobile';
 import WebGLAtmosphere, {
   type AtmosphereRuntimeState,
 } from '@/components/WebGLAtmosphere';
-import AlohomoraPortalCanvas, {
-  type AlohomoraPortalHandle,
-} from '@/components/AlohomoraPortalCanvas';
+import AlohomoraTitle, { type AlohomoraTitleHandle } from '@/components/AlohomoraTitle';
+import Preloader from '@/components/Preloader';
+import IlluminatedIntro from '@/components/IlluminatedIntro';
+import ClockLane, { type LaneCamera } from './ClockLane';
+import PaperCastle, { type CastleBuild } from '@/components/PaperCastle';
 import ElysiumTitle from '@/components/ElysiumTitle';
-import AboutPlaque, { ABOUT_INK_LINES } from '@/components/AboutPlaque';
+import AboutPlaque from '@/components/AboutPlaque';
 import WhoAreWeSection from '@/components/WhoAreWeSection';
 import MeetOurMembersSection from '@/components/members/MeetOurMembersSection';
 import Footer from '@/components/Footer';
 import SnitchCursor from '@/components/SnitchCursor';
 import TopNavBar from '@/components/TopNavBar';
-import { GothicAmbienceEngine } from '@/lib/ambientAudio';
 import {
-  CASTLE_ARTWORK_SRC,
   CHAPTER_SCROLL_TARGETS,
   EVENTS_STADIUM_SRC,
   clamp01,
   computeNormalizedScrollProgress,
-  computePortalFrameLayout,
+  sceneFromScroll,
+  scrollFromScene,
   easeOutCubic,
-  evaluateInkLineReveal,
   evaluateScrollChoreography,
-  type PortalFrameLayout,
   type ScrollChapterId,
 } from '@/lib/scrollChoreography';
 
-const EventsSection = dynamic(() => import('@/components/events/EventsSection'), { ssr: false });
+const EventsSection = memo(dynamic(() => import('@/components/events/EventsSection'), { ssr: false }));
 
 export default function ScrollExperience() {
   const searchParams = useSearchParams();
@@ -47,13 +46,11 @@ export default function ScrollExperience() {
 
   const [activeChapter, setActiveChapter] =
     useState<ScrollChapterId>('alohomora');
-  const [introComplete, setIntroComplete] = useState<boolean>(autostart);
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
+  const [intro, setIntro] = useState<'loading' | 'playing' | 'done'>(autostart ? 'done' : 'loading');
+  const introComplete = intro === 'done';
+  const finishIntro = useCallback(() => setIntro('done'), []);
+  const startIntro = useCallback(() => setIntro('playing'), []);
   const [isDesktop, setIsDesktop] = useState<boolean>(false);
-  const [portalLayout, setPortalLayout] = useState<PortalFrameLayout>(() =>
-    computePortalFrameLayout(1440, 900),
-  );
-
   // Refs for GPU compositor-only DOM updates (zero React setState on scroll/60fps loop)
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -62,22 +59,23 @@ export default function ScrollExperience() {
   const mobileMembersWrapRef = useRef<HTMLDivElement | null>(null);
   const membersSectionRef = useRef<HTMLElement | null>(null);
   const isDesktopRef = useRef<boolean>(false);
-  const alohomoraPortalRef = useRef<AlohomoraPortalHandle | null>(null);
+  const alohomoraPortalRef = useRef<AlohomoraTitleHandle | null>(null);
   const keyholeOverlayRef = useRef<HTMLDivElement | null>(null);
   const portalFlashRef = useRef<HTMLDivElement | null>(null);
+  const laneCamera = useRef<LaneCamera | null>(null);
+  const gateWidth = useRef(0);
+  const castleBuildRef = useRef<CastleBuild | null>(null);
   const castleLayerRef = useRef<HTMLDivElement | null>(null);
   const castleImageWrapRef = useRef<HTMLDivElement | null>(null);
   const crestWrapRef = useRef<HTMLDivElement | null>(null);
   const elysiumGroupRef = useRef<HTMLDivElement | null>(null);
   const titleTweenRef = useRef<gsap.core.Tween | null>(null);
   const subtitleWrapRef = useRef<HTMLDivElement | null>(null);
-  const scrollHintRef = useRef<HTMLDivElement | null>(null);
+  const scrollEnabledRef = useRef(introComplete);
   const progressFillRef = useRef<HTMLDivElement | null>(null);
   const chamberHallRef = useRef<HTMLDivElement | null>(null);
   const plaqueLayerRef = useRef<HTMLDivElement | null>(null);
   const plaqueCardRef = useRef<HTMLDivElement | null>(null);
-  const inkLineRefs = useRef<(HTMLElement | null)[]>([]);
-  const inkDividerRef = useRef<HTMLDivElement | null>(null);
   const whoLayerRef = useRef<HTMLDivElement | null>(null);
   const whoCardRef = useRef<HTMLDivElement | null>(null);
   const whoTextRef = useRef<HTMLDivElement | null>(null);
@@ -85,112 +83,123 @@ export default function ScrollExperience() {
   const eventsBgWrapRef = useRef<HTMLDivElement | null>(null);
   const eventsLayerRef = useRef<HTMLDivElement | null>(null);
 
-  // Scary intro overlay refs
-  const introVeilRef = useRef<HTMLDivElement | null>(null);
-  const introWhisperRef = useRef<HTMLParagraphElement | null>(null);
-  const introFlashRef = useRef<HTMLDivElement | null>(null);
-  const introTimelineRef = useRef<gsap.core.Timeline | null>(null);
-
   const lenisRef = useRef<Lenis | null>(null);
-  const audioRef = useRef<GothicAmbienceEngine | null>(null);
-  const maxZoomRef = useRef<number>(24);
   const activeChapterRef = useRef<ScrollChapterId>('alohomora');
   const progressRef = useRef<number>(0);
+  const runwayHeightRef = useRef(0);
+  const stageHeightRef = useRef(0);
+  const mobileMembersYRef = useRef(Infinity);
+  const [introCovered, setIntroCovered] = useState(true);
 
   // Shared mutable state read directly by the WebGL shader loop
   const atmosphereStateRef = useRef<AtmosphereRuntimeState>({
     progress: 0,
     mistVortex: 0,
     portalFlash: 0,
-    introReveal: autostart ? 1 : 0,
-    introLightning: 0,
     castlePresence: 0,
     chamberDepth: 0,
     pointerX: 0,
     pointerY: 0,
   });
 
-  const updateEarlyLayers = useCallback((stage: ReturnType<typeof evaluateScrollChoreography>) => {
-    // Update optional Web Audio wind howl pitch with vortex speed
-    audioRef.current?.setWindIntensity(stage.mistVortex);
+  const updateEarlyLayers = useCallback((
+    stage: ReturnType<typeof evaluateScrollChoreography>,
+    previous: number,
+    refresh: boolean,
+  ) => {
+    // Include the boundary frame in either direction, even on a chapter jump.
+    const from = Math.min(stage.progress, previous);
+    const to = Math.max(stage.progress, previous);
 
-    // 1. ALOHOMORA portal zoom rendered onto fixed viewport-sized GPU canvas
-    alohomoraPortalRef.current?.renderPortal(
-      stage.alohomoraScale,
-      stage.alohomoraOpacity,
-    );
-
-    // 2. Radial keyhole shadow & emerald handoff flash
-    if (keyholeOverlayRef.current) {
-      keyholeOverlayRef.current.style.opacity = String(
-        stage.keyholeShadowOpacity,
+    if (refresh || from < 0.34) {
+      // 1. ALOHOMORA live type zoom centred on the middle O
+      alohomoraPortalRef.current?.renderPortal(
+        stage.alohomoraScale,
+        stage.alohomoraOpacity,
       );
-      keyholeOverlayRef.current.style.visibility =
-        stage.keyholeShadowOpacity <= 0.01 ? 'hidden' : 'visible';
-    }
-    if (portalFlashRef.current) {
-      const flashOpacity = stage.portalFlashIntensity * 0.55;
-      portalFlashRef.current.style.opacity = String(flashOpacity);
-      portalFlashRef.current.style.visibility =
-        flashOpacity <= 0.01 ? 'hidden' : 'visible';
     }
 
-    // 3. Gothic castle artwork emerging through the parting storm, then smoothly zooming into the keep
-    // The opaque chamber covers the entire castle once the crossfade ends.
-    const castleHidden = stage.castleOpacity <= 0.01;
-    if (castleLayerRef.current) {
-      castleLayerRef.current.style.opacity = String(stage.castleOpacity);
-      castleLayerRef.current.style.visibility = castleHidden
-        ? 'hidden'
-        : 'visible';
-    }
-    if (castleImageWrapRef.current && !castleHidden) {
-      // Reach the mobile limit of 2.15 gradually instead of clipping mid-zoom.
-      const safeCastleScale = isDesktopRef.current
-        ? stage.castleScale
-        : stage.castleScale - 0.35 * stage.castleZoomProgress;
-      castleImageWrapRef.current.style.transform = `translate3d(0, ${stage.castleOffsetYPercent}%, 0) scale(${safeCastleScale})`;
-    }
-
-    // 4. Literary Club crest crowning the castle sky (pure GPU transform/opacity, zero visibility churn)
-    if (crestWrapRef.current) {
-      const yShift = (1 - stage.crestReveal) * -18 + stage.elysiumOffsetY * 0.5;
-      crestWrapRef.current.style.opacity = String(stage.crestReveal);
-      crestWrapRef.current.style.transform = `translate3d(0, ${yShift}px, 0) scale(${0.92 + stage.crestReveal * 0.08})`;
-    }
-
-    // 5. Forged Harry-P "Elysium" title letter-by-letter emergence & graceful upward exit
-    if (elysiumGroupRef.current) {
-      elysiumGroupRef.current.style.opacity = String(stage.elysiumGroupOpacity);
-      elysiumGroupRef.current.style.visibility =
-        stage.elysiumGroupOpacity <= 0.01 ? 'hidden' : 'visible';
-      elysiumGroupRef.current.style.transform = `translate3d(0, ${stage.elysiumOffsetY}px, 0) scale(${stage.elysiumScale})`;
-    }
-
-    // Let the reveal finish even when a swipe ends partway through the chapter.
-    const titleTween = titleTweenRef.current;
-    if (titleTween) {
-      if (stage.elysiumReveal === 0) {
-        if (!titleTween.paused() || titleTween.progress()) titleTween.pause(0, false);
-      } else if (stage.elysiumReveal === 1 && stage.elysiumGroupOpacity <= 0.01) {
-        if (titleTween.progress() < 1) titleTween.progress(1).pause();
-      } else if (titleTween.paused() && titleTween.progress() < 1) {
-        titleTween.play();
+    if (refresh || (from < 0.41 && to > 0.10)) {
+      // 2. Radial keyhole shadow & emerald handoff flash
+      if (keyholeOverlayRef.current) {
+        keyholeOverlayRef.current.style.opacity = String(
+          stage.keyholeShadowOpacity,
+        );
+        keyholeOverlayRef.current.style.visibility =
+          stage.keyholeShadowOpacity <= 0.01 ? 'hidden' : 'visible';
+      }
+      if (portalFlashRef.current) {
+        const flashOpacity = stage.portalFlashIntensity * 0.55;
+        portalFlashRef.current.style.opacity = String(flashOpacity);
+        portalFlashRef.current.style.visibility =
+          flashOpacity <= 0.01 ? 'hidden' : 'visible';
       }
     }
 
-    // 6. Literary Club MedievalSharp Elysium subtitle & Enter the Castle button
-    if (subtitleWrapRef.current) {
-      const subY = (1 - stage.subtitleReveal) * 18;
-      subtitleWrapRef.current.style.opacity = String(stage.subtitleReveal);
-      subtitleWrapRef.current.style.visibility =
-        stage.subtitleReveal <= 0.01 ? 'hidden' : 'visible';
-      subtitleWrapRef.current.style.transform = `translate3d(0, ${subY}px, 0)`;
-      subtitleWrapRef.current.style.pointerEvents =
-        stage.subtitleReveal > 0.65 ? 'auto' : 'none';
+    if (refresh || (from < 0.68 && to >= 0.29)) {
+      // 3. Gothic castle artwork emerging through the parting storm, then smoothly zooming into the keep
+      // The opaque chamber covers the entire castle once the crossfade ends.
+      castleBuildRef.current?.(stage);
+      const castleHidden = stage.castleOpacity <= 0.01;
+      if (castleLayerRef.current) {
+        castleLayerRef.current.style.opacity = String(stage.castleOpacity);
+        castleLayerRef.current.style.visibility = castleHidden
+          ? 'hidden'
+          : 'visible';
+      }
+      const wrap = castleImageWrapRef.current;
+      if (wrap) {
+        wrap.style.visibility = stage.laneProgress >= 0.28 || castleHidden ? 'hidden' : 'visible';
+        wrap.style.transform = stage.castleZoomProgress > 0
+          ? 'none'
+          : `translateY(${stage.castleOffsetYPercent}%) scale(${stage.castleScale})`;
+      }
+      laneCamera.current?.(stage, gateWidth.current * stage.castleScale, castleHidden);
+
+      // 4. Literary Club crest crowning the castle sky (pure GPU transform/opacity, zero visibility churn)
+      if (crestWrapRef.current) {
+        const yShift = (1 - stage.crestReveal) * -18 + stage.elysiumOffsetY * 0.5;
+        crestWrapRef.current.style.opacity = String(stage.crestReveal);
+        crestWrapRef.current.style.transform = `translate3d(0, ${yShift}px, 0) scale(${0.92 + stage.crestReveal * 0.08})`;
+      }
+
+      // 5. Forged Harry-P "Elysium" title letter-by-letter emergence & graceful upward exit
+      if (elysiumGroupRef.current) {
+        elysiumGroupRef.current.style.opacity = String(stage.elysiumGroupOpacity);
+        elysiumGroupRef.current.style.visibility =
+          stage.elysiumGroupOpacity <= 0.01 ? 'hidden' : 'visible';
+        elysiumGroupRef.current.style.transform = stage.elysiumScale === 1
+          ? 'none'
+          : `translateY(${stage.elysiumOffsetY}px) scale(${stage.elysiumScale})`;
+      }
+
+      // Let the reveal finish even when a swipe ends partway through the chapter.
+      const titleTween = titleTweenRef.current;
+      if (titleTween) {
+        if (stage.elysiumReveal === 0) {
+          if (!titleTween.paused() || titleTween.progress()) titleTween.pause(0, false);
+        } else if (stage.elysiumReveal === 1 && stage.elysiumGroupOpacity <= 0.01) {
+          if (titleTween.progress() < 1) titleTween.progress(1).pause();
+        } else if (titleTween.paused() && titleTween.progress() < 1) {
+          titleTween.play();
+        }
+      }
+
+      // 6. Literary Club MedievalSharp Elysium subtitle & Enter the Castle button
+      if (subtitleWrapRef.current) {
+        const subY = (1 - stage.subtitleReveal) * 18;
+        subtitleWrapRef.current.style.opacity = String(stage.subtitleReveal);
+        subtitleWrapRef.current.style.visibility =
+          stage.subtitleReveal <= 0.01 ? 'hidden' : 'visible';
+        subtitleWrapRef.current.style.transform = `translate3d(0, ${subY}px, 0)`;
+        subtitleWrapRef.current.style.pointerEvents =
+          stage.subtitleReveal > 0.65 ? 'auto' : 'none';
+      }
     }
 
-    // 7. ACT IV: Emerald gothic sanctuary backdrop, arched About plaque & magical ink writing
+    if (!refresh && to <= 0.53) return;
+
+    // 7. ACT IV: Emerald gothic sanctuary backdrop, countdown
     if (chamberHallRef.current) {
       chamberHallRef.current.style.opacity = String(stage.chamberDepth);
       chamberHallRef.current.style.visibility =
@@ -207,45 +216,33 @@ export default function ScrollExperience() {
       plaqueCardRef.current.style.transform = `translate3d(0, ${stage.plaqueOffsetY}px, 0)`;
     }
 
-    // Scroll-scrubbed magical ink-seep reveal across About heading, quill divider, and copy
-    if (inkDividerRef.current) {
-      const dividerScale = easeOutCubic(clamp01(stage.inkReveal * 2.4));
-      inkDividerRef.current.style.transform = `scaleX(${dividerScale})`;
-      inkDividerRef.current.style.opacity = String(dividerScale);
-    }
-
-    const inkLines = inkLineRefs.current;
-    const totalInkLines = ABOUT_INK_LINES.length;
-    for (let i = 0; i < totalInkLines; i++) {
-      const el = inkLines[i];
-      if (!el) continue;
-      const ink = evaluateInkLineReveal(stage.inkReveal, i, totalInkLines);
-      el.style.opacity = String(ink.opacity);
-      el.style.transform = `translate3d(0, ${ink.translateY}px, 0)`;
-    }
   }, []);
 
   // Apply deterministic scroll choreography straight to GPU-accelerated DOM transforms
   const applyScrollProgress = useCallback((rawProgress: number, refreshLayout = false) => {
     // Read section positions before writing transforms and opacity for this frame.
-    const vh = window.innerHeight || 900;
+    const vh = stageHeightRef.current;
+    const previous = progressRef.current;
     const nearEvents = rawProgress >= 0.75;
-    const membersTop = nearEvents
-      ? membersSectionRef.current?.getBoundingClientRect().top ?? Infinity
-      : Infinity;
-    const eventsTop = nearEvents
+    // The mobile wrapper stays in normal flow while its child animates.
+    let membersTop = Infinity;
+    if (nearEvents) {
+      membersTop = isDesktopRef.current
+        ? membersSectionRef.current?.getBoundingClientRect().top ?? Infinity
+        : mobileMembersYRef.current - window.scrollY;
+    }
+    const eventsTop = isDesktopRef.current && nearEvents
       ? desktopEventsWrapRef.current?.getBoundingClientRect().top ?? Infinity
       : Infinity;
-    const stage = evaluateScrollChoreography(rawProgress, maxZoomRef.current);
+    const stage = evaluateScrollChoreography(rawProgress);
     // The portal, title and About layers have settled by the end of Act IV.
     if (refreshLayout || stage.progress < 0.75 || progressRef.current < 0.75) {
-      updateEarlyLayers(stage);
+      updateEarlyLayers(stage, previous, refreshLayout);
     }
     progressRef.current = stage.progress;
 
-    if (stageRef.current) {
+    if (stageRef.current && previous !== rawProgress) {
       stageRef.current.dataset.progress = stage.progress.toFixed(3);
-      stageRef.current.dataset.chapter = stage.chapter;
     }
 
     // Update WebGL atmosphere uniforms via ref
@@ -256,31 +253,33 @@ export default function ScrollExperience() {
     atmosphereStateRef.current.castlePresence = stage.castleOpacity * (1 - stage.chamberDepth);
     atmosphereStateRef.current.chamberDepth = stage.chamberDepth;
 
-    // 7B. ACT V: "Who Are We?" chapter with headstone video frame, HP heading & Lorem copy
-    const lockWhoVisibleOnDesktop = isDesktopRef.current && stage.progress >= 0.81;
-    const desktopWhoReveal = lockWhoVisibleOnDesktop ? 1 : stage.whoReveal;
-    const desktopWhoOffsetY = lockWhoVisibleOnDesktop ? 0 : stage.whoOffsetY;
-    const desktopWhoScale = lockWhoVisibleOnDesktop ? 1 : stage.whoScale;
-    const desktopWhoTextReveal = lockWhoVisibleOnDesktop ? 1 : stage.whoTextReveal;
+    if (refreshLayout || (Math.max(previous, rawProgress) >= 0.75 && Math.min(previous, rawProgress) < 0.89)) {
+      // 7B. ACT V: "Who Are We?" chapter with headstone video frame, HP heading & Lorem copy
+      const lockWhoVisibleOnDesktop = isDesktopRef.current && stage.progress >= 0.81;
+      const desktopWhoReveal = lockWhoVisibleOnDesktop ? 1 : stage.whoReveal;
+      const desktopWhoOffsetY = lockWhoVisibleOnDesktop ? 0 : stage.whoOffsetY;
+      const desktopWhoScale = lockWhoVisibleOnDesktop ? 1 : stage.whoScale;
+      const desktopWhoTextReveal = lockWhoVisibleOnDesktop ? 1 : stage.whoTextReveal;
 
-    if (whoLayerRef.current) {
-      whoLayerRef.current.style.opacity = String(desktopWhoReveal);
-      whoLayerRef.current.style.visibility =
-        desktopWhoReveal <= 0.01 ? 'hidden' : 'visible';
-      whoLayerRef.current.style.pointerEvents =
-        desktopWhoReveal > 0.5 ? 'auto' : 'none';
-    }
-    if (whoCardRef.current) {
-      whoCardRef.current.style.transform = `translate3d(0, ${desktopWhoOffsetY}px, 0) scale(${desktopWhoScale})`;
-    }
-    if (whoTextRef.current) {
-      whoTextRef.current.style.opacity = String(desktopWhoTextReveal);
-      whoTextRef.current.style.transform = `translate3d(0, ${(1 - desktopWhoTextReveal) * 10}px, 0)`;
+      if (whoLayerRef.current) {
+        whoLayerRef.current.style.opacity = String(desktopWhoReveal);
+        whoLayerRef.current.style.visibility =
+          desktopWhoReveal <= 0.01 ? 'hidden' : 'visible';
+        whoLayerRef.current.style.pointerEvents =
+          desktopWhoReveal > 0.5 ? 'auto' : 'none';
+      }
+      if (whoCardRef.current) {
+        whoCardRef.current.style.transform = `translate3d(0, ${desktopWhoOffsetY}px, 0) scale(${desktopWhoScale})`;
+      }
+      if (whoTextRef.current) {
+        whoTextRef.current.style.opacity = String(desktopWhoTextReveal);
+        whoTextRef.current.style.transform = `translate3d(0, ${(1 - desktopWhoTextReveal) * 10}px, 0)`;
+      }
     }
 
     // 7C. ACT VI: "Event Info" Blood-Moon Quidditch Stadium Backdrop & Layer
-    if (!isDesktopRef.current) {
-      if (stageRef.current) {
+    if (!isDesktopRef.current && (refreshLayout || (Math.max(previous, rawProgress) >= 0.86 && Math.min(previous, rawProgress) < 0.96))) {
+      if (refreshLayout && stageRef.current) {
         stageRef.current.style.opacity = '1';
         stageRef.current.style.visibility = 'visible';
         stageRef.current.style.pointerEvents = 'auto';
@@ -301,7 +300,8 @@ export default function ScrollExperience() {
         eventsLayerRef.current.style.pointerEvents =
           stage.eventsReveal > 0.5 ? 'auto' : 'none';
       }
-    } else if (stageRef.current && desktopEventsWrapRef.current) {
+    } else if (stageRef.current && desktopEventsWrapRef.current &&
+      (refreshLayout || nearEvents || previous >= 0.75)) {
       const enterProgress = clamp01((vh - eventsTop) / (vh * 0.85));
       const stageFade = 1 - clamp01((enterProgress - 0.1) / 0.7);
       if (eventsBgRef.current) {
@@ -309,7 +309,7 @@ export default function ScrollExperience() {
       }
       if (eventsBgWrapRef.current) {
         const distance = 1 - easeOutCubic(clamp01((vh - eventsTop) / (vh * 1.25)));
-        eventsBgWrapRef.current.style.transform = `scale(${1 + distance * 0.14})`;
+        eventsBgWrapRef.current.style.transform = distance === 0 ? 'none' : `translateZ(0) scale(${1 + distance * 0.14})`;
       }
       stageRef.current.style.opacity = String(stageFade);
       stageRef.current.style.visibility =
@@ -317,16 +317,9 @@ export default function ScrollExperience() {
       stageRef.current.style.pointerEvents = stageFade < 0.25 ? 'none' : 'auto';
     }
 
-    // 8. Initial "Scroll to unlock" prompt
-    if (scrollHintRef.current) {
-      scrollHintRef.current.style.opacity = String(stage.scrollHintOpacity);
-      scrollHintRef.current.style.visibility =
-        stage.scrollHintOpacity <= 0.01 ? 'hidden' : 'visible';
-    }
-
     // 9. Hairline vertical progress indicator
-    if (progressFillRef.current) {
-      progressFillRef.current.style.transform = `scaleY(${Math.max(0.03, stage.progress)})`;
+    if (progressFillRef.current && isDesktopRef.current && (refreshLayout || previous !== rawProgress)) {
+      progressFillRef.current.style.transform = `scaleY(${Math.max(0.03, scrollFromScene(stage.progress))})`;
     }
 
     let resolvedChapter = stage.chapter;
@@ -348,165 +341,39 @@ export default function ScrollExperience() {
     }
   }, [updateEarlyLayers]);
 
-  // Scary Harry Potter-style opening intro timeline
-  const playScaryIntro = useCallback(
-    (skipImmediately = false) => {
-      if (introTimelineRef.current) {
-        introTimelineRef.current.kill();
-        introTimelineRef.current = null;
-      }
-
-      const veil = introVeilRef.current;
-      const whisper = introWhisperRef.current;
-      const flash = introFlashRef.current;
-      const stage = stageRef.current;
-
-      if (skipImmediately || !veil || !whisper || !flash) {
-        if (veil) {
-          gsap.set(veil, { opacity: 0, visibility: 'hidden' });
-        }
-        if (whisper) {
-          gsap.set(whisper, { opacity: 0 });
-        }
-        if (flash) {
-          gsap.set(flash, { opacity: 0 });
-        }
-        if (stage) {
-          gsap.set(stage, { clearProps: 'transform' });
-        }
-        atmosphereStateRef.current.introReveal = 1;
-        atmosphereStateRef.current.introLightning = 0;
-        setIntroComplete(true);
-        return;
-      }
-
-      setIntroComplete(false);
-      atmosphereStateRef.current.introReveal = 0;
-      atmosphereStateRef.current.introLightning = 0;
-
-      gsap.set(veil, { opacity: 1, visibility: 'visible' });
-      gsap.set(whisper, { opacity: 0, y: 10, scale: 0.96 });
-      gsap.set(flash, { opacity: 0 });
-
-      const proxy = { reveal: 0, lightning: 0 };
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          gsap.set(veil, { visibility: 'hidden' });
-          if (stage) {
-            gsap.set(stage, { clearProps: 'transform' });
-          }
-          atmosphereStateRef.current.introReveal = 1;
-          atmosphereStateRef.current.introLightning = 0;
-          setIntroComplete(true);
-        },
-      });
-
-      // Eerie whisper rises in pitch darkness
-      tl.to(whisper, {
-        opacity: 0.88,
-        y: 0,
-        scale: 1,
-        duration: 0.65,
-        ease: 'power2.out',
-      })
-        // First cold emerald lightning crack silhouettes the tapestry
-        .to(
-          proxy,
-          {
-            lightning: 0.95,
-            duration: 0.08,
-            ease: 'power4.in',
-            onStart: () => {
-              audioRef.current?.triggerThunder(0.95);
-            },
-            onUpdate: () => {
-              atmosphereStateRef.current.introLightning = proxy.lightning;
-            },
-          },
-          0.58,
-        )
-        .to(flash, { opacity: 0.42, duration: 0.06, ease: 'power4.in' }, 0.58)
-        .to(
-          stage,
-          { x: -3, y: 2, duration: 0.05, ease: 'none' },
-          0.6,
-        )
-        .to(
-          stage,
-          { x: 2, y: -2, duration: 0.05, ease: 'none' },
-          0.65,
-        )
-        .to(stage, { x: 0, y: 0, duration: 0.08, ease: 'power2.out' }, 0.7)
-        .to(flash, { opacity: 0, duration: 0.24, ease: 'power2.out' }, 0.65)
-        .to(
-          proxy,
-          {
-            lightning: 0.12,
-            duration: 0.24,
-            onUpdate: () => {
-              atmosphereStateRef.current.introLightning = proxy.lightning;
-            },
-          },
-          0.66,
-        )
-        // Second eerie after-flash + dark veil parting to reveal ALOHOMORA
-        .to(
-          proxy,
-          {
-            lightning: 0.85,
-            duration: 0.07,
-            onUpdate: () => {
-              atmosphereStateRef.current.introLightning = proxy.lightning;
-            },
-          },
-          1.0,
-        )
-        .to(flash, { opacity: 0.3, duration: 0.07 }, 1.0)
-        .to(flash, { opacity: 0, duration: 0.4, ease: 'power2.out' }, 1.08)
-        .to(
-          whisper,
-          { opacity: 0, y: -8, duration: 0.55, ease: 'power2.in' },
-          1.05,
-        )
-        .to(
-          veil,
-          { opacity: 0, duration: 1.25, ease: 'power2.inOut' },
-          1.02,
-        )
-        .to(
-          proxy,
-          {
-            reveal: 1,
-            lightning: 0,
-            duration: 1.35,
-            ease: 'power2.out',
-            onUpdate: () => {
-              atmosphereStateRef.current.introReveal = proxy.reveal;
-              atmosphereStateRef.current.introLightning = proxy.lightning;
-            },
-          },
-          1.02,
-        );
-
-      introTimelineRef.current = tl;
-    },
-    [],
-  );
+  // The camera can play the opening without adding it to browser scroll history.
+  const travelIntro = useCallback((progress: number) => {
+    if (!scrollEnabledRef.current) applyScrollProgress(progress);
+  }, [applyScrollProgress]);
 
   const syncScrollFromViewport = useCallback(() => {
     const runway = runwayRef.current;
     if (!runway) return;
+    runwayHeightRef.current = runway.offsetHeight;
+    // Match the fixed 100lvh stage even as the browser toolbar slides away.
+    stageHeightRef.current = stageRef.current?.clientHeight || window.innerHeight;
+    // Gate center (795.5, 680) on the paper artboard. Measure only on resize.
+    const art = castleImageWrapRef.current?.querySelector<HTMLElement>('.paper-stage');
+    if (art) gateWidth.current = art.offsetWidth * 60 / 1600;
+    const members = mobileMembersWrapRef.current;
+    mobileMembersYRef.current = members
+      ? members.getBoundingClientRect().top + window.scrollY
+      : Infinity;
     const p = computeNormalizedScrollProgress(
       window.scrollY,
-      runway.offsetHeight,
-      window.innerHeight,
+      runwayHeightRef.current,
+      stageHeightRef.current,
     );
-    applyScrollProgress(p, true);
+    applyScrollProgress(scrollEnabledRef.current ? sceneFromScroll(p) : progressRef.current, true);
   }, [applyScrollProgress]);
 
-  // Measure viewport & update responsive portal layout ONLY on width/orientation changes on mobile
-  // (ignores vertical-only mobile URL-bar resize events so scroll & canvas never jump)
+  useLayoutEffect(() => {
+    scrollEnabledRef.current = introComplete;
+    syncScrollFromViewport();
+  }, [introComplete, syncScrollFromViewport]);
+
+  // Measure viewport & update the scroll runway ONLY on width/orientation changes on mobile
+  // (ignores vertical-only mobile URL-bar resize events so the scroll position stays stable)
   useEffect(() => {
     let lastW = 0;
     let lastH = 0;
@@ -531,17 +398,6 @@ export default function ScrollExperience() {
       const desktop = vw >= 768;
       isDesktopRef.current = desktop;
       setIsDesktop((prev) => (prev === desktop ? prev : desktop));
-      const next = computePortalFrameLayout(vw, vh);
-      maxZoomRef.current = next.maxZoomScale;
-      setPortalLayout((prev) =>
-        prev.widthPx === next.widthPx &&
-        prev.heightPx === next.heightPx &&
-        prev.mode === next.mode &&
-        prev.imageSrc === next.imageSrc &&
-        prev.needsVerticalFeather === next.needsVerticalFeather
-          ? prev
-          : next,
-      );
       syncScrollFromViewport();
     };
 
@@ -590,8 +446,7 @@ export default function ScrollExperience() {
       !prefersReducedMotion && !isTouchOrMobile
         ? new Lenis({
             autoRaf: true,
-            duration: 0.55,
-            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            lerp: 0.16,
             smoothWheel: true,
             wheelMultiplier: 0.95,
             syncTouch: false,
@@ -600,15 +455,11 @@ export default function ScrollExperience() {
     lenisRef.current = lenis;
 
     const onScroll = () => {
-      const runway = runwayRef.current;
-      if (!runway) return;
-      if (window.scrollY > 24 && introTimelineRef.current?.isActive()) {
-        introTimelineRef.current.progress(1);
-      }
-      const progress = computeNormalizedScrollProgress(
-        window.scrollY,
-        runway.offsetHeight,
-        window.innerHeight,
+      if (!scrollEnabledRef.current) return;
+      // Use Lenis's fractional scroll position on high-refresh displays.
+      const y = lenis?.isScrolling === 'smooth' ? lenis.animatedScroll : window.scrollY;
+      const progress = sceneFromScroll(
+        computeNormalizedScrollProgress(y, runwayHeightRef.current, stageHeightRef.current),
       );
       // Events and Members still move after the runway reaches its end.
       if (progress !== progressRef.current || progress === 1) {
@@ -619,11 +470,10 @@ export default function ScrollExperience() {
     if (lenis) lenis.on('scroll', onScroll);
     else window.addEventListener('scroll', onScroll, { passive: true });
 
-    // Set initial frame state deterministically
+    // Re-measure svh units when the actual runway changes, outside the frame loop.
+    const runwayObserver = new ResizeObserver(syncScrollFromViewport);
+    if (runwayRef.current) runwayObserver.observe(runwayRef.current);
     syncScrollFromViewport();
-
-    // Run scary Harry Potter intro (or skip if ?autostart=1 or reduced motion)
-    playScaryIntro(autostart || prefersReducedMotion);
 
     const handleVisibility = () => {
       if (!document.hidden) {
@@ -634,20 +484,15 @@ export default function ScrollExperience() {
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
+      runwayObserver.disconnect();
       window.removeEventListener('scroll', onScroll);
       if (lenis) {
         lenis.off('scroll', onScroll);
         lenis.destroy();
       }
       lenisRef.current = null;
-      if (introTimelineRef.current) {
-        introTimelineRef.current.kill();
-        introTimelineRef.current = null;
-      }
-      audioRef.current?.dispose();
-      audioRef.current = null;
     };
-  }, [autostart, applyScrollProgress, playScaryIntro, syncScrollFromViewport]);
+  }, [applyScrollProgress, syncScrollFromViewport]);
 
   // GSAP ScrollTrigger transitions for Meet Our Members:
   // - Mobile: smooth scrubbed crossfade immediately after Events fades out
@@ -735,22 +580,6 @@ export default function ScrollExperience() {
     return () => ctx.revert();
   }, [isDesktop]);
 
-  const handleToggleSound = useCallback(() => {
-    if (!audioRef.current) {
-      audioRef.current = new GothicAmbienceEngine();
-    }
-    setSoundEnabled((prev) => {
-      const next = !prev;
-      if (next) {
-        audioRef.current?.start();
-        audioRef.current?.triggerThunder(0.65);
-      } else {
-        audioRef.current?.stop();
-      }
-      return next;
-    });
-  }, []);
-
   const handleJumpToChapter = useCallback(
     (chapter: ScrollChapterId) => {
       if (chapter === 'members' && membersSectionRef.current) {
@@ -789,14 +618,15 @@ export default function ScrollExperience() {
 
       const runway = runwayRef.current;
       if (!runway) return;
-      const maxScroll = Math.max(0, runway.offsetHeight - window.innerHeight);
-      const targetY = Math.round(maxScroll * CHAPTER_SCROLL_TARGETS[chapter]);
+      const maxScroll = Math.max(0, runwayHeightRef.current - stageHeightRef.current);
+      const fraction = scrollFromScene(CHAPTER_SCROLL_TARGETS[chapter]);
+      const targetY = Math.round(maxScroll * fraction);
 
       if (lenisRef.current) {
         lenisRef.current.scrollTo(targetY, {
           duration: 1.2,
           onComplete: () => {
-            applyScrollProgress(CHAPTER_SCROLL_TARGETS[chapter]);
+            applyScrollProgress(sceneFromScroll(fraction));
           },
         });
       } else {
@@ -813,19 +643,9 @@ export default function ScrollExperience() {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
     applyScrollProgress(0);
-    playScaryIntro(false);
-  }, [applyScrollProgress, playScaryIntro]);
-
-  const handleLightningStrike = useCallback((intensity: number) => {
-    audioRef.current?.triggerThunder(intensity);
-  }, []);
-
-  const handleRegisterInkLine = useCallback(
-    (index: number, el: HTMLElement | null) => {
-      inkLineRefs.current[index] = el;
-    },
-    [],
-  );
+    setIntroCovered(true);
+    setIntro('loading');
+  }, [applyScrollProgress]);
 
   const handleScrollModalChange = useCallback((isOpenOrAnimating: boolean) => {
     const lenis = lenisRef.current;
@@ -842,25 +662,28 @@ export default function ScrollExperience() {
     }
   }, []);
 
-  const handleBackToElysium = useCallback(() => {
-    handleJumpToChapter('elysium');
-  }, [handleJumpToChapter]);
-
   return (
     <div className="relative bg-[#040d0e] text-[#e2eceb]">
-      <SnitchCursor active={introComplete} />
-      <TopNavBar
-        activeChapter={activeChapter}
-        soundEnabled={soundEnabled}
-        onToggleSound={handleToggleSound}
-        onReplayIntro={handleReplayIntro}
-        onJumpToChapter={handleJumpToChapter}
-      />
+      {intro === 'loading' && (
+        <div className="fixed inset-0 z-[9500] bg-[#07191b]">
+          <Preloader onReady={startIntro} />
+        </div>
+      )}
+      {intro === 'playing' && <IlluminatedIntro onCovered={setIntroCovered} onTravel={travelIntro} onFinish={finishIntro} />}
+      <SnitchCursor active={introComplete && activeChapter !== 'about'} />
+      {introComplete && (
+        <TopNavBar
+          activeChapter={activeChapter}
+          onReplayIntro={handleReplayIntro}
+          onJumpToChapter={handleJumpToChapter}
+        />
+      )}
 
-      {/* Scroll runway driving deterministic 6-act scroll choreography */}
+      {/* Allow a full camera move before the About section. */}
       <main
+        inert={!introComplete}
         ref={runwayRef}
-        className="relative h-[900svh] md:h-[760svh] w-full"
+        className="relative h-[calc(1020svh_+_50lvh)] md:h-[calc(850svh_+_50vh)] w-full"
         data-testid="scroll-runway"
       >
         {/* Fixed viewport stage locked to 100lvh on mobile (prevents URL-bar resize jumps & bottom gaps) */}
@@ -879,20 +702,10 @@ export default function ScrollExperience() {
           >
             <div
               ref={castleImageWrapRef}
-              className="relative h-full w-full will-change-transform"
-              style={{ transformOrigin: '50% 42%' }}
+              className="relative h-full w-full"
+              style={{ transformOrigin: 'center' }}
             >
-              <Image
-                src={CASTLE_ARTWORK_SRC}
-                alt="Brooding gothic castle silhouetted against stormy emerald clouds"
-                fill
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                sizes="100vw"
-                referrerPolicy="no-referrer"
-                className="object-cover object-[50%_26%]"
-              />
+              <PaperCastle buildRef={castleBuildRef} />
             </div>
 
             {/* Subtle top & bottom emerald atmospheric scrims for legibility */}
@@ -901,16 +714,13 @@ export default function ScrollExperience() {
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(to bottom, rgba(7, 22, 24, 0.72) 0%, rgba(7, 22, 24, 0.14) 24%, rgba(5, 16, 17, 0.18) 62%, rgba(4, 13, 14, 0.94) 100%)',
+                  'linear-gradient(to bottom, rgba(7, 22, 24, 0.72) 0%, rgba(7, 22, 24, 0.12) 20%, rgba(5, 16, 17, 0.48) 51%, rgba(5, 16, 17, 0.25) 72%, rgba(4, 13, 14, 0.94) 100%)',
               }}
             />
+            <ClockLane cameraRef={laneCamera} />
           </div>
 
-          {/* LAYER 2: GPU-safe Viewport Canvas ALOHOMORA Portal zooming precisely into the middle "O" */}
-          <AlohomoraPortalCanvas
-            ref={alohomoraPortalRef}
-            layout={portalLayout}
-          />
+          {!introComplete && <AlohomoraTitle ref={alohomoraPortalRef} playing={intro === 'playing'} />}
 
           {/* LAYER 3: Keyhole tunnel shadow & subtle emerald storm flash at O -> Castle transition */}
           <div
@@ -934,9 +744,8 @@ export default function ScrollExperience() {
 
           {/* LAYER 4: Three.js WebGL Volumetric Storm Fog, Lightning & Silver Ash */}
           <WebGLAtmosphere
-            paused={activeChapter === 'events' || activeChapter === 'members'}
+            paused={(!introComplete && introCovered) || activeChapter === 'events' || activeChapter === 'members'}
             stateRef={atmosphereStateRef}
-            onLightningStrike={handleLightningStrike}
           />
 
           {/* LAYER 5: Forged Harry Potter "Elysium" Title */}
@@ -946,9 +755,6 @@ export default function ScrollExperience() {
               ref={elysiumGroupRef}
               className="w-full flex flex-col items-center justify-center gap-3 sm:gap-4 opacity-0 invisible motion-reduce:transform-none!"
             >
-              <p className="font-[family-name:var(--font-medieval)] text-sm sm:text-base tracking-[0.16em] text-[#a7c8c6] text-center">
-                Literary Club presents
-              </p>
               <ElysiumTitle tweenRef={titleTweenRef} />
             </div>
 
@@ -957,7 +763,7 @@ export default function ScrollExperience() {
               ref={subtitleWrapRef}
               className="mt-6 sm:mt-0 flex flex-col items-center text-center max-w-xl opacity-0 invisible pointer-events-none"
             >
-              <p className="text-base sm:text-xl italic text-[#dceae9] text-balance leading-relaxed">
+              <p className="text-base sm:text-xl italic text-[#edf6f5] text-balance leading-relaxed [text-shadow:0_1px_3px_#020708,0_0_8px_#020708]">
                 Where ancient ink awakens in the storm, and every chapter unlocks a hidden realm.
               </p>
             </div>
@@ -988,7 +794,7 @@ export default function ScrollExperience() {
             />
           </div>
 
-          {/* LAYER 5C: ACT IV — Emerald Gothic About Plaque with Magical Ink Text */}
+          {/* LAYER 5C: ACT IV — Emerald countdown */}
           <div
             ref={plaqueLayerRef}
             className="absolute inset-0 z-32 flex items-center justify-center px-3 sm:px-6 pt-16 pb-6 opacity-0 invisible pointer-events-none"
@@ -998,9 +804,7 @@ export default function ScrollExperience() {
               className="w-full flex justify-center"
             >
               <AboutPlaque
-                onBackToElysium={handleBackToElysium}
-                onRegisterInkLine={handleRegisterInkLine}
-                inkDividerRef={inkDividerRef}
+                clockActive={activeChapter === 'elysium' || activeChapter === 'about' || activeChapter === 'who'}
               />
             </div>
           </div>
@@ -1053,20 +857,6 @@ export default function ScrollExperience() {
             </>
           )}
 
-          {/* Initial Scroll Prompt at bottom of Stage 1 (Alohomora) */}
-          <div
-            ref={scrollHintRef}
-            className="pointer-events-none absolute inset-x-0 bottom-[calc(100lvh_-_100svh_+_1.75rem)] sm:bottom-[calc(100lvh_-_100svh_+_2.25rem)] md:bottom-9 z-30 flex flex-col items-center gap-2 text-center px-4"
-          >
-            <p className="font-[family-name:var(--font-medieval)] text-sm sm:text-base tracking-[0.14em] text-[#cfe4e3] [text-shadow:0_2px_10px_rgba(0,0,0,0.95)] md:[text-shadow:none] md:drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
-              Scroll to unlock the seal
-            </p>
-            <ChevronDown
-              className="h-4 w-4 text-[#96c0be] animate-scroll-breath"
-              aria-hidden="true"
-            />
-          </div>
-
           {/* Quiet Right-Edge Hairline Scroll Progress Track (Desktop) */}
           <div
             aria-hidden="true"
@@ -1080,66 +870,13 @@ export default function ScrollExperience() {
             </div>
           </div>
 
-          {/* LAYER 6: Scary Harry Potter Intro Storm Curtain (lets WebGL storm clouds glow eerily through) */}
-          <div
-            ref={introVeilRef}
-            aria-hidden={introComplete}
-            className="pointer-events-none absolute inset-0 z-35 flex items-center justify-center px-6"
-            style={{
-              background:
-                'radial-gradient(circle at 50% 45%, rgba(4, 15, 16, 0.86) 0%, rgba(2, 7, 8, 0.97) 74%)',
-              opacity: autostart ? 0 : 1,
-              visibility: autostart ? 'hidden' : 'visible',
-            }}
-          >
-            <p
-              ref={introWhisperRef}
-              className="font-[family-name:var(--font-medieval)] text-2xl sm:text-3xl md:text-4xl tracking-[0.2em] text-[#c2dedc] text-center [text-shadow:0_0_24px_rgba(92,172,168,0.52)] md:[text-shadow:none] md:drop-shadow-[0_0_28px_rgba(92,172,168,0.52)]"
-              style={{ opacity: 0 }}
-            >
-              Alohomora...
-            </p>
-          </div>
-
-          {/* Forked Lightning Flash Overlay during Scary Intro */}
-          <div
-            ref={introFlashRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-36 overflow-hidden"
-            style={{
-              opacity: 0,
-              background:
-                'radial-gradient(ellipse at 52% 16%, rgba(214, 248, 246, 0.78) 0%, rgba(68, 148, 144, 0.28) 46%, rgba(4, 13, 14, 0) 84%)',
-            }}
-          >
-            <svg
-              viewBox="0 0 1200 700"
-              className="w-full h-full opacity-55"
-              preserveAspectRatio="xMidYMin slice"
-            >
-              <path
-                d="M 640 0 L 615 110 L 650 132 L 598 258 L 626 276 L 570 430"
-                fill="none"
-                stroke="#e8ffff"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M 615 110 L 560 175 L 578 190 L 542 252"
-                fill="none"
-                stroke="#b7ece9"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
         </div>
       </main>
 
       {/* Desktop Events and Members share a sticky stadium backdrop */}
       {isDesktop && (
         <div
+          inert={!introComplete}
           ref={desktopEventsWrapRef}
           className="relative z-20 w-full -mt-[92svh]"
         >
@@ -1179,6 +916,7 @@ export default function ScrollExperience() {
               <EventsSection
                 sectionRef={eventsLayerRef}
                 onScrollModalChange={handleScrollModalChange}
+                onMount={syncScrollFromViewport}
                 flowMode
               />
               <MeetOurMembersSection sectionRef={membersSectionRef} />
@@ -1191,6 +929,7 @@ export default function ScrollExperience() {
       {/* MOBILE SCROLLABLE MEET OUR MEMBERS: Crossfades smoothly over the shared Quidditch Stadium */}
       {!isDesktop && (
         <div
+          inert={!introComplete}
           ref={mobileMembersWrapRef}
           className="relative z-35 w-full -mt-[76svh] bg-transparent pointer-events-none"
         >

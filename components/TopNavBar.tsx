@@ -2,13 +2,11 @@
 
 import { memo } from 'react';
 import Image from 'next/image';
-import { RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { CLUB_CREST_SRC, type ScrollChapterId } from '@/lib/scrollChoreography';
 
 interface TopNavBarProps {
   activeChapter: ScrollChapterId;
-  soundEnabled: boolean;
-  onToggleSound: () => void;
   onReplayIntro: () => void;
   onJumpToChapter: (chapter: ScrollChapterId) => void;
 }
@@ -22,8 +20,6 @@ const NAV_CHAPTERS: { id: ScrollChapterId; label: string }[] = [
 
 const TopNavBar = memo(function TopNavBar({
   activeChapter,
-  soundEnabled,
-  onToggleSound,
   onReplayIntro,
   onJumpToChapter,
 }: TopNavBarProps) {
@@ -38,7 +34,7 @@ const TopNavBar = memo(function TopNavBar({
       {/* Zone 1: Single-line Brand Wordmark */}
       <button
         type="button"
-        onClick={() => onJumpToChapter('alohomora')}
+        onClick={() => onJumpToChapter('elysium')}
         className="flex items-center gap-2 min-h-[44px] text-left text-[#e6f0ef] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded whitespace-nowrap shrink-0 cursor-pointer"
         aria-label="Return to Literary Club top"
       >
@@ -89,35 +85,15 @@ const TopNavBar = memo(function TopNavBar({
         })}
       </nav>
 
-      {/* Zone 3: Primary Action & Quiet Audio/Intro Controls */}
-      <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
-        <button
-          type="button"
-          onClick={onToggleSound}
-          aria-label={soundEnabled ? 'Mute storm ambience' : 'Enable storm ambience'}
-          aria-pressed={soundEnabled}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[40px] sm:min-w-[44px] px-1.5 sm:px-2.5 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wide text-[#b7cfce] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          {soundEnabled ? (
-            <Volume2 className="h-4 w-4 text-[#9cd1cd]" aria-hidden="true" />
-          ) : (
-            <VolumeX className="h-4 w-4 text-[#7d9998]" aria-hidden="true" />
-          )}
-          <span className="hidden sm:inline">
-            {soundEnabled ? 'Sound On' : 'Sound'}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onReplayIntro}
-          aria-label="Replay intro animation"
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[40px] sm:min-w-[44px] px-1.5 sm:px-2.5 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wide text-[#b7cfce] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Replay</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={onReplayIntro}
+        aria-label="Replay intro animation"
+        className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[40px] sm:min-w-[44px] px-1.5 sm:px-2.5 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wide text-[#b7cfce] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded whitespace-nowrap shrink-0 cursor-pointer"
+      >
+        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className="hidden sm:inline">Replay</span>
+      </button>
     </header>
   );
 });

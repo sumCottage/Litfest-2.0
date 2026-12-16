@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import {
   CORE_MEMBERS,
@@ -19,7 +19,7 @@ interface MeetOurMembersSectionProps {
  * Initially displays 4 Core Council cards with a "Tap to See More" toggle that
  * reveals a vertical left-side domain selector and right-side domain members grid.
  */
-export default function MeetOurMembersSection({
+function MeetOurMembersSection({
   sectionRef,
 }: MeetOurMembersSectionProps) {
   const [showDomains, setShowDomains] = useState(false);
@@ -44,7 +44,7 @@ export default function MeetOurMembersSection({
       >
         <h2
           id="meet-our-members-heading"
-          className="font-[family-name:var(--font-medieval)] text-2xl sm:text-4xl lg:text-[2.6rem] tracking-[0.08em] text-[#eef6f5] drop-shadow-[0_4px_18px_rgba(0,0,0,0.92)]"
+          className="font-[family-name:var(--font-medieval)] text-2xl sm:text-4xl lg:text-[2.6rem] tracking-[0.08em] text-[#eef6f5] text-shadow-[0_4px_18px_rgba(0,0,0,0.92)]"
         >
           Meet Our Members
         </h2>
@@ -134,3 +134,5 @@ export default function MeetOurMembersSection({
     </section>
   );
 }
+
+export default memo(MeetOurMembersSection);

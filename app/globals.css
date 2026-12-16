@@ -85,7 +85,7 @@ html.lenis body {
 
 /* Keep the steel face and its reflection aligned with the font's overhangs. */
 .elysium-title > span::before,
-.elysium-title > span::after {
+.elysium-glint {
   content: attr(data-letter);
   position: absolute;
   inset: 0 -0.06em;
@@ -98,9 +98,9 @@ html.lenis body {
   -webkit-text-stroke: 0.004em #deebe6a1;
 }
 
-.elysium-title > span::after {
+.elysium-glint {
+  opacity: 0;
   background-image: linear-gradient(110deg, transparent, #fffce7 50%, transparent);
-  opacity: var(--glint, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -109,7 +109,7 @@ html.lenis body {
     opacity: 1 !important;
   }
 
-  .elysium-title > span::after,
+  .elysium-glint,
   .elysium-bolt {
     display: none;
   }
@@ -180,15 +180,6 @@ html.lenis body {
   }
 }
 
-@keyframes preloaderShimmer {
-  0% {
-    transform: translate3d(-110%, 0, 0);
-  }
-  100% {
-    transform: translate3d(220%, 0, 0);
-  }
-}
-
 .animate-scroll-breath {
   animation: scroll-breath 2.6s ease-in-out infinite;
 }
@@ -201,16 +192,11 @@ html.lenis body {
   animation: preloaderRingSpin 14s linear infinite;
 }
 
-.animate-preloader-shimmer {
-  animation: preloaderShimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
 /* Respect reduced motion globally */
 @media (prefers-reduced-motion: reduce) {
   .animate-scroll-breath,
   .animate-preloader-glow,
   .animate-preloader-spin,
-  .animate-preloader-shimmer,
   [data-scroll-state] button {
     animation: none !important;
   }
@@ -243,6 +229,26 @@ body.snitch-cursor-active * {
   height: 55px;
   margin-left: -25px;
   margin-top: -28px;
+  /* The existing radial aura gives the orb a glow without filtering moving wings. */
+  filter: none;
+}
+
+@keyframes flap-left {
+  to { transform: rotate(-28deg) scaleY(0.34); }
+}
+
+@keyframes flap-right {
+  to { transform: rotate(28deg) scaleY(0.34); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .snitch-wing-left {
+    animation: flap-left 85ms ease-in-out infinite alternate;
+  }
+
+  .snitch-wing-right {
+    animation: flap-right 85ms ease-in-out infinite alternate;
+  }
 }
 
 .snitch-cursor-aura {
@@ -477,4 +483,168 @@ body.snitch-cursor-active * {
   .animate-gentle-fade {
     animation: none !important;
   }
+}
+
+/* The paper hill hides the folded towers. Match the sky and hill colours
+   above and below the artboard when a portrait viewport needs extra room. */
+.paper-scene {
+  background: linear-gradient(#102a34 45%, #0a1a21 55%);
+}
+
+.paper-stage {
+  position: absolute;
+  width: max(110svh, 100vw);
+  height: clamp(68.75svh, 62.5vw, 100svh);
+  top: 55%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  overflow: clip;
+  perspective: 1600px;
+}
+
+/* Flatten the finished cutouts before the camera zooms. */
+.paper-assembled .paper-stage {
+  perspective: none;
+}
+
+.paper-assembled [data-paper] {
+  transform: none !important;
+}
+
+.paper-stage [data-paper="sky"] {
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+
+.gilded-page {
+  --gilded-green: #182622;
+  color: #BE9B5A;
+  background: var(--gilded-green);
+}
+
+.ink-border,
+.ink-detail {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.gilded-page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 20%, #0000004d 60%, #000000c9 100%);
+}
+
+.gilded-light {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, currentColor 4%, transparent) 15%,
+    color-mix(in srgb, currentColor 26%, transparent) 37%,
+    color-mix(in srgb, currentColor 53%, transparent) 42%,
+    color-mix(in srgb, currentColor 14%, transparent) 48%,
+    transparent 58%
+  );
+}
+
+.prologue-credit {
+  will-change: opacity;
+  background:
+    radial-gradient(ellipse at center, #2a4a40 0%, #0a2222ee 31%, #02090bf5 77%),
+    #041117;
+  color: #f9d787;
+}
+
+.prologue-credit canvas {
+  will-change: transform;
+  max-width: 1440px;
+  margin: auto;
+}
+
+.prologue-words {
+  font: 400 min(15vw, 22svh, 176px)/1.16 var(--font-elysium);
+  padding: .12em .1em;
+  background: linear-gradient(167deg, #925f2e 3%, #ffe7ac 27%, #fff8d8 45%, #d79c47 65%, #fff1bd 85%);
+  background-clip: text;
+  color: transparent;
+  will-change: transform, opacity;
+}
+
+.prologue-rule {
+  width: min(60vw, 500px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #edb764, #fff8ce, #edb764, transparent);
+}
+
+.prologue-rule::before {
+  content: '';
+  display: block;
+  margin: auto;
+  width: 9px;
+  height: 9px;
+  transform: translateY(-4px) rotate(45deg);
+  background: #fff2b9;
+  box-shadow: 0 0 12px 2px #ffc358ab;
+}
+
+.spell-portal {
+  background:
+    radial-gradient(ellipse at center, #194540 0%, #0b2426 45%, #030b10 83%);
+}
+
+.spell-dial {
+  color: #eac684;
+  width: min(106vw, 86svh);
+  opacity: .52;
+  mask-image: linear-gradient(black 24%, transparent 43% 57%, black 76%);
+}
+
+.spell-word {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  width: 100%;
+  font: 400 min(16vw, 29svh, 320px)/1.25 var(--font-elysium);
+  transform-origin: center;
+  user-select: none;
+}
+
+.spell-wing, .spell-core {
+  display: flex;
+}
+
+.spell-wing:first-child {
+  justify-content: flex-end;
+}
+
+.spell-letter {
+  position: relative;
+  color: #543b23;
+  text-shadow: 0 .016em #805433, 0 .03em #25180e, 0 .052em .037em #020707;
+}
+
+.spell-letter::before {
+  content: attr(data-glyph);
+  position: absolute;
+  inset: 0 -.12em;
+  padding-inline: .12em;
+  color: transparent;
+  text-shadow: none;
+  background: linear-gradient(165deg, #a56736 9%, #fff7d3 23%, #e7bb71 38%, #917143 50%, #ffeeb3 56%, #cf9c5d 74%, #664528 91%);
+  background-clip: text;
+  -webkit-text-stroke: .004em #ffeac6ad;
+}
+
+.spell-glint {
+  background: radial-gradient(ellipse 9% 18% at center, #fffbe5ba, #ffc46038 38%, transparent 80%);
+  transform: translateX(65%);
+}
+
+.prologue-presents {
+  font: 400 clamp(13px, 2vw, 28px)/1.4 var(--font-medieval);
+  letter-spacing: .42em;
+  padding-left: .42em;
+  margin-top: .9em;
+  text-transform: uppercase;
+  will-change: transform, opacity;
 }

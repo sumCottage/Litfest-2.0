@@ -24,8 +24,6 @@ function getFinePointerServerSnapshot() {
 
 export default function SnitchCursor({ active }: SnitchCursorProps) {
   const snitchRef = useRef<HTMLDivElement | null>(null);
-  const leftWingRef = useRef<HTMLImageElement | null>(null);
-  const rightWingRef = useRef<HTMLImageElement | null>(null);
   const isPointerFine = useSyncExternalStore(
     subscribeToFinePointer,
     getFinePointerSnapshot,
@@ -47,9 +45,7 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
     }
 
     const snitchEl = snitchRef.current;
-    const leftWing = leftWingRef.current;
-    const rightWing = rightWingRef.current;
-    if (!snitchEl || !leftWing || !rightWing) return;
+    if (!snitchEl) return;
 
     const cleanups: (() => void)[] = [];
 
@@ -82,25 +78,6 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
         }
         return;
       }
-
-      // Rapid wing flapping around each wing's socket on the orb
-      gsap.to(leftWing, {
-        rotation: -28,
-        scaleY: 0.34,
-        duration: 0.085,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
-
-      gsap.to(rightWing, {
-        rotation: 28,
-        scaleY: 0.34,
-        duration: 0.085,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
 
       // Dramatic fly-in from top-right when landing page opens
       gsap.fromTo(
@@ -198,7 +175,8 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
         window.addEventListener('pointerdown', handleTouch, { passive: true });
 
         const tickMobile = () => {
-          time += 0.032;
+          const frames = Math.min(4, gsap.ticker.deltaRatio(60));
+          time += 0.032 * frames;
           const now = Date.now();
 
           if (now - lastTapTime > 2200) {
@@ -209,8 +187,9 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
           const dx = target.x - pos.x;
           const dy = target.y - pos.y;
 
-          pos.x += dx * 0.075;
-          pos.y += dy * 0.075;
+          const follow = 1 - 0.925 ** frames;
+          pos.x += dx * follow;
+          pos.y += dy * follow;
 
           const hoverY = Math.sin(time * 3) * 4;
           const bankAngle = gsap.utils.clamp(-26, 26, dx * 0.32);
@@ -249,7 +228,6 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
       <div className="snitch-cursor-aura" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        ref={leftWingRef}
         src="/assets/webp/snitch-wing-left.webp"
         alt=""
         decoding="async"
@@ -258,7 +236,6 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        ref={rightWingRef}
         src="/assets/webp/snitch-wing-right.webp"
         alt=""
         decoding="async"

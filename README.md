@@ -19,14 +19,14 @@ Built with **Next.js 15**, **React 19**, **Three.js**, **GSAP**, **Lenis**, and 
 
 ## 🪄 Step Through the Keyhole
 
-Forget static fest landing pages. **Elysium** opens inside a raging storm — complete with forked lightning, a fluttering **Golden Snitch** cursor, and optional procedural wind & thunder ambience — before pulling you straight through the **"O"** of *Alohomora* into the castle grounds.
+**Elysium** opens with a golden pattern and a spell written in light. The camera moves through the central **O** of *Alohomora* as the Literary Club credit appears and the paper castle unfolds. Scrolling back stops at Elysium. Choose Replay to watch the opening again.
 
 ### The Seven Chapters
 
 | Chapter | Realm | What Unfolds |
 | :---: | :--- | :--- |
-| **I** | **Alohomora** | Storm-veiled blueprint portal, lightning flashes & Web Audio ambience (`GothicAmbienceEngine`) |
-| **II** | **The Passage** | GPU canvas zoom diving straight through the keyhole into the brooding gothic castle |
+| **I** | **Alohomora** | Gold tracery, live Harry P lettering and a GSAP reveal |
+| **II** | **The Passage** | Zoom through the central O, followed by a particle trail and the Literary Club credit |
 | **III** | **Elysium** | Crest & letter-by-letter emergence of the *Elysium* wordmark in volumetric WebGL mist |
 | **IV** | **About** | Nocturnal emerald sanctuary plaque with scroll-scrubbed ink & a live fest countdown timer |
 | **V** | **Who Are We?** | Ornate emerald frame showcase introducing the Literary Club |
@@ -106,14 +106,14 @@ Litfest-2.0/
 │   ├── events/                     # Interactive scroll archive & unrolling parchment modal
 │   ├── members/                    # Core Council & Guild MemberCard showcase
 │   ├── AboutPlaque.tsx             # Ink-seep About plaque & live countdown
-│   ├── AlohomoraPortalCanvas.tsx   # Canvas portal zoom into the castle
+│   ├── AlohomoraTitle.tsx          # GSAP lettering and portal zoom
 │   ├── ElysiumTitle.tsx            # Elysium crest & animated title
 │   ├── Footer.tsx                  # Drifting mist footer & chapter jump links
 │   ├── GlimmerLoader.tsx           # Gold & emerald loading shimmer
 │   ├── Preloader.tsx               # Initial page preloader
 │   ├── ScrollExperience.tsx        # Master scroll runway, GSAP/Lenis & WebGL stage
 │   ├── SnitchCursor.tsx            # Animated Golden Snitch cursor
-│   ├── TopNavBar.tsx               # Top bar with chapter nav, sound toggle & replay
+│   ├── TopNavBar.tsx               # Top bar with chapter nav & intro replay
 │   ├── WebGLAtmosphere.tsx         # Three.js volumetric fog, lightning & ash
 │   └── WhoAreWeSection.tsx         # "Who Are We?" reel showcase
 ├── data/
@@ -121,7 +121,6 @@ Litfest-2.0/
 │   └── membersData.ts              # Core Council + all Guild members
 ├── hooks/use-mobile.ts             # Mobile viewport detection
 ├── lib/
-│   ├── ambientAudio.ts             # Zero-dependency Web Audio wind & thunder synth
 │   ├── scrollChoreography.ts       # Scroll timeline & portal math
 │   ├── scrollChoreography.test.ts  # Choreography unit tests
 │   └── utils.ts                    # Utility helpers

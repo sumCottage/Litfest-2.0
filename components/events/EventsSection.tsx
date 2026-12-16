@@ -263,7 +263,7 @@ export default function EventsSection({
           flowMode
             ? 'text-[1.45rem] sm:text-[2.3rem] md:text-[2.7rem] tracking-[0.12em] sm:tracking-[0.14em]'
             : 'text-[clamp(1.02rem,4.7vw,1.85rem)] leading-[1.15] tracking-[0.07em] sm:tracking-[0.12em]'
-        } uppercase text-[#f2e8dc] [text-shadow:0_4px_18px_rgba(0,0,0,0.95)] md:[text-shadow:none] md:drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)]`}
+        } uppercase text-[#f2e8dc] [text-shadow:0_4px_18px_rgba(0,0,0,0.95)]`}
       >
         EVENTS &amp; ENCHANTMENTS
       </h2>

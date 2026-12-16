@@ -52,7 +52,7 @@ const WhoAreWeSection = memo(function WhoAreWeSection({
         className="w-full max-w-[min(860px,94vw)] flex flex-col items-center justify-center text-center"
       >
         {/* TOP: Ornate Emerald Gemstone & Foliage 16:9 Frame for Upcoming Video */}
-        <div className="relative w-full max-w-[min(570px,92vw)] aspect-video flex items-center justify-center select-none md:drop-shadow-[0_24px_48px_rgba(0,0,0,0.92)]">
+        <div className="relative w-full max-w-[min(570px,92vw)] aspect-video flex items-center justify-center select-none">
           {/* Subtle Turquoise Glow Behind Frame */}
           <div
             aria-hidden="true"
@@ -69,7 +69,7 @@ const WhoAreWeSection = memo(function WhoAreWeSection({
               className="h-7 w-7 sm:h-9 sm:w-9 text-[#9cd1cd]/80 md:drop-shadow-[0_0_12px_rgba(156,209,205,0.55)]"
               aria-hidden="true"
             />
-            <span className="font-[family-name:var(--font-medieval)] text-[11px] sm:text-xs tracking-[0.22em] uppercase text-[#c7e6e4]/85 [text-shadow:0_2px_6px_rgba(0,0,0,0.9)] md:[text-shadow:none] md:drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+            <span className="font-[family-name:var(--font-medieval)] text-[11px] sm:text-xs tracking-[0.22em] uppercase text-[#c7e6e4]/85 [text-shadow:0_2px_6px_rgba(0,0,0,0.9)]">
               Chronicle Reel Coming Soon
             </span>
           </div>
@@ -99,7 +99,7 @@ const WhoAreWeSection = memo(function WhoAreWeSection({
         {/* BELOW FRAME: "Who Are We?" in Mystical Harry Potter Theme Font */}
         <h2
           id="who-are-we-heading"
-          className="mt-1 sm:mt-2 font-[family-name:var(--font-medieval)] text-[1.65rem] sm:text-[2.35rem] tracking-[0.08em] text-[#eef6f5] [text-shadow:0_4px_18px_rgba(0,0,0,0.95)] md:[text-shadow:none] md:drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)] select-none"
+          className="mt-1 sm:mt-2 font-[family-name:var(--font-medieval)] text-[1.65rem] sm:text-[2.35rem] tracking-[0.08em] text-[#eef6f5] [text-shadow:0_4px_18px_rgba(0,0,0,0.95)] select-none"
         >
           Who Are We?
         </h2>
@@ -118,7 +118,7 @@ const WhoAreWeSection = memo(function WhoAreWeSection({
           {WHO_ARE_WE_LINES.map((line, index) => (
             <p
               key={index}
-              className="font-[family-name:var(--font-literary)] text-[14.5px] sm:text-[18.5px] leading-[1.58] text-[#d4e4e2]/92 [text-shadow:0_2px_10px_rgba(0,0,0,0.92)] md:[text-shadow:none] md:drop-shadow-[0_2px_10px_rgba(0,0,0,0.92)]"
+              className="font-[family-name:var(--font-literary)] text-[14.5px] sm:text-[18.5px] leading-[1.58] text-[#d4e4e2]/92 [text-shadow:0_2px_10px_rgba(0,0,0,0.92)]"
             >
               {line}
             </p>

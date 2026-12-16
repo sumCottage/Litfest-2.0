@@ -74,7 +74,7 @@ export default function MemberCard({ member, index }: MemberCardProps) {
       className="group relative flex flex-col w-full aspect-[714/1024] rounded-xl md:rounded-2xl overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-1.5"
       style={{
         animation: `memberFloat ${floatDuration}s ease-in-out ${floatDelay}s infinite alternate`,
-        filter: 'drop-shadow(0 18px 26px rgba(0, 0, 0, 0.88))',
+        boxShadow: '0 16px 28px rgba(0, 0, 0, 0.72)',
       }}
     >
       {/* Subtle antique-gold hover aura */}

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="1100" viewBox="0 0 920 1100">
+ <defs>
+  <linearGradient id="wall" x2=".8" y2=".4"><stop stop-color="#142730"/><stop offset=".5" stop-color="#496067"/><stop offset="1" stop-color="#13242a"/></linearGradient>
+  <linearGradient id="wood"><stop stop-color="#080f13"/><stop offset=".76" stop-color="#233138"/><stop offset="1" stop-color="#795337"/></linearGradient>
+  <linearGradient id="lit" x2="0" y2="1"><stop stop-color="#804421"/><stop offset=".45" stop-color="#ffbf5c"/><stop offset="1" stop-color="#fff1b2"/></linearGradient>
+  <radialGradient id="halo"><stop stop-color="#ffb146" stop-opacity=".62"/><stop offset="1" stop-color="#ff8522" stop-opacity="0"/></radialGradient>
+  <pattern id="blocks" width="130" height="70" patternUnits="userSpaceOnUse">
+   <path d="M0 0H130M0 35H130M0 0V35M65 35V70" fill="none" stroke="#0b1b21" stroke-width="4"/>
+   <path d="M0 3H130M0 38H130" stroke="#98a392" opacity=".3"/>
+  </pattern>
+  <g id="window">
+   <path d="M-68 0V-128Q-68 -204 0 -243Q68 -204 68 -128V0Z" fill="#0b1920" stroke="#897151" stroke-width="7"/>
+   <path d="M-50 -10V-125Q-50 -191 0 -214Q50 -191 50 -125V-10Z" fill="currentColor"/>
+   <path d="M0 -220V0M-50 -85H50M-50 -150H50M-50 -150L0 -100L50 -150M-50 -85L0 -35L50 -85" stroke="#1f2523" stroke-width="7" fill="none"/>
+   <path d="M-82 0H82V18H-82Z" fill="url(#wood)" stroke="#8b775b" stroke-width="3"/>
+  </g>
+  <g id="house">
+   <path d="M0 1100V200L230 0L460 200V1100Z" fill="url(#wall)"/>
+   <path d="M0 1100V200L230 0L460 200V1100Z" fill="url(#blocks)"/>
+   <path d="M0 222L230 24L460 222M0 311H460M0 660H460M0 1030H460M20 208V1100M435 208V1100M24 310L198 164M436 310L262 164" fill="none" stroke="#09161c" stroke-width="32"/>
+   <path d="M0 205L230 7L460 205M0 294H460M0 643H460M0 1013H460" stroke="#c5955d" stroke-width="5" fill="none"/>
+   <use href="#window" transform="translate(230 258) scale(.58)"/>
+   <use href="#window" x="130" y="592"/>
+   <use href="#window" x="330" y="592" color="#1b3034"/>
+   <path d="M92 1100V866Q92 764 230 700Q368 764 368 866V1100Z" fill="#0c181d" stroke="#917853" stroke-width="14"/>
+   <path d="M111 1100V875Q111 773 230 724Q349 773 349 875V1100Z" fill="url(#wood)"/>
+   <path d="M230 730V1100M110 873H350M110 1027H350" stroke="#0a151a" stroke-width="14"/>
+   <circle cx="204" cy="940" r="12" fill="none" stroke="#bb9054" stroke-width="6"/>
+   <circle cx="51" cy="819" r="189" fill="url(#halo)"/>
+   <path d="M20 780L51 742L82 780L71 854H31Z" fill="url(#lit)" stroke="#251f1d" stroke-width="8"/>
+   <path d="M20 780H82M51 780V855" stroke="#392719" stroke-width="5"/>
+  </g>
+ </defs>
+ <use href="#house" color="#f3be64"/>
+ <use href="#house" transform="translate(920 198) scale(-1 .82)" color="#263a40"/>
+ <ellipse cx="130" cy="504" rx="168" ry="203" fill="url(#halo)"/>
+</svg>

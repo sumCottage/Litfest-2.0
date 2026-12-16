@@ -18,9 +18,11 @@ const ElysiumTitle = memo(function ElysiumTitle({ tweenRef }: ElysiumTitleProps)
     if (!title || !bolt) return;
 
     const letters = title.querySelectorAll<HTMLSpanElement>('[data-letter]');
+    const glints = title.querySelectorAll<HTMLSpanElement>('.elysium-glint');
     const snap = gsap.parseEase('back.out(1.85)');
     const clock = { reveal: 0 };
     const render = () => {
+      title.style.perspective = clock.reveal === 1 ? 'none' : '';
       // One fast strike and a longer afterglow, synced to the letters on replay.
       const elapsed = clock.reveal - 0.46;
       const flash = elapsed < 0
@@ -30,9 +32,9 @@ const ElysiumTitle = memo(function ElysiumTitle({ tweenRef }: ElysiumTitleProps)
       letters.forEach((el, index) => {
         const pose = evaluateLetterEmergence(clock.reveal, index, letters.length, snap);
         el.style.opacity = String(pose.opacity);
-        el.style.transform = `translate3d(${pose.translateX}em, ${pose.translateY}em, 0) rotateY(${pose.rotation}deg) scale(${pose.scale})`;
+        el.style.transform = clock.reveal === 1 ? 'none' : `translate3d(${pose.translateX}em, ${pose.translateY}em, 0) rotateY(${pose.rotation}deg) scale(${pose.scale})`;
         const reflection = flash * Math.max(0, 1 - Math.abs(index - 2) / 3);
-        el.style.setProperty('--glint', String(Math.max(pose.glint, reflection)));
+        glints[index].style.opacity = String(Math.max(pose.glint, reflection));
       });
     };
 
@@ -57,6 +59,7 @@ const ElysiumTitle = memo(function ElysiumTitle({ tweenRef }: ElysiumTitleProps)
       {Array.from('ELYSIUM', (letter) => (
         <span key={letter} aria-hidden="true" data-letter={letter}>
           {letter}
+          <span className="elysium-glint">{letter}</span>
         </span>
       ))}
       <svg ref={boltRef} className="elysium-bolt" aria-hidden="true" viewBox="0 0 420 320"

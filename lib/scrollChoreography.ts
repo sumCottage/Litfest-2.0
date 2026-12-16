@@ -7,38 +7,18 @@ export type ScrollChapterId =
   | 'events'
   | 'members';
 
-export interface PortalFocalPoint {
-  /** Horizontal focal percentage inside the Alohomora artwork */
-  originXPercent: number;
-  /** Vertical focal percentage inside the Alohomora artwork */
-  originYPercent: number;
-}
-
-export const ALOHOMORA_DESKTOP_SRC = '/assets/webp/alohomora-desktop.webp';
-export const ALOHOMORA_MOBILE_SRC = '/assets/webp/alohomora-mobile.webp';
-export const CASTLE_ARTWORK_SRC = '/assets/webp/gothic-castle.webp';
+// Trimmed paper cutouts in paint order on a 1600 × 1000 artboard.
+export const CASTLE_PIECES = [
+  { name: 'sky', x: 0, y: 0, width: 1600, height: 1000 },
+  { name: 'courtyard', x: 610, y: 218, width: 479, height: 582 },
+  { name: 'west', x: 376, y: 270, width: 410, height: 530 },
+  { name: 'east', x: 865, y: 262, width: 380, height: 538 },
+  { name: 'keep', x: 670, y: 57, width: 286, height: 743 },
+  { name: 'gate', x: 575, y: 416, width: 467, height: 418 },
+  { name: 'hill', x: 0, y: 565, width: 1600, height: 435 },
+] as const;
 export const CLUB_CREST_SRC = '/assets/webp/literary-club-crest.webp';
 export const EVENTS_STADIUM_SRC = '/assets/webp/events-stadium-bg.webp';
-
-/**
- * Exact hollow center of the middle "O" in ALOHOMORA inside
- * /assets/aistudio/Frame_2__1__bb53901e.png (1920x1080):
- * measured center x = 949px (49.43%), y = 524px (48.52%).
- */
-export const ALOHOMORA_O_FOCAL: PortalFocalPoint = {
-  originXPercent: 49.43,
-  originYPercent: 48.52,
-};
-
-/**
- * Exact hollow center of the middle "O" in ALOHOMORA inside
- * /assets/aistudio/Enchanted_Alohomora_Gothic_Blueprint_a0fc4e16.png (937x1678):
- * measured center x = 463px (49.41%), y = 805px (47.97%).
- */
-export const ALOHOMORA_MOBILE_O_FOCAL: PortalFocalPoint = {
-  originXPercent: 49.41,
-  originYPercent: 47.97,
-};
 
 export interface ScrollStageValues {
   chapter: ScrollChapterId;
@@ -56,10 +36,12 @@ export interface ScrollStageValues {
   castleOpacity: number;
   /** Smooth castle scale: gentle settle on entry, then deep smooth zoom into the keep */
   castleScale: number;
-  /** Vertical parallax offset in % tracking smoothly toward the castle spire/windows */
+  /** Vertical parallax offset in % during castle assembly */
   castleOffsetYPercent: number;
   /** Normalized smooth zoom-into-castle progress [0, 1] during Act III -> Act IV */
   castleZoomProgress: number;
+  laneProgress: number;
+  paperProgress: number;
   /** Reveal progress [0, 1] for the Literary Club crest (glides out during castle zoom) */
   crestReveal: number;
   /** Reveal progress [0, 1] for the forged Harry-P "Elysium" title letters */
@@ -74,8 +56,6 @@ export interface ScrollStageValues {
   subtitleReveal: number;
   /** WebGL mist vortex intensity [0, 1] peaking during the keyhole rush and castle dive */
   mistVortex: number;
-  /** Opacity of the initial "Scroll to unlock" hint */
-  scrollHintOpacity: number;
   /** Deep emerald castle-interior sanctuary atmosphere progress [0, 1] */
   chamberDepth: number;
   /** Reveal progress [0, 1] for the carved emerald About plaque */
@@ -103,18 +83,6 @@ export interface InkLineReveal {
   opacity: number;
   /** Subtle vertical ink-soak settle in px */
   translateY: number;
-}
-
-export interface PortalFrameLayout {
-  mode: 'landscape-cover' | 'portrait-blueprint';
-  imageSrc: string;
-  focalPoint: PortalFocalPoint;
-  widthPx: number;
-  heightPx: number;
-  /** True only when a tall phone viewport exceeds the portrait image height */
-  needsVerticalFeather: boolean;
-  /** Maximum scale needed to plunge fully through the hollow core of the O */
-  maxZoomScale: number;
 }
 
 export function clamp01(value: number): number {
@@ -154,91 +122,14 @@ export function easeInOutCubic(t: number): number {
   return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
 }
 
-/**
- * Computes responsive dimensions and artwork selection for the ALOHOMORA portal:
- * - On desktop/landscape: uses the 16:9 desktop tapestry full-bleed (cover).
- * - On portrait mobile: uses the dedicated 937x1678 vertical mobile blueprint
- *   fitted to 100% of viewport width so ALOHOMORA is never clipped horizontally
- *   on narrow or tall phones, while locking transformOrigin to the middle "O".
- */
-export function computePortalFrameLayout(
-  viewportWidth: number,
-  viewportHeight: number,
-): PortalFrameLayout {
-  const safeW = Math.max(320, viewportWidth);
-  const safeH = Math.max(480, viewportHeight);
-  const desktopAspect = 1920 / 1080;
-  const mobileAspect = 937 / 1678;
-  const viewportAspect = safeW / safeH;
-
-  if (viewportAspect >= 1.0) {
-    const coverWidth = Math.max(safeW, safeH * desktopAspect);
-    const coverHeight = coverWidth / desktopAspect;
-    return {
-      mode: 'landscape-cover',
-      imageSrc: ALOHOMORA_DESKTOP_SRC,
-      focalPoint: ALOHOMORA_O_FOCAL,
-      widthPx: Math.round(coverWidth),
-      heightPx: Math.round(coverHeight),
-      needsVerticalFeather: false,
-      maxZoomScale: 24,
-    };
-  }
-
-  // Portrait mobile: fit exact viewport width so full-width ALOHOMORA never clips left/right
-  const fittedWidth = Math.round(safeW);
-  const fittedHeight = Math.round(fittedWidth / mobileAspect);
+// Once both wings have moved out of view, enlarge only the central O.
+// Keeping the full word small limits texture allocation during the dive.
+export function spellZoom(scale: number) {
+  const word = Math.min(scale, 8);
   return {
-    mode: 'portrait-blueprint',
-    imageSrc: ALOHOMORA_MOBILE_SRC,
-    focalPoint: ALOHOMORA_MOBILE_O_FOCAL,
-    widthPx: fittedWidth,
-    heightPx: fittedHeight,
-    needsVerticalFeather: fittedHeight < safeH,
-    maxZoomScale: 26,
-  };
-}
-
-export interface CanvasPortalDrawParams {
-  drawX: number;
-  drawY: number;
-  drawW: number;
-  drawH: number;
-  frameTop: number;
-  frameBottom: number;
-}
-
-/**
- * Computes the exact destination rectangle for drawing the ALOHOMORA image onto a
- * fixed viewport-sized GPU canvas while zooming smoothly around the middle "O".
- * Eliminates mobile Chromium/Brave CSS scale3d(26x) + mask-image tile eviction bugs.
- */
-export function computeCanvasPortalDrawParams(
-  viewportWidth: number,
-  viewportHeight: number,
-  layout: PortalFrameLayout,
-  scale: number,
-): CanvasPortalDrawParams {
-  const safeScale = Math.max(1, Number.isFinite(scale) ? scale : 1);
-  const frameLeft = (viewportWidth - layout.widthPx) / 2;
-  const frameTop = (viewportHeight - layout.heightPx) / 2;
-  const pivotX =
-    frameLeft + layout.widthPx * (layout.focalPoint.originXPercent / 100);
-  const pivotY =
-    frameTop + layout.heightPx * (layout.focalPoint.originYPercent / 100);
-
-  const drawW = layout.widthPx * safeScale;
-  const drawH = layout.heightPx * safeScale;
-  const drawX = pivotX - (pivotX - frameLeft) * safeScale;
-  const drawY = pivotY - (pivotY - frameTop) * safeScale;
-
-  return {
-    drawX,
-    drawY,
-    drawW,
-    drawH,
-    frameTop,
-    frameBottom: frameTop + layout.heightPx,
+    word,
+    aperture: scale / word,
+    halo: 1 - clamp01((scale - 1) / 1.6),
   };
 }
 
@@ -302,25 +193,19 @@ export function evaluateScrollChoreography(
   const portalFlashIntensity =
     progress < 0.32 ? easeInOutSine(flashRise) : easeInOutSine(flashFall);
 
-  // ACT III -> ACT IV-A: Gothic castle enters [0.29 -> 0.41], settles cleanly, then
-  // smoothly zooms deep into the glowing castle keep [0.50 -> 0.68]
+  // Approach the gate exponentially so the apparent speed stays even.
   const castleEnter = easeOutCubic(remap(progress, 0.29, 0.41, 0, 1));
-  const castleZoomProgress = easeInOutSine(remap(progress, 0.50, 0.68, 0, 1));
-  const chamberDepth = easeInOutSine(remap(progress, 0.53, 0.62, 0, 1));
-
-  // Fade only the incoming chamber. Retire the castle as soon as it is
-  // fully covered, before the countdown and its text finish entering.
+  const castleZoomProgress = easeInOutSine(remap(progress, 0.50, 0.533, 0, 1));
+  const laneProgress = remap(progress, 0.516, 0.576, 0, 1);
+  const paperProgress = remap(progress, 0.582, 0.61, 0, 1);
+  const chamberDepth = easeInOutSine(remap(progress, 0.65, 0.68, 0, 1));
   const castleOpacity = chamberDepth === 1 ? 0 : castleEnter;
+  const settle = easeOutCubic(remap(progress, 0.29, 0.49, 0, 1));
+  const castleScale = (1.18 - 0.16 * settle) * 10 ** castleZoomProgress;
+  const castleOffsetYPercent = 4 * (1 - settle);
 
-  const castleSettleScale =
-    1.18 - 0.16 * easeOutCubic(remap(progress, 0.29, 0.49, 0, 1));
-  const castleScale = castleSettleScale + castleZoomProgress * 1.48;
-  const castleOffsetYPercent =
-    4 - 4 * easeOutCubic(remap(progress, 0.29, 0.49, 0, 1)) - castleZoomProgress * 4.5 || 0;
-
-  // Literary Club crest crowns the castle [0.36 -> 0.46], glides away into castle zoom [0.51 -> 0.61]
   const crestIn = easeOutCubic(remap(progress, 0.36, 0.46, 0, 1));
-  const elysiumExit = easeInOutSine(remap(progress, 0.51, 0.61, 0, 1));
+  const elysiumExit = easeInOutSine(remap(progress, 0.50, 0.514, 0, 1));
   const crestReveal = clamp01(crestIn * (1 - elysiumExit));
 
   // The group fades in early, leaving the letter animation time to settle.
@@ -329,19 +214,19 @@ export function evaluateScrollChoreography(
   const elysiumScale = 0.81 + 0.19 * easeOutCubic(clamp01(elysiumReveal * 2)) + elysiumExit * 0.16;
   const elysiumOffsetY = -elysiumExit * 38 || 0;
 
-  // Subtitle appears cleanly [0.43 -> 0.50] and exits smoothly [0.51 -> 0.60]
+  // Subtitle appears cleanly [0.43 -> 0.50] and exits smoothly during the approach
   const subtitleIn = easeOutCubic(remap(progress, 0.43, 0.50, 0, 1));
-  const subtitleExit = easeInOutSine(remap(progress, 0.51, 0.60, 0, 1));
+  const subtitleExit = easeInOutSine(remap(progress, 0.50, 0.514, 0, 1));
   const subtitleReveal = clamp01(subtitleIn * (1 - subtitleExit));
 
-  // Start the plaque softly under the last part of the title fade.
-  const plaqueIn = easeInOutSine(remap(progress, 0.56, 0.66, 0, 1));
+  // Bring in the countdown after the reader leaves the parchment.
+  const plaqueIn = easeInOutSine(remap(progress, 0.66, 0.70, 0, 1));
   const plaqueExit = easeInOutSine(remap(progress, 0.70, 0.75, 0, 1));
   const plaqueReveal = clamp01(plaqueIn * (1 - plaqueExit));
   const plaqueOffsetY = ((1 - plaqueIn) * 36 - plaqueExit * 28) || 0;
 
-  // Magical ink writing sweeps smoothly across the About text [0.61 -> 0.70]
-  const inkReveal = clamp01((progress - 0.61) / (0.70 - 0.61));
+  // Wait for the overhead view before writing, then hold the completed letter.
+  const inkReveal = remap(progress, 0.61, 0.64, 0, 1);
 
   // ACT V: "Who Are We?" emerges cleanly [0.75 -> 0.89]
   const whoIn = easeOutCubic(remap(progress, 0.75, 0.81, 0, 1));
@@ -362,14 +247,11 @@ export function evaluateScrollChoreography(
   // WebGL vortex peaks while plunging through the O, with a gentler swirl diving into the castle
   const oVortexUp = easeInOutSine(remap(progress, 0.09, 0.30, 0, 1));
   const oVortexDown = easeInOutSine(remap(progress, 0.32, 0.45, 0, 1));
-  const castleDiveUp = easeInOutSine(remap(progress, 0.52, 0.60, 0, 1));
-  const castleDiveDown = easeInOutSine(remap(progress, 0.61, 0.68, 0, 1));
+  const castleDiveUp = easeInOutSine(remap(progress, 0.505, 0.52, 0, 1));
+  const castleDiveDown = easeInOutSine(remap(progress, 0.52, 0.535, 0, 1));
   const mistVortex = clamp01(
     oVortexUp * (1 - oVortexDown) + 0.36 * castleDiveUp * (1 - castleDiveDown),
   );
-
-  // Initial scroll hint fades promptly once scrolling starts
-  const scrollHintOpacity = 1 - clamp01(progress / 0.06);
 
   return {
     chapter,
@@ -382,6 +264,8 @@ export function evaluateScrollChoreography(
     castleScale,
     castleOffsetYPercent,
     castleZoomProgress,
+    laneProgress,
+    paperProgress,
     crestReveal,
     elysiumReveal,
     elysiumGroupOpacity,
@@ -389,7 +273,6 @@ export function evaluateScrollChoreography(
     elysiumOffsetY,
     subtitleReveal,
     mistVortex,
-    scrollHintOpacity,
     chamberDepth,
     plaqueReveal,
     plaqueOffsetY,
@@ -430,8 +313,7 @@ export function evaluateLetterEmergence(
 }
 
 /**
- * Computes sequential ink-seep reveal parameters for a line/clause inside the About plaque.
- * Use only opacity and translation so each line can stay rasterized during the zoom.
+ * Computes sequential ink-seep reveal parameters for a line/clause on the fallen parchment.
  */
 export function evaluateInkLineReveal(
   inkReveal: number,
@@ -442,7 +324,7 @@ export function evaluateInkLineReveal(
   const clamped = clamp01(inkReveal);
 
   // Overlap consecutive ink strokes slightly so writing feels fluid and continuous
-  const windowSpan = safeTotal === 1 ? 1 : 0.34;
+  const windowSpan = Math.min(1, 1.3 / safeTotal);
   const start =
     safeTotal === 1
       ? 0
@@ -464,11 +346,25 @@ export const CHAPTER_SCROLL_TARGETS: Record<ScrollChapterId, number> = {
   alohomora: 0,
   passage: 0.22,
   elysium: 0.50,
-  about: 0.70,
+  about: 0.645,
   who: 0.82,
   events: 0.97,
   members: 1,
 };
+
+// Preserve the pace of the castle approach while adding room for the letter.
+export function sceneFromScroll(fraction: number) {
+  const t = clamp01(fraction);
+  if (t <= 0.35) return remap(t, 0, 0.35, 0.50, 0.58);
+  if (t <= 0.65) return remap(t, 0.35, 0.65, 0.58, 0.65);
+  return t;
+}
+
+export function scrollFromScene(progress: number) {
+  if (progress <= 0.58) return remap(progress, 0.50, 0.58, 0, 0.35);
+  if (progress <= 0.65) return remap(progress, 0.58, 0.65, 0.35, 0.65);
+  return clamp01(progress);
+}
 
 /**
  * Procedural storm lightning envelope [0, 1] driven by elapsed seconds.

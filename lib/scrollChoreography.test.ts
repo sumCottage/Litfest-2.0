@@ -1,71 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ALOHOMORA_DESKTOP_SRC,
-  ALOHOMORA_MOBILE_O_FOCAL,
-  ALOHOMORA_MOBILE_SRC,
-  ALOHOMORA_O_FOCAL,
   CHAPTER_SCROLL_TARGETS,
-  computeCanvasPortalDrawParams,
+  spellZoom,
+  sceneFromScroll,
+  scrollFromScene,
   computeNormalizedScrollProgress,
-  computePortalFrameLayout,
   evaluateInkLineReveal,
   evaluateLetterEmergence,
   evaluateScrollChoreography,
   evaluateStormLightning,
 } from './scrollChoreography';
 
-test('ALOHOMORA focal points target the exact center aperture of the middle O on desktop and mobile', () => {
-  assert.ok(ALOHOMORA_O_FOCAL.originXPercent > 48 && ALOHOMORA_O_FOCAL.originXPercent < 51);
-  assert.ok(ALOHOMORA_O_FOCAL.originYPercent > 47 && ALOHOMORA_O_FOCAL.originYPercent < 50);
-  assert.ok(ALOHOMORA_MOBILE_O_FOCAL.originXPercent > 48 && ALOHOMORA_MOBILE_O_FOCAL.originXPercent < 51);
-  assert.ok(ALOHOMORA_MOBILE_O_FOCAL.originYPercent > 46 && ALOHOMORA_MOBILE_O_FOCAL.originYPercent < 50);
-});
-
-test('desktop uses landscape tapestry cover while portrait mobile uses dedicated vertical blueprint at exact viewport width', () => {
-  const desktop = computePortalFrameLayout(1440, 900);
-  assert.equal(desktop.mode, 'landscape-cover');
-  assert.equal(desktop.imageSrc, ALOHOMORA_DESKTOP_SRC);
-  assert.ok(desktop.widthPx >= 1440);
-  assert.ok(desktop.heightPx >= 900);
-
-  for (const [mobileW, mobileH] of [
-    [360, 740],
-    [375, 667],
-    [390, 844],
-    [430, 932],
-  ]) {
-    const mobile = computePortalFrameLayout(mobileW, mobileH);
-    assert.equal(mobile.mode, 'portrait-blueprint');
-    assert.equal(mobile.imageSrc, ALOHOMORA_MOBILE_SRC);
-    assert.equal(mobile.widthPx, mobileW);
-    assert.equal(mobile.focalPoint, ALOHOMORA_MOBILE_O_FOCAL);
+test('the live O zoom stays continuous while the full word stops growing', () => {
+  for (let step = 0; step <= 500; step++) {
+    const stage = evaluateScrollChoreography(step / 1000);
+    const { word, aperture, halo } = spellZoom(stage.alohomoraScale);
+    assert.ok(word >= 1 && word <= 8);
+    assert.ok(aperture >= 1);
+    assert.ok(Math.abs(word * aperture - stage.alohomoraScale) < 0.0001);
+    assert.ok(halo >= 0 && halo <= 1);
   }
+  assert.deepEqual(spellZoom(1), { word: 1, aperture: 1, halo: 1 });
+  assert.deepEqual(spellZoom(24), { word: 8, aperture: 3, halo: 0 });
 });
 
-test('canvas portal draw params preserve exact middle-O screen anchor from 1x through 26x zoom on tall Android phones', () => {
-  const vw = 393;
-  const vh = 873;
-  const layout = computePortalFrameLayout(vw, vh);
-  const atRest = computeCanvasPortalDrawParams(vw, vh, layout, 1);
-  const atMaxZoom = computeCanvasPortalDrawParams(vw, vh, layout, 26);
-
-  assert.equal(atRest.drawW, layout.widthPx);
-  assert.equal(atRest.drawH, layout.heightPx);
-
-  const restPivotX =
-    atRest.drawX + atRest.drawW * (layout.focalPoint.originXPercent / 100);
-  const restPivotY =
-    atRest.drawY + atRest.drawH * (layout.focalPoint.originYPercent / 100);
-  const zoomPivotX =
-    atMaxZoom.drawX +
-    atMaxZoom.drawW * (layout.focalPoint.originXPercent / 100);
-  const zoomPivotY =
-    atMaxZoom.drawY +
-    atMaxZoom.drawH * (layout.focalPoint.originYPercent / 100);
-
-  assert.ok(Math.abs(restPivotX - zoomPivotX) < 0.001);
-  assert.ok(Math.abs(restPivotY - zoomPivotY) < 0.001);
+test('scrolling back stops at Elysium and later chapter links round-trip', () => {
+  for (const fraction of [-0.1, 0]) {
+    assert.equal(evaluateScrollChoreography(sceneFromScroll(fraction)).chapter, 'elysium');
+  }
+  for (const progress of Object.values(CHAPTER_SCROLL_TARGETS)) {
+    assert.equal(sceneFromScroll(scrollFromScene(progress)), Math.max(0.5, progress));
+  }
 });
 
 test('scroll normalization snaps mobile rubber-band overscroll cleanly to exact 0 and 1', () => {
@@ -82,7 +48,7 @@ test('Scroll choreography progresses smoothly through Alohomora -> O Zoom -> Ely
   const handoff = evaluateScrollChoreography(0.32);
   const elysiumPeak = evaluateScrollChoreography(CHAPTER_SCROLL_TARGETS.elysium);
   const castleZoomMid = evaluateScrollChoreography(0.61);
-  const aboutFinal = evaluateScrollChoreography(CHAPTER_SCROLL_TARGETS.about);
+  const aboutFinal = evaluateScrollChoreography(0.70);
 
   // Act I: Alohomora
   assert.equal(start.chapter, 'alohomora');
@@ -132,13 +98,19 @@ test('Scroll choreography progresses smoothly through Alohomora -> O Zoom -> Ely
   assert.equal(aboutFinal.inkReveal, 1);
 });
 
-test('Elysium crossfades into About without a sudden zoom or plaque entrance', () => {
-  const overlap = evaluateScrollChoreography(0.58);
-  assert.ok(overlap.elysiumGroupOpacity > 0 && overlap.plaqueReveal > 0);
+test('The gate opens after the title clears and the clock settles before About', () => {
+  const lane = evaluateScrollChoreography(sceneFromScroll(0.21));
+  assert.equal(lane.elysiumGroupOpacity, 0);
+  assert.ok(lane.laneProgress > 0 && lane.laneProgress < 1);
+  const clock = evaluateScrollChoreography(sceneFromScroll(0.35));
+  assert.equal(clock.laneProgress, 1);
+  assert.equal(clock.chamberDepth, 0);
+  assert.equal(clock.plaqueReveal, 0);
 
   let previous = evaluateScrollChoreography(0.50);
-  for (let step = 51; step <= 70; step++) {
-    const frame = evaluateScrollChoreography(step / 100);
+  for (let step = 501; step <= 700; step++) {
+    const frame = evaluateScrollChoreography(step / 1000);
+    assert.ok(frame.laneProgress >= previous.laneProgress);
     assert.ok(frame.elysiumGroupOpacity <= previous.elysiumGroupOpacity);
     assert.ok(frame.castleZoomProgress >= previous.castleZoomProgress);
     assert.ok(frame.castleZoomProgress - previous.castleZoomProgress < 0.1);
@@ -196,5 +168,20 @@ test('storm lightning envelope stays dark most of the time and spikes cleanly on
   assert.ok(evaluateStormLightning(6.52) > 0.55);
   assert.equal(CHAPTER_SCROLL_TARGETS.alohomora, 0);
   assert.equal(CHAPTER_SCROLL_TARGETS.elysium, 0.50);
-  assert.equal(CHAPTER_SCROLL_TARGETS.about, 0.70);
+  assert.equal(CHAPTER_SCROLL_TARGETS.about, 0.645);
+});
+
+test('clock, overhead view, ink and countdown occur in order in both directions', () => {
+  for (let i = 0; i <= 1000; i++) {
+    const t = i / 1000;
+    const progress = sceneFromScroll(t);
+    assert.ok(Math.abs(scrollFromScene(progress) - t) < 1e-12);
+    const stage = evaluateScrollChoreography(progress);
+    if (stage.paperProgress > 0) assert.equal(stage.laneProgress, 1);
+    if (stage.inkReveal > 0) assert.equal(stage.paperProgress, 1);
+    if (stage.chamberDepth > 0) assert.equal(stage.inkReveal, 1);
+  }
+  const page = evaluateScrollChoreography(CHAPTER_SCROLL_TARGETS.about);
+  assert.equal(page.inkReveal, 1);
+  assert.equal(page.chamberDepth, 0);
 });
