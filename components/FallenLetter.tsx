@@ -82,27 +82,51 @@ const FallenLetter = memo(function FallenLetter({ writeRef }: { writeRef: RefObj
     const fonts = getComputedStyle(ink.current!);
     const title = fonts.getPropertyValue('--font-medieval');
     const body = fonts.getPropertyValue('--font-literary');
+    // Rasterize the finished lettering once per font load. Only the live
+    // stroke needs a fresh gradient and sparks as the reader scrolls.
+    const lettering = document.createElement('canvas');
+    lettering.width = 720;
+    lettering.height = 940;
+    const text = lettering.getContext('2d')!;
+    function prepareLines() {
+      text.clearRect(0, 0, 720, 940);
+      text.fillStyle = '#43180f';
+      return lines.map((line, i) => {
+        const font = i === 0 ? `48px ${title}` : `italic 700 38px ${body}`;
+        text.font = font;
+        const width = Math.min(470, text.measureText(line).width);
+        const x = i === 0 ? 360 - width / 2 : 125;
+        const y = i === 0 ? 239 : 267 + i * 54 + (i > 4 ? 32 : 0);
+        text.fillText(line, x, y, 470);
+        return { line, font, x, y, width };
+      });
+    }
+    let layout = prepareLines();
     let previous = -1;
     const write = (progress: number) => {
       if (previous === progress) return;
       previous = progress;
       ctx.clearRect(0, 0, 720, 940);
-      for (const [i, line] of lines.entries()) {
+      if (!progress) return;
+      let first = 0;
+      while (first < lines.length && evaluateInkLineReveal(progress, first, lines.length).progress === 1) first++;
+      if (first) {
+        const bottom = layout[first - 1].y + 17;
+        ctx.drawImage(lettering, 0, 0, 720, bottom, 0, 0, 720, bottom);
+      }
+      for (let i = first; i < layout.length; i++) {
         const amount = evaluateInkLineReveal(progress, i, lines.length).progress;
         if (!amount) break;
-        ctx.font = i === 0 ? `48px ${title}` : `italic 700 38px ${body}`;
-        const width = Math.min(470, ctx.measureText(line).width);
-        const x = i === 0 ? 360 - width / 2 : 125;
-        const y = i === 0 ? 239 : 267 + i * 54 + (i > 4 ? 32 : 0);
+        const { line, font, x, y, width } = layout[i];
+        ctx.font = font;
         const tip = x - 12 + (width + 36) * amount;
         const dye = ctx.createLinearGradient(tip - 55, 0, tip, 0);
         dye.addColorStop(0, '#43180f');
         dye.addColorStop(0.64, '#984715');
         dye.addColorStop(0.85, '#ffc352');
         dye.addColorStop(1, 'transparent');
-        ctx.fillStyle = amount === 1 ? '#43180f' : dye;
+        ctx.fillStyle = dye;
         ctx.fillText(line, x, y, 470);
-        if (amount === 1) continue;
         ctx.save();
         ctx.globalAlpha = Math.sin(amount * Math.PI);
         const glow = ctx.createRadialGradient(tip - 12, y - 12, 0, tip - 12, y - 12, 36);
@@ -112,21 +136,24 @@ const FallenLetter = memo(function FallenLetter({ writeRef }: { writeRef: RefObj
         ctx.fillStyle = glow;
         ctx.fillRect(tip - 48, y - 48, 72, 72);
         ctx.fillStyle = '#fffcd1';
-        ctx.shadowColor = '#ee8a13';
-        ctx.shadowBlur = 8;
+        ctx.beginPath();
         for (let j = 0; j < 10; j++) {
           const phase = (amount * 4 + j / 10) % 1;
           const size = 3 * (1 - phase);
-          ctx.beginPath();
-          ctx.arc(tip - 12 - phase * 42, y - 12 + Math.sin(9 * j) * phase * 49, size, 0, Math.PI * 2);
-          ctx.fill();
+          const sx = tip - 12 - phase * 42;
+          const sy = y - 12 + Math.sin(9 * j) * phase * 49;
+          ctx.moveTo(sx + size, sy);
+          ctx.arc(sx, sy, size, 0, Math.PI * 2);
         }
+        ctx.fill();
         ctx.restore();
       }
     };
     writeRef.current = write;
     document.fonts.ready.then(() => {
-      if (disposed || previous <= 0) return;
+      if (disposed) return;
+      layout = prepareLines();
+      if (previous <= 0) return;
       const progress = previous;
       previous = -1;
       write(progress);

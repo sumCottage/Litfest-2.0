@@ -6,7 +6,6 @@ import {
   sceneFromScroll,
   scrollFromScene,
   computeNormalizedScrollProgress,
-  followTouchScroll,
   evaluateInkLineReveal,
   evaluateLetterEmergence,
   evaluateScrollChoreography,
@@ -187,16 +186,17 @@ test('clock, overhead view, ink and countdown occur in order in both directions'
   assert.equal(page.chamberDepth, 0);
 });
 
-test('phone camera follows touch without overshooting, including on reversal', () => {
-  const step = followTouchScroll(0, 100, 16);
-  assert.ok(step > 0 && step < 100);
-  const half = followTouchScroll(0, 100, 8);
-  assert.ok(Math.abs(followTouchScroll(half, 100, 8) - step) < 1e-9);
-  let y = step;
-  for (let i = 0; i < 30; i++) {
-    const next = followTouchScroll(y, 0, 16);
-    assert.ok(next >= 0 && next <= y);
-    y = next;
+test('mobile camera retains fractional movement at 60 Hz through a reversal', () => {
+  const distance = 8200;
+  for (const key of ['castleZoomProgress', 'laneProgress', 'paperProgress', 'inkReveal'] as const) {
+    const start = { castleZoomProgress: 0.06, laneProgress: 0.22, paperProgress: 0.42, inkReveal: 0.55 }[key];
+    const values = Array.from({ length: 121 }, (_, i) => {
+      const y = distance * start + (i <= 60 ? i : 120 - i) * 0.5;
+      return evaluateScrollChoreography(sceneFromScroll(computeNormalizedScrollProgress(y, distance + 844, 844)))[key];
+    });
+    for (let i = 1; i <= 60; i++) {
+      assert.ok(values[i] > values[i - 1], key);
+      assert.equal(values[i], values[120 - i]);
+    }
   }
-  assert.equal(y, 0);
 });

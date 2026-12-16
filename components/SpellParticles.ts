@@ -16,10 +16,16 @@ export function createSpellParticles(canvas: HTMLCanvasElement) {
 
   let seed = 1817;
   const sample = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const sparks = Array.from({ length: 580 }, () => ({
-    birth: sample(), speed: sample(), drift: sample() - 0.5,
-    scatter: sample() - 0.5, size: 2 + 12 * sample() ** 3,
-  }));
+  const mobile = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+  const sparks = Array.from({ length: mobile ? 190 : 580 }, () => {
+    const birth = sample();
+    const angle = (birth * 2.18 - 1.04) * Math.PI;
+    return {
+      birth, cos: Math.cos(angle), sin: Math.sin(angle),
+      speed: sample(), drift: sample() - 0.5,
+      scatter: sample() - 0.5, size: 2 + 12 * sample() ** 3,
+    };
+  });
 
   let width = 0;
   let height = 0;
@@ -30,7 +36,7 @@ export function createSpellParticles(canvas: HTMLCanvasElement) {
     height = canvas.clientHeight;
     radius = Math.min(width * 0.44, height * 0.83, 625);
     arcHeight = Math.max(0.35 * radius, Math.min(0.45 * radius, 115));
-    const ratio = Math.min(1.3, window.devicePixelRatio, Math.sqrt(740000 / (width * height)));
+    const ratio = Math.min(mobile ? 1 : 1.3, window.devicePixelRatio, Math.sqrt(740000 / (width * height)));
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, canvas.width / 2, canvas.height / 2);
@@ -54,10 +60,9 @@ export function createSpellParticles(canvas: HTMLCanvasElement) {
       const life = 0.22 + spark.speed * 0.5;
       if (age < 0 || age > life) continue;
       const t = age / life;
-      const angle = (spark.birth * 2.18 - 1.04) * Math.PI;
       const spread = 0.028 + 0.64 * t * t;
-      const x = radius * (Math.cos(angle) - 0.24 * age * Math.sin(angle) + spark.scatter * spread);
-      const y = arcHeight * Math.sin(angle) + radius * (spark.drift * spread - 0.14 * t * t - 0.07 * Math.cos(angle));
+      const x = radius * (spark.cos - 0.24 * age * spark.sin + spark.scatter * spread);
+      const y = arcHeight * spark.sin + radius * (spark.drift * spread - 0.14 * t * t - 0.07 * spark.cos);
       const flicker = 0.72 + 0.28 * Math.cos(34 * t + spark.speed * 20);
       light(x, y, spark.size * (1 - 0.55 * t), (1 - t) * flicker);
     }

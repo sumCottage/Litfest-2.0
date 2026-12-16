@@ -5,15 +5,14 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import gsap from 'gsap';
+import { engine } from 'animejs';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
 import { isCoarsePointerOrMobile } from '@/hooks/use-mobile';
-import WebGLAtmosphere, {
-  type AtmosphereRuntimeState,
-} from '@/components/WebGLAtmosphere';
+import type { AtmosphereRuntimeState } from '@/components/WebGLAtmosphere';
 import AlohomoraTitle, { type AlohomoraTitleHandle } from '@/components/AlohomoraTitle';
 import Preloader from '@/components/Preloader';
 import IlluminatedIntro from '@/components/IlluminatedIntro';
@@ -31,7 +30,6 @@ import {
   EVENTS_STADIUM_SRC,
   clamp01,
   computeNormalizedScrollProgress,
-  followTouchScroll,
   sceneFromScroll,
   scrollFromScene,
   easeOutCubic,
@@ -39,6 +37,7 @@ import {
   type ScrollChapterId,
 } from '@/lib/scrollChoreography';
 
+const WebGLAtmosphere = dynamic(() => import('@/components/WebGLAtmosphere'), { ssr: false });
 const EventsSection = memo(dynamic(() => import('@/components/events/EventsSection'), { ssr: false }));
 
 export default function ScrollExperience() {
@@ -51,6 +50,7 @@ export default function ScrollExperience() {
   const introComplete = intro === 'done';
   const finishIntro = useCallback(() => setIntro('done'), []);
   const startIntro = useCallback(() => setIntro('playing'), []);
+  const [showAtmosphere, setShowAtmosphere] = useState(false);
   const [isDesktop, setIsDesktop] = useState<boolean>(false);
   // Refs for GPU compositor-only DOM updates (zero React setState on scroll/60fps loop)
   const runwayRef = useRef<HTMLDivElement | null>(null);
@@ -140,7 +140,7 @@ export default function ScrollExperience() {
     if (refresh || (from < 0.68 && to >= 0.29)) {
       const hidden = stage.castleOpacity <= 0.01;
       laneCamera.current?.(stage, gateWidth.current * stage.castleScale, hidden);
-      if (castleLayerRef.current) {
+      if (castleLayerRef.current && (refresh || from < 0.41 || to >= 0.65)) {
         castleLayerRef.current.style.opacity = String(stage.castleOpacity);
         castleLayerRef.current.style.visibility = hidden ? 'hidden' : 'visible';
       }
@@ -200,7 +200,7 @@ export default function ScrollExperience() {
       }
     }
 
-    if (!refresh && to <= 0.53) return;
+    if (!refresh && to <= 0.65) return;
 
     // 7. ACT IV: Emerald gothic sanctuary backdrop, countdown
     if (chamberHallRef.current) {
@@ -245,7 +245,8 @@ export default function ScrollExperience() {
     progressRef.current = stage.progress;
 
     if (stageRef.current && previous !== rawProgress) {
-      stageRef.current.dataset.progress = stage.progress.toFixed(3);
+      const marker = stage.progress.toFixed(3);
+      if (stageRef.current.dataset.progress !== marker) stageRef.current.dataset.progress = marker;
     }
 
     // Update WebGL atmosphere uniforms via ref
@@ -399,6 +400,7 @@ export default function ScrollExperience() {
       lastW = vw;
       lastH = vh;
       const desktop = vw >= 768;
+      setShowAtmosphere(!ignoreVerticalOnly);
       isDesktopRef.current = desktop;
       setIsDesktop((prev) => (prev === desktop ? prev : desktop));
       syncScrollFromViewport();
@@ -437,13 +439,18 @@ export default function ScrollExperience() {
     return () => window.removeEventListener('pointermove', handlePointerMove);
   }, []);
 
-  // Keep native touch scrolling. Interpolate only the fixed camera, leaving
-  // Lenis, reduced motion and the normal-flow sections on their own clocks.
+  // Limit phone animations to 60 Hz. The native scroll position remains the
+  // source of truth, without a second smoothing loop after a swipe ends.
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches;
     const isTouchOrMobile = isCoarsePointerOrMobile();
+    const previousFps = engine.fps;
+    if (isTouchOrMobile) {
+      engine.fps = 60;
+      gsap.ticker.fps(60);
+    }
 
     const lenis =
       !prefersReducedMotion && !isTouchOrMobile
@@ -457,39 +464,30 @@ export default function ScrollExperience() {
         : null;
     lenisRef.current = lenis;
 
-    let cameraFrame = 0;
-    let lastFrame = 0;
-    const followCamera = (now: number) => {
-      cameraFrame = 0;
-      if (!scrollEnabledRef.current || document.hidden) return;
-      const distance = Math.max(1, runwayHeightRef.current - stageHeightRef.current);
-      const target = Math.max(0, Math.min(distance, window.scrollY));
-      const current = scrollFromScene(progressRef.current) * distance;
-      const y = followTouchScroll(current, target, lastFrame ? now - lastFrame : 16);
-      lastFrame = now;
-      const progress = sceneFromScroll(y / distance);
-      if (progress !== progressRef.current) applyScrollProgress(progress);
-      if (y !== target) cameraFrame = requestAnimationFrame(followCamera);
-    };
-
-    const onScroll = () => {
+    const renderScroll = () => {
       if (!scrollEnabledRef.current) return;
       const y = lenis?.isScrolling === 'smooth' ? lenis.animatedScroll : window.scrollY;
       const progress = sceneFromScroll(
         computeNormalizedScrollProgress(y, runwayHeightRef.current, stageHeightRef.current),
       );
-      if (isTouchOrMobile && !prefersReducedMotion && progress < 0.74 && progressRef.current < 0.74) {
-        if (!cameraFrame) {
-          lastFrame = 0;
-          cameraFrame = requestAnimationFrame(followCamera);
-        }
-        return;
-      }
-      cancelAnimationFrame(cameraFrame);
-      cameraFrame = 0;
       // Events and Members still move after the runway reaches its end.
       if (progress !== progressRef.current || progress === 1) {
         applyScrollProgress(progress);
+      }
+    };
+
+    let pending = false;
+    const flushScroll = () => {
+      pending = false;
+      gsap.ticker.remove(flushScroll);
+      renderScroll();
+    };
+    const onScroll = () => {
+      if (!isTouchOrMobile || prefersReducedMotion) {
+        renderScroll();
+      } else if (!pending) {
+        pending = true;
+        gsap.ticker.add(flushScroll);
       }
     };
 
@@ -510,8 +508,12 @@ export default function ScrollExperience() {
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
-      cancelAnimationFrame(cameraFrame);
       runwayObserver.disconnect();
+      if (isTouchOrMobile) {
+        gsap.ticker.remove(flushScroll);
+        gsap.ticker.fps(0); // Restore GSAP's default display-driven cadence.
+        engine.fps = previousFps;
+      }
       window.removeEventListener('scroll', onScroll);
       if (lenis) {
         lenis.off('scroll', onScroll);
@@ -770,10 +772,10 @@ export default function ScrollExperience() {
           />
 
           {/* LAYER 4: Three.js WebGL Volumetric Storm Fog, Lightning & Silver Ash */}
-          <WebGLAtmosphere
+          {showAtmosphere && <WebGLAtmosphere
             paused={(!introComplete && introCovered) || activeChapter === 'events' || activeChapter === 'members'}
             stateRef={atmosphereStateRef}
-          />
+          />}
 
           {/* LAYER 5: Forged Harry Potter "Elysium" Title */}
           <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-5 sm:gap-7 pt-16 pb-8 sm:pt-20 sm:pb-10 px-4 sm:px-8">

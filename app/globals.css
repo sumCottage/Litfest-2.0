@@ -522,10 +522,24 @@ body.snitch-cursor-active * {
   background: var(--gilded-green);
 }
 
-.ink-border,
-.ink-detail {
+/* Leave repeated SVG symbols undashed on phones, including <use> copies. */
+@media (min-width: 768px) and (not (pointer: coarse)) {
+  .ink-border,
+  .ink-detail {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+  }
+}
+
+.seal-trace {
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .prologue-credit canvas {
+    height: min(100%, 85vw);
+  }
 }
 
 .gilded-page::after {

@@ -9,6 +9,7 @@ import { CHAPTER_SCROLL_TARGETS } from '@/lib/scrollChoreography';
 // Normalised path lengths let long borders and tiny details draw together.
 function GildedTapestry() {
   return (
+    <>
     <svg className="absolute inset-0 h-full w-full" aria-hidden="true"
       fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
       <defs>
@@ -61,9 +62,12 @@ function GildedTapestry() {
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill="url(#library-weave)" stroke="none" />
+    </svg>
+    <svg className="absolute inset-0 h-full w-full" aria-hidden="true"
+      fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
       <svg x="50%" y="50%" overflow="visible">
         <circle r="85" fill="var(--gilded-green)" stroke="none" />
-        <g className="ink-border">
+        <g className="ink-border seal-trace">
           <circle r="83" pathLength="100" strokeWidth="2" />
           <circle r="71" pathLength="100" />
           <path pathLength="100" d="M0-68L13-29L44-44L29-13L68 0L29 13L44 44L13 29L0 68L-13 29L-44 44L-29 13L-68 0L-29-13L-44-44L-13-29Z"/>
@@ -75,6 +79,7 @@ function GildedTapestry() {
         </g>
       </svg>
     </svg>
+    </>
   );
 }
 
@@ -100,6 +105,12 @@ function IlluminatedIntro({ onTravel, onFinish, onCovered }: IntroProps) {
       return;
     }
     const find = (selector: string) => scene.querySelectorAll(selector);
+    // Repainting a repeated SVG pattern invalidates the entire phone screen.
+    // Fade the completed weave once and trace the separate center seal live.
+    const mobile = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+    const trace = (selector: string) => Array.from(find(selector)).filter(
+      (el) => !mobile || !el.closest('defs'),
+    );
     const camera = { progress: 0 };
     const dust = createSpellParticles(scene.querySelector('canvas')!);
     const spell = { phase: 0 };
@@ -161,15 +172,15 @@ function IlluminatedIntro({ onTravel, onFinish, onCovered }: IntroProps) {
     intro.add(find('.gilded-page > svg'), {
       id: 'Lift the ink', opacity: { from: 0, to: 1 }, duration: 480,
     }, 0);
-    intro.add(find('circle.ink-border, .ink-border circle, .ink-border path'), {
+    intro.add(trace('circle.ink-border, .ink-border circle, .ink-border path'), {
       id: 'Trace the lattice', strokeDashoffset: { from: 100, to: 0 },
       duration: 1560, ease: 'inOutSine',
     }, 0);
-    intro.add(find('.ink-detail path, .ink-detail circle, path.ink-detail'), {
+    if (!mobile) intro.add(find('.ink-detail path, .ink-detail circle, path.ink-detail'), {
       id: 'Engrave the emblems', strokeDashoffset: { from: 100, to: 0 },
       duration: 1280, ease: 'out(2)',
     }, 440);
-    intro.add(find('.ink-stars, #folio-ring [stroke-dasharray]'), {
+    intro.add(trace('.ink-stars, #folio-ring [stroke-dasharray]'), {
       id: 'Light the stars', opacity: { from: 0, to: 1 }, duration: 600,
     }, 820);
     intro.add(find('.gilded-light'), {

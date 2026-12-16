@@ -43,38 +43,45 @@ const PaperCastle = memo(function PaperCastle({
     }, 590);
     build.init();
 
-    // Draw the approach into a viewport-sized surface. The browser clips
-    // drawImage to the canvas instead of rasterizing a 10x page layer.
+    // Keep a bounded canvas through the full zoom, including reverse swipes.
     const canvas = root.querySelector('canvas')!;
     const context = canvas.getContext('2d');
     const art = root.querySelector<HTMLElement>('.paper-stage')!;
     const pieces = CASTLE_PIECES.map((part) => ({ ...part, image: piece(part.name) as HTMLImageElement }));
     let current: ScrollStageValues | undefined;
     let loaded = false;
+    let disposed = false;
     let width = 0, height = 0, artWidth = 0, artHeight = 0;
     const paint = () => {
       if (!current || !context || !loaded || !width || !height) return;
       const { castleScale: scale, castleZoomProgress: approach } = current;
       if (!approach || current.laneProgress >= 0.28) {
+        art.style.visibility = '';
         canvas.hidden = true;
         return;
       }
       const center = Math.min(1, approach * 2);
       const pan = scale - 1 + center * center * (3 - 2 * center);
-      // Only the moving zoom uses this buffer. Keep the settled cutouts sharp.
-      const ratio = Math.min(devicePixelRatio, phone.matches ? 1.35 : 2, 2048 / Math.max(width, height));
-      const w = Math.round(width * ratio), h = Math.round(height * ratio);
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
       const x = width / 2 + pan * artWidth * 4.5 / 1600;
       const y = height / 2 - pan * (height * 0.05 + artHeight * 0.18);
-      context.setTransform(w / width, 0, 0, h / height, 0, 0);
-      context.clearRect(0, 0, width, height);
-      context.translate(x, y);
-      context.scale(scale, scale);
-      context.translate(-artWidth / 2, height * 0.05 - artHeight / 2);
+      if (phone.matches) {
+        // The completed castle is one texture. Move it on the compositor,
+        // without issuing any draw calls while the user swipes.
+        const dx = x - scale * artWidth / 2;
+        const dy = y + scale * (height * 0.05 - artHeight / 2);
+        canvas.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${scale})`;
+      } else {
+        context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+        context.clearRect(0, 0, width, height);
+        context.translate(x, y);
+        context.scale(scale, scale);
+        context.translate(-artWidth / 2, height * 0.05 - artHeight / 2);
+        drawCastle(context);
+      }
+      art.style.visibility = 'hidden';
+      canvas.hidden = false;
+    };
+    function drawCastle(context: CanvasRenderingContext2D) {
       context.beginPath();
       context.rect(0, 0, artWidth, artHeight);
       context.save();
@@ -89,20 +96,35 @@ const PaperCastle = memo(function PaperCastle({
         }
       }
       context.restore();
-      canvas.hidden = false;
-    };
-    const observer = new ResizeObserver(() => {
+    }
+    const prepare = () => {
+      if (!loaded || !context) return;
+      const mobile = phone.matches;
       width = root.clientWidth;
       height = root.clientHeight;
       artWidth = art.offsetWidth;
       artHeight = art.offsetHeight;
+      if (!width || !height || !artWidth || !artHeight) return;
+      const ratio = Math.min(devicePixelRatio, 2, 2048 / Math.max(width, height));
+      canvas.width = mobile ? 1600 : Math.round(width * ratio);
+      canvas.height = mobile ? 1000 : Math.round(height * ratio);
+      canvas.style.width = mobile ? `${artWidth}px` : '';
+      canvas.style.height = mobile ? `${artHeight}px` : '';
+      canvas.style.transform = '';
+      if (mobile) {
+        context.setTransform(1600 / artWidth, 0, 0, 1000 / artHeight, 0, 0);
+        drawCastle(context);
+      }
       paint();
-    });
+    };
+    const observer = new ResizeObserver(prepare);
+    phone.addEventListener('change', prepare);
     observer.observe(root);
     observer.observe(art);
     Promise.all(pieces.map(({ image }) => image.decode())).then(() => {
+      if (disposed) return;
       loaded = true;
-      paint();
+      prepare();
     }).catch(() => { /* Leave the original paper layers visible. */ });
 
     // Run once per portal entry, including when scrolling stops mid-reveal.
@@ -125,6 +147,8 @@ const PaperCastle = memo(function PaperCastle({
     };
     return () => {
       current = undefined;
+      disposed = true;
+      phone.removeEventListener('change', prepare);
       observer.disconnect();
       buildRef.current = null;
       build.revert();
@@ -146,7 +170,7 @@ const PaperCastle = memo(function PaperCastle({
           />
         ))}
       </div>
-      <canvas hidden aria-hidden="true" className="paper-scene absolute inset-0 h-full w-full" />
+      <canvas hidden aria-hidden="true" className="paper-scene absolute left-0 top-0 h-full w-full max-w-none origin-top-left" />
     </div>
   );
 });

@@ -95,9 +95,10 @@ function paintStreet(planes: NodeListOf<HTMLCanvasElement>) {
       const { width, height } = plane;
       // Keep the same world coordinates with a smaller texture on phones.
       // The stone plane is the largest surface and spans the entire lane.
-      if (phone && plane.dataset.street === 'ground') {
-        plane.width = 455;
-        plane.height = 2590;
+      if (phone) {
+        const ratio = plane.dataset.street === 'ground' ? 0.55 : 0.65;
+        plane.width = Math.round(width * ratio);
+        plane.height = Math.round(height * ratio);
       }
       const ctx = plane.getContext('2d');
       if (!ctx) return;
@@ -186,17 +187,19 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
         return;
       }
 
-      const open = easeInOutSine(clamp01((p - 0.06) / 0.22));
-      root.style.opacity = String(clamp01(p / 0.06));
-      const half = width / 2;
-      const edge = `calc(50% - ${half}px - ${open * 75}vmax)`;
-      root.style.clipPath = open === 1 || reduced.matches ? 'none'
-        : `inset(calc(50% - ${half * 2}px - ${open * 75}vmax) ${edge} round 50% 50% 0 0)`;
       // Ink and countdown frames do not need another camera seek or transform.
       writeRef.current?.(reduced.matches ? Number(paperProgress > 0) : inkReveal);
       const walk = reduced.matches ? 1 : p;
       const tilt = reduced.matches ? Number(paperProgress > 0) : paperProgress;
       if (walk === lastWalk && tilt === lastLook) return;
+      if (lastWalk < 0.28 || p < 0.28) {
+        const open = easeInOutSine(clamp01((p - 0.06) / 0.22));
+        root.style.opacity = String(clamp01(p / 0.06));
+        const half = width / 2;
+        const edge = `calc(50% - ${half}px - ${open * 75}vmax)`;
+        root.style.clipPath = open === 1 || reduced.matches ? 'none'
+          : `inset(calc(50% - ${half * 2}px - ${open * 75}vmax) ${edge} round 50% 50% 0 0)`;
+      }
       if (walk !== lastWalk) move.seek(move.duration * walk);
       if (tilt !== lastLook) look.seek(look.duration * tilt);
       lastWalk = walk;
@@ -217,9 +220,7 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
     };
     return () => {
       releaseStreet();
-      let lastWalk = -1;
-    let lastLook = -1;
-    cameraRef.current = null;
+      cameraRef.current = null;
       move.revert();
       look.revert();
       drive.revert();
