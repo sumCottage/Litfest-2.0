@@ -88,12 +88,20 @@ function paintStreet(planes: NodeListOf<HTMLCanvasElement>) {
   let disposed = false;
   facade.src = '/assets/castle/facade.svg';
   stone.src = '/assets/castle/stone.svg';
+  const phone = matchMedia('(max-width: 767px), (pointer: coarse)').matches;
   Promise.all([facade.decode(), stone.decode()]).then(() => {
     if (disposed) return;
     planes.forEach((plane) => {
       const { width, height } = plane;
+      // Keep the same world coordinates with a smaller texture on phones.
+      // The stone plane is the largest surface and spans the entire lane.
+      if (phone && plane.dataset.street === 'ground') {
+        plane.width = 455;
+        plane.height = 2590;
+      }
       const ctx = plane.getContext('2d');
       if (!ctx) return;
+      ctx.setTransform(plane.width / width, 0, 0, plane.height / height, 0, 0);
       plane.style.background = 'none';
       const ground = plane.dataset.street === 'ground';
       const right = plane.dataset.street === 'right';
@@ -136,9 +144,7 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
     const street = world.current!;
     const sky = root.querySelector<HTMLElement>(`.${styles.sky}`)!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const portrait = matchMedia('(max-aspect-ratio: 2/3)');
-    const buildings = street.querySelectorAll<HTMLCanvasElement>('[data-street]');
-    const releaseStreet = paintStreet(buildings);
+    const releaseStreet = paintStreet(street.querySelectorAll<HTMLCanvasElement>('[data-street]'));
     const camera = { travel: 0, turn: 0 };
     const move = createTimeline({ id: 'Clock lane camera', autoplay: false });
     move.add(camera, {
@@ -166,6 +172,8 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
       ease: 'linear', loop: true, autoplay: false,
     });
 
+    let lastWalk = -1;
+    let lastLook = -1;
     cameraRef.current = ({ laneProgress: p, paperProgress, inkReveal }, width, hidden) => {
       const visible = p > 0 && !hidden;
       root.style.visibility = visible ? 'visible' : 'hidden';
@@ -174,6 +182,7 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
       } else if (!drive.paused) { drive.pause(); pinion.pause(); }
       if (!visible) {
         street.style.transform = '';
+        lastWalk = lastLook = -1;
         return;
       }
 
@@ -183,19 +192,21 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
       const edge = `calc(50% - ${half}px - ${open * 75}vmax)`;
       root.style.clipPath = open === 1 || reduced.matches ? 'none'
         : `inset(calc(50% - ${half * 2}px - ${open * 75}vmax) ${edge} round 50% 50% 0 0)`;
-      move.seek(move.duration * (reduced.matches ? 1 : p));
+      // Ink and countdown frames do not need another camera seek or transform.
+      writeRef.current?.(reduced.matches ? Number(paperProgress > 0) : inkReveal);
+      const walk = reduced.matches ? 1 : p;
+      const tilt = reduced.matches ? Number(paperProgress > 0) : paperProgress;
+      if (walk === lastWalk && tilt === lastLook) return;
+      if (walk !== lastWalk) move.seek(move.duration * walk);
+      if (tilt !== lastLook) look.seek(look.duration * tilt);
+      lastWalk = walk;
+      lastLook = tilt;
       // The clock projects left from the right wall. Finish on its normal,
       // 23 units across and 33 units back, at the height of its center.
       const t = camera.turn;
-      look.seek(look.duration * (reduced.matches ? Number(paperProgress > 0) : paperProgress));
       const { pan, glide } = descent;
-      writeRef.current?.(reduced.matches ? Number(paperProgress > 0) : inkReveal);
-      // On phones the dial fills the frame. Dissolve the street into the
-      // moonlight before the near wall crosses the edge of the viewport.
-      const skyFade = easeInOutSine(pan * 1.8);
-      sky.style.opacity = String(1 - skyFade);
-      const opacity = portrait.matches ? 1 - (1 - skyFade) * easeInOutSine((t - 0.32) / 0.34) : 1;
-      buildings.forEach((plane) => { plane.style.opacity = String(opacity); });
+      // Only the sky leaves the frame when the camera tilts toward the road.
+      sky.style.opacity = String(1 - easeInOutSine(pan * 1.8));
       // Track the same point on the road as the camera moves directly above it.
       const x = 12 * t - 9 * glide;
       const y = 10 * t - 9 * glide;
@@ -206,7 +217,9 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
     };
     return () => {
       releaseStreet();
-      cameraRef.current = null;
+      let lastWalk = -1;
+    let lastLook = -1;
+    cameraRef.current = null;
       move.revert();
       look.revert();
       drive.revert();

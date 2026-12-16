@@ -352,6 +352,13 @@ export const CHAPTER_SCROLL_TARGETS: Record<ScrollChapterId, number> = {
   members: 1,
 };
 
+/** Smooth uneven native touch samples at the same rate on 60 and 120 Hz screens. */
+export function followTouchScroll(current: number, target: number, elapsedMs: number) {
+  if (Math.abs(target - current) < 0.5) return target;
+  const blend = -Math.expm1(-Math.min(48, Math.max(0, elapsedMs)) / 36);
+  return current + (target - current) * blend;
+}
+
 // Preserve the pace of the castle approach while adding room for the letter.
 export function sceneFromScroll(fraction: number) {
   const t = clamp01(fraction);

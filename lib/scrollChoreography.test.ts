@@ -6,6 +6,7 @@ import {
   sceneFromScroll,
   scrollFromScene,
   computeNormalizedScrollProgress,
+  followTouchScroll,
   evaluateInkLineReveal,
   evaluateLetterEmergence,
   evaluateScrollChoreography,
@@ -184,4 +185,18 @@ test('clock, overhead view, ink and countdown occur in order in both directions'
   const page = evaluateScrollChoreography(CHAPTER_SCROLL_TARGETS.about);
   assert.equal(page.inkReveal, 1);
   assert.equal(page.chamberDepth, 0);
+});
+
+test('phone camera follows touch without overshooting, including on reversal', () => {
+  const step = followTouchScroll(0, 100, 16);
+  assert.ok(step > 0 && step < 100);
+  const half = followTouchScroll(0, 100, 8);
+  assert.ok(Math.abs(followTouchScroll(half, 100, 8) - step) < 1e-9);
+  let y = step;
+  for (let i = 0; i < 30; i++) {
+    const next = followTouchScroll(y, 0, 16);
+    assert.ok(next >= 0 && next <= y);
+    y = next;
+  }
+  assert.equal(y, 0);
 });

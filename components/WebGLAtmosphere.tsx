@@ -445,6 +445,7 @@ export default function WebGLAtmosphere({
     // frame time so a late refresh doesn't halve the animation rate.
     const ambientInterval = 1000 / (isMobile ? 30 : 60);
     let nextDraw = 0;
+    let lastProgress = -1;
     const renderFrame = () => {
       // Leave the last frame in place while the event reels are on screen.
       if (pausedRef.current || disposed || !isIntersecting || !isPageVisible || contextLost) {
@@ -453,11 +454,17 @@ export default function WebGLAtmosphere({
       }
 
       const now = performance.now();
+      // Prioritize the camera on touch devices. Fog changes slowly enough to
+      // reuse its last frame between draws while the street is moving.
+      const progress = stateRef.current.progress;
+      const moving = isMobile && progress >= 0.5 && progress < 0.68 && progress !== lastProgress;
+      const interval = moving ? 1000 / 12 : ambientInterval;
       if (!isSoftwareGl && !prefersReducedMotion && now + 1 < nextDraw) {
         frameId = window.requestAnimationFrame(renderFrame);
         return;
       }
-      nextDraw = (now - nextDraw >= ambientInterval ? now : nextDraw) + ambientInterval;
+      lastProgress = progress;
+      nextDraw = (now - nextDraw >= interval ? now : nextDraw) + interval;
       const dt = Math.min(0.1, Math.max(0.001, (now - lastTimestamp) / 1000));
       lastTimestamp = now;
 

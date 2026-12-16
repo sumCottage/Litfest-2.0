@@ -66,7 +66,7 @@
 .bracket {
   position: absolute;
   left: 0;
-  top: -19svh;
+  top: calc(1svh - min(20svh, 30vw));
   width: 46svh;
 }
 .case, .face {
@@ -83,13 +83,12 @@
   top: 77.25%;
 }
 .pinion { width: 14.2857%; left: 51.05%; top: 79.107%; }
-@media (max-aspect-ratio: 2/3) {
-  .case { transform: scale(.7); transform-origin: center; }
-  .bracket { top: -13svh; }
-}
-@media (max-aspect-ratio: 4/9) {
-  .case { transform: scale(.58); }
-  .bracket { top: -10.6svh; }
+/* A moving browser toolbar can cross an aspect-ratio breakpoint mid-swipe.
+   Size the dial and its chains continuously against stable viewport units. */
+.case {
+  margin: auto;
+  width: min(26svh, 39vw);
+  height: min(40svh, 60vw);
 }
 
 .letter {

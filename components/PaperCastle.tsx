@@ -17,6 +17,7 @@ const PaperCastle = memo(function PaperCastle({
   useLayoutEffect(() => {
     const root = scene.current;
     if (!root) return;
+    const phone = window.matchMedia('(max-width: 767px), (pointer: coarse)');
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const piece = (name: string) => root.querySelector<HTMLElement>(`[data-paper="${name}"]`)!;
     const build = createTimeline({ id: 'Paper castle assembly', autoplay: false });
@@ -60,7 +61,8 @@ const PaperCastle = memo(function PaperCastle({
       }
       const center = Math.min(1, approach * 2);
       const pan = scale - 1 + center * center * (3 - 2 * center);
-      const ratio = Math.min(devicePixelRatio, 2, 2048 / Math.max(width, height));
+      // Only the moving zoom uses this buffer. Keep the settled cutouts sharp.
+      const ratio = Math.min(devicePixelRatio, phone.matches ? 1.35 : 2, 2048 / Math.max(width, height));
       const w = Math.round(width * ratio), h = Math.round(height * ratio);
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;

@@ -31,6 +31,7 @@ import {
   EVENTS_STADIUM_SRC,
   clamp01,
   computeNormalizedScrollProgress,
+  followTouchScroll,
   sceneFromScroll,
   scrollFromScene,
   easeOutCubic,
@@ -137,16 +138,19 @@ export default function ScrollExperience() {
     }
 
     if (refresh || (from < 0.68 && to >= 0.29)) {
+      const hidden = stage.castleOpacity <= 0.01;
+      laneCamera.current?.(stage, gateWidth.current * stage.castleScale, hidden);
+      if (castleLayerRef.current) {
+        castleLayerRef.current.style.opacity = String(stage.castleOpacity);
+        castleLayerRef.current.style.visibility = hidden ? 'hidden' : 'visible';
+      }
+    }
+    // Skip the hidden castle canvas and title throughout the lane and letter.
+    if (refresh || (from < 0.533 && to >= 0.29)) {
       // 3. Gothic castle artwork emerging through the parting storm, then smoothly zooming into the keep
       // The opaque chamber covers the entire castle once the crossfade ends.
       castleBuildRef.current?.(stage);
       const castleHidden = stage.castleOpacity <= 0.01;
-      if (castleLayerRef.current) {
-        castleLayerRef.current.style.opacity = String(stage.castleOpacity);
-        castleLayerRef.current.style.visibility = castleHidden
-          ? 'hidden'
-          : 'visible';
-      }
       const wrap = castleImageWrapRef.current;
       if (wrap) {
         wrap.style.visibility = stage.laneProgress >= 0.28 || castleHidden ? 'hidden' : 'visible';
@@ -154,7 +158,6 @@ export default function ScrollExperience() {
           ? 'none'
           : `translateY(${stage.castleOffsetYPercent}%) scale(${stage.castleScale})`;
       }
-      laneCamera.current?.(stage, gateWidth.current * stage.castleScale, castleHidden);
 
       // 4. Literary Club crest crowning the castle sky (pure GPU transform/opacity, zero visibility churn)
       if (crestWrapRef.current) {
@@ -434,8 +437,8 @@ export default function ScrollExperience() {
     return () => window.removeEventListener('pointermove', handlePointerMove);
   }, []);
 
-  // Use Lenis's frame on desktop and native scroll events on touch screens.
-  // Adding another animation frame or damping pass makes the scene trail input.
+  // Keep native touch scrolling. Interpolate only the fixed camera, leaving
+  // Lenis, reduced motion and the normal-flow sections on their own clocks.
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
@@ -454,13 +457,36 @@ export default function ScrollExperience() {
         : null;
     lenisRef.current = lenis;
 
+    let cameraFrame = 0;
+    let lastFrame = 0;
+    const followCamera = (now: number) => {
+      cameraFrame = 0;
+      if (!scrollEnabledRef.current || document.hidden) return;
+      const distance = Math.max(1, runwayHeightRef.current - stageHeightRef.current);
+      const target = Math.max(0, Math.min(distance, window.scrollY));
+      const current = scrollFromScene(progressRef.current) * distance;
+      const y = followTouchScroll(current, target, lastFrame ? now - lastFrame : 16);
+      lastFrame = now;
+      const progress = sceneFromScroll(y / distance);
+      if (progress !== progressRef.current) applyScrollProgress(progress);
+      if (y !== target) cameraFrame = requestAnimationFrame(followCamera);
+    };
+
     const onScroll = () => {
       if (!scrollEnabledRef.current) return;
-      // Use Lenis's fractional scroll position on high-refresh displays.
       const y = lenis?.isScrolling === 'smooth' ? lenis.animatedScroll : window.scrollY;
       const progress = sceneFromScroll(
         computeNormalizedScrollProgress(y, runwayHeightRef.current, stageHeightRef.current),
       );
+      if (isTouchOrMobile && !prefersReducedMotion && progress < 0.74 && progressRef.current < 0.74) {
+        if (!cameraFrame) {
+          lastFrame = 0;
+          cameraFrame = requestAnimationFrame(followCamera);
+        }
+        return;
+      }
+      cancelAnimationFrame(cameraFrame);
+      cameraFrame = 0;
       // Events and Members still move after the runway reaches its end.
       if (progress !== progressRef.current || progress === 1) {
         applyScrollProgress(progress);
@@ -484,6 +510,7 @@ export default function ScrollExperience() {
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
+      cancelAnimationFrame(cameraFrame);
       runwayObserver.disconnect();
       window.removeEventListener('scroll', onScroll);
       if (lenis) {
