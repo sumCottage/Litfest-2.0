@@ -237,7 +237,7 @@ export default function ScrollExperience() {
     const eventsTop = isDesktopRef.current && nearEvents
       ? desktopEventsWrapRef.current?.getBoundingClientRect().top ?? Infinity
       : Infinity;
-    const stage = evaluateScrollChoreography(rawProgress);
+    const stage = evaluateScrollChoreography(rawProgress, undefined, !isDesktopRef.current);
     // The portal, title and About layers have settled by the end of Act IV.
     if (refreshLayout || stage.progress < 0.75 || progressRef.current < 0.75) {
       updateEarlyLayers(stage, previous, refreshLayout);

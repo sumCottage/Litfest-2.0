@@ -499,21 +499,31 @@ body.snitch-cursor-active * {
   left: 50%;
   transform: translate(-50%, -50%);
   overflow: clip;
+}
+
+/* Keep the sky outside the perspective layer that flattens after assembly. */
+.paper-folds {
   perspective: 1600px;
 }
 
 /* Flatten the finished cutouts before the camera zooms. */
-.paper-assembled .paper-stage {
+.paper-assembled .paper-folds {
   perspective: none;
 }
 
-.paper-assembled [data-paper] {
+.paper-assembled .paper-folds [data-paper] {
   transform: none !important;
 }
 
 .paper-stage [data-paper="sky"] {
   object-fit: cover;
   object-position: 50% 12%;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .paper-stage [data-paper="sky"] {
+    mask-image: linear-gradient(transparent, black 8%);
+  }
 }
 
 .gilded-page {

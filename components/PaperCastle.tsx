@@ -5,6 +5,8 @@ import { createTimeline } from 'animejs';
 import { memo, useLayoutEffect, useRef, type RefObject } from 'react';
 import { CASTLE_PIECES, type ScrollStageValues } from '@/lib/scrollChoreography';
 
+const [sky, ...cutouts] = CASTLE_PIECES;
+
 export type CastleBuild = (stage: ScrollStageValues) => void;
 
 const PaperCastle = memo(function PaperCastle({
@@ -90,6 +92,14 @@ const PaperCastle = memo(function PaperCastle({
         if (part.name === 'sky') {
           const skyHeight = artWidth / 1.6;
           context.drawImage(part.image, 0, (artHeight - skyHeight) * 0.12, artWidth, skyHeight);
+          // Match the portrait sky blend on the first frame of the cached zoom.
+          if (phone.matches) {
+            const horizon = context.createLinearGradient(0, 0, 0, artHeight * 0.08);
+            horizon.addColorStop(0, '#102a34');
+            horizon.addColorStop(1, '#102a3400');
+            context.fillStyle = horizon;
+            context.fillRect(0, 0, artWidth, artHeight * 0.08);
+          }
         } else {
           context.drawImage(part.image, part.x * artWidth / 1600, part.y * artHeight / 1000,
             part.width * artWidth / 1600, part.height * artHeight / 1000);
@@ -159,16 +169,21 @@ const PaperCastle = memo(function PaperCastle({
     <div ref={scene} role="img" aria-label="A layered paper castle beneath a golden moon"
       className="paper-scene absolute inset-0 overflow-hidden">
       <div className="paper-stage">
-        {CASTLE_PIECES.map(({ name, x, y, width, height }) => (
-          <Image key={name} data-paper={name} alt="" unoptimized loading="eager"
-            src={`/assets/castle/${name}.webp`} width={width} height={height}
-            className="absolute origin-bottom"
-            style={{
-              left: `${x / 16}%`, top: `${y / 10}%`,
-              width: `${width / 16}%`, height: `${height / 10}%`,
-            }}
-          />
-        ))}
+        <Image data-paper="sky" alt="" unoptimized loading="eager"
+          src="/assets/castle/sky.webp" width={sky.width} height={sky.height}
+          className="absolute inset-0 h-full w-full" />
+        <div className="paper-folds absolute inset-0">
+          {cutouts.map(({ name, x, y, width, height }) => (
+            <Image key={name} data-paper={name} alt="" unoptimized loading="eager"
+              src={`/assets/castle/${name}.webp`} width={width} height={height}
+              className="absolute origin-bottom"
+              style={{
+                left: `${x / 16}%`, top: `${y / 10}%`,
+                width: `${width / 16}%`, height: `${height / 10}%`,
+              }}
+            />
+          ))}
+        </div>
       </div>
       <canvas hidden aria-hidden="true" className="paper-scene absolute left-0 top-0 h-full w-full max-w-none origin-top-left" />
     </div>

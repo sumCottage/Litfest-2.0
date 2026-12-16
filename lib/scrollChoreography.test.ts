@@ -200,3 +200,17 @@ test('mobile camera retains fractional movement at 60 Hz through a reversal', ()
     }
   }
 });
+
+test('mobile sky stays fixed through assembly and meets the gate zoom without a jump', () => {
+  const end = evaluateScrollChoreography(0.5);
+  for (let i = 290; i <= 500; i++) {
+    const frame = evaluateScrollChoreography(i / 1000, undefined, true);
+    assert.equal(frame.castleScale, end.castleScale);
+    assert.equal(frame.castleOffsetYPercent, 0);
+  }
+  for (const progress of [0.5, 0.50001, 0.516, 0.533]) {
+    assert.deepEqual(evaluateScrollChoreography(progress, undefined, true),
+      evaluateScrollChoreography(progress));
+  }
+  assert.ok(evaluateScrollChoreography(0.32).castleScale > end.castleScale);
+});

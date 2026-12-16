@@ -156,6 +156,7 @@ export function computeNormalizedScrollProgress(
 export function evaluateScrollChoreography(
   rawProgress: number,
   maxZoomScale = 24,
+  fixedCastleIntro = false,
 ): ScrollStageValues {
   const progress = clamp01(rawProgress);
 
@@ -200,7 +201,9 @@ export function evaluateScrollChoreography(
   const paperProgress = remap(progress, 0.582, 0.61, 0, 1);
   const chamberDepth = easeInOutSine(remap(progress, 0.65, 0.68, 0, 1));
   const castleOpacity = chamberDepth === 1 ? 0 : castleEnter;
-  const settle = easeOutCubic(remap(progress, 0.29, 0.49, 0, 1));
+  // On narrow screens, lock the sky at its final framing while the towers
+  // unfold. The first swipe then picks up at exactly the same scale.
+  const settle = fixedCastleIntro ? 1 : easeOutCubic(remap(progress, 0.29, 0.49, 0, 1));
   const castleScale = (1.18 - 0.16 * settle) * 10 ** castleZoomProgress;
   const castleOffsetYPercent = 4 * (1 - settle);
 
