@@ -225,6 +225,14 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
       className={`snitch-cursor ${!isDesktopPointer ? 'snitch-mobile' : ''}`}
       aria-hidden="true"
     >
+      <SnitchArtwork />
+    </div>
+  );
+}
+
+export function SnitchArtwork() {
+  return (
+    <>
       <div className="snitch-cursor-aura" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -250,6 +258,6 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
         className="snitch-layer snitch-orb-img"
         draggable={false}
       />
-    </div>
+    </>
   );
 }

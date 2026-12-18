@@ -188,8 +188,11 @@ test('clock, overhead view, ink and countdown occur in order in both directions'
 
 test('mobile camera retains fractional movement at 60 Hz through a reversal', () => {
   const distance = 8200;
-  for (const key of ['castleZoomProgress', 'laneProgress', 'paperProgress', 'inkReveal'] as const) {
-    const start = { castleZoomProgress: 0.06, laneProgress: 0.22, paperProgress: 0.42, inkReveal: 0.55 }[key];
+  for (const key of ['castleZoomProgress', 'laneProgress', 'paperProgress', 'inkReveal', 'chamberDepth', 'mapProgress'] as const) {
+    const start = scrollFromScene({
+      castleZoomProgress: 0.515, laneProgress: 0.55, paperProgress: 0.59,
+      inkReveal: 0.625, chamberDepth: 0.665, mapProgress: 0.667,
+    }[key]);
     const values = Array.from({ length: 121 }, (_, i) => {
       const y = distance * start + (i <= 60 ? i : 120 - i) * 0.5;
       return evaluateScrollChoreography(sceneFromScroll(computeNormalizedScrollProgress(y, distance + 844, 844)))[key];
@@ -231,4 +234,17 @@ test('mobile gate clears before lane travel and the camera still reaches the clo
     previous = frame;
   }
   assert.equal(previous.laneWalk, 1);
+});
+
+test('the parchment map follows the completed letter and clears for the countdown', () => {
+  for (let i = 650; i <= 680; i++) {
+    const stage = evaluateScrollChoreography(i / 1000);
+    assert.equal(stage.inkReveal, 1);
+    assert.equal(stage.plaqueReveal, 0);
+  }
+  assert.equal(evaluateScrollChoreography(0.65).mapProgress, 0);
+  assert.ok(scrollFromScene(0.68) - scrollFromScene(0.65) >= 0.28);
+  assert.equal(evaluateScrollChoreography(0.70).mapProgress, 1);
+  assert.equal(evaluateScrollChoreography(0.68).chamberDepth, 1);
+  assert.equal(evaluateScrollChoreography(0.72).plaqueReveal, 1);
 });

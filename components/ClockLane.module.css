@@ -39,10 +39,18 @@
   background-position: 0 0, 30svh bottom;
 }
 .near {
-  width: 23svh;
+  /* One extra texture pixel overlaps the next panel to cover rounding. */
+  width: calc(23svh * 174 / 173);
+  transform-origin: 11.5svh center;
   left: -11.5svh;
-  background-image: linear-gradient(90deg,transparent,#03161b66),url('/assets/castle/facade.svg');
+  background-image: url('/assets/castle/facade.svg');
+  background-position: calc(var(--shift, 0svh) - var(--slice)) bottom;
 }
+.right.near { --shift: 30svh; }
+.near[data-panel="0"] { --slice: 0svh; }
+.near[data-panel="1"] { --slice: 23svh; }
+.near[data-panel="2"] { --slice: 46svh; }
+.near[data-panel="3"] { --slice: 69svh; }
 .paving {
   position: absolute;
   width: 64svh;

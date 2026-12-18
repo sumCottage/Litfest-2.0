@@ -19,6 +19,7 @@ import IlluminatedIntro from '@/components/IlluminatedIntro';
 import ClockLane, { type LaneCamera } from './ClockLane';
 import PaperCastle, { type CastleBuild } from '@/components/PaperCastle';
 import ElysiumTitle from '@/components/ElysiumTitle';
+import ParchmentMap, { type DrawMap } from './ParchmentMap';
 import AboutPlaque from '@/components/AboutPlaque';
 import WhoAreWeSection from '@/components/WhoAreWeSection';
 import MeetOurMembersSection from '@/components/members/MeetOurMembersSection';
@@ -50,6 +51,7 @@ export default function ScrollExperience() {
   const introComplete = intro === 'done';
   const finishIntro = useCallback(() => setIntro('done'), []);
   const startIntro = useCallback(() => setIntro('playing'), []);
+  const [mapActive, setMapActive] = useState(false);
   const [showAtmosphere, setShowAtmosphere] = useState(false);
   const [isDesktop, setIsDesktop] = useState<boolean>(false);
   // Refs for GPU compositor-only DOM updates (zero React setState on scroll/60fps loop)
@@ -74,6 +76,7 @@ export default function ScrollExperience() {
   const subtitleWrapRef = useRef<HTMLDivElement | null>(null);
   const scrollEnabledRef = useRef(introComplete);
   const progressFillRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<DrawMap | null>(null);
   const chamberHallRef = useRef<HTMLDivElement | null>(null);
   const plaqueLayerRef = useRef<HTMLDivElement | null>(null);
   const plaqueCardRef = useRef<HTMLDivElement | null>(null);
@@ -137,7 +140,9 @@ export default function ScrollExperience() {
       }
     }
 
-    if (refresh || (from < 0.68 && to >= 0.29)) {
+    // The letter stays still while the map rises. Update it only when entering
+    // or leaving this interval, including jumps that skip the whole scene.
+    if (refresh || (from < 0.68 && to >= 0.29 && (from < 0.65 || to >= 0.68))) {
       const hidden = stage.castleOpacity <= 0.01;
       laneCamera.current?.(stage, gateWidth.current * stage.castleScale, hidden);
       if (castleLayerRef.current && (refresh || from < 0.41 || to >= 0.65)) {
@@ -202,11 +207,15 @@ export default function ScrollExperience() {
 
     if (!refresh && to <= 0.65) return;
 
-    // 7. ACT IV: Emerald gothic sanctuary backdrop, countdown
+    if (refresh || from < 0.70) {
+      mapRef.current?.(stage.mapProgress, refresh ? runwayHeightRef.current - stageHeightRef.current : undefined);
+    }
+    const onMap = stage.mapProgress > 0 && stage.mapProgress < 1;
+    if (refresh || onMap !== (previous > 0.65 && previous < 0.70)) setMapActive(onMap);
+    if (!refresh && from >= 0.65 && to < 0.68) return;
     if (chamberHallRef.current) {
-      chamberHallRef.current.style.opacity = String(stage.chamberDepth);
       chamberHallRef.current.style.visibility =
-        stage.chamberDepth <= 0.01 ? 'hidden' : 'visible';
+        stage.chamberDepth === 1 ? 'visible' : 'hidden';
     }
     if (plaqueLayerRef.current) {
       plaqueLayerRef.current.style.opacity = String(stage.plaqueReveal);
@@ -476,23 +485,10 @@ export default function ScrollExperience() {
       }
     };
 
-    let pending = false;
-    const flushScroll = () => {
-      pending = false;
-      gsap.ticker.remove(flushScroll);
-      renderScroll();
-    };
-    const onScroll = () => {
-      if (!isTouchOrMobile || prefersReducedMotion) {
-        renderScroll();
-      } else if (!pending) {
-        pending = true;
-        gsap.ticker.add(flushScroll);
-      }
-    };
-
-    if (lenis) lenis.on('scroll', onScroll);
-    else window.addEventListener('scroll', onScroll, { passive: true });
+    // Native scroll events already run before paint. Forward the latest position
+    // directly rather than waiting for the next 60 Hz GSAP tick on fast screens.
+    if (lenis) lenis.on('scroll', renderScroll);
+    else window.addEventListener('scroll', renderScroll, { passive: true });
 
     // Re-measure svh units when the actual runway changes, outside the frame loop.
     const runwayObserver = new ResizeObserver(syncScrollFromViewport);
@@ -510,13 +506,12 @@ export default function ScrollExperience() {
       document.removeEventListener('visibilitychange', handleVisibility);
       runwayObserver.disconnect();
       if (isTouchOrMobile) {
-        gsap.ticker.remove(flushScroll);
         gsap.ticker.fps(0); // Restore GSAP's default display-driven cadence.
         engine.fps = previousFps;
       }
-      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scroll', renderScroll);
       if (lenis) {
-        lenis.off('scroll', onScroll);
+        lenis.off('scroll', renderScroll);
         lenis.destroy();
       }
       lenisRef.current = null;
@@ -712,7 +707,7 @@ export default function ScrollExperience() {
       <main
         inert={!introComplete}
         ref={runwayRef}
-        className="relative h-[calc(1020svh_+_50lvh)] md:h-[calc(850svh_+_50vh)] w-full"
+        className="relative h-[calc(1430svh_+_50lvh)] md:h-[calc(1210svh_+_50vh)] w-full"
         data-testid="scroll-runway"
       >
         {/* Fixed viewport stage locked to 100lvh on mobile (prevents URL-bar resize jumps & bottom gaps) */}
@@ -773,7 +768,7 @@ export default function ScrollExperience() {
 
           {/* LAYER 4: Three.js WebGL Volumetric Storm Fog, Lightning & Silver Ash */}
           {showAtmosphere && <WebGLAtmosphere
-            paused={(!introComplete && introCovered) || activeChapter === 'events' || activeChapter === 'members'}
+            paused={mapActive || (!introComplete && introCovered) || activeChapter === 'events' || activeChapter === 'members'}
             stateRef={atmosphereStateRef}
           />}
 
@@ -802,7 +797,7 @@ export default function ScrollExperience() {
           <div
             ref={chamberHallRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-14 overflow-hidden bg-[#040d0e] opacity-0 invisible"
+            className="pointer-events-none absolute inset-0 z-14 overflow-hidden bg-[#040d0e] invisible"
           >
             <Image
               src="/assets/webp/about-chamber-bg.webp"
@@ -822,6 +817,8 @@ export default function ScrollExperience() {
               }}
             />
           </div>
+
+          <ParchmentMap drawRef={mapRef} />
 
           {/* LAYER 5C: ACT IV — Emerald countdown */}
           <div

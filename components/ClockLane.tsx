@@ -108,14 +108,19 @@ function paintStreet(planes: NodeListOf<HTMLCanvasElement>) {
       const right = plane.dataset.street === 'right';
       const near = plane.classList.contains(styles.near);
       const tileWidth = ground ? 180 : 692;
-      const offset = (right ? 226 : 0) + Number(plane.dataset.panel ?? 0) * 173;
+      // Each near panel continues the previous slice of the same facade.
+      const start = Number(plane.dataset.panel ?? 0) * 173;
+      const offset = (right ? 226 : 0) - start;
       const tileHeight = ground ? 100 : height;
-      for (let x = offset % tileWidth - tileWidth; x < width; x += tileWidth) {
-        for (let y = 0; y < height; y += tileHeight) {
-          ctx.drawImage(ground ? stone : facade, x, y, tileWidth, tileHeight);
-        }
-      }
-      const shade = ctx.createLinearGradient(0, 0, width, 0);
+      // A single pattern fill avoids antialiased seams at fractional tile edges.
+      const texture = ground ? stone : facade;
+      const pattern = ctx.createPattern(texture, 'repeat');
+      if (!pattern) return;
+      pattern.setTransform(new DOMMatrix().translate(offset, 0)
+        .scale(tileWidth / texture.naturalWidth, tileHeight / texture.naturalHeight));
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, width, height);
+      const shade = ctx.createLinearGradient(-start, 0, near ? tileWidth - start : width, 0);
       shade.addColorStop(0, ground ? '#05161bdf' : near ? 'transparent' : '#09272fdd');
       shade.addColorStop(ground ? 0.33 : 0.74, 'transparent');
       if (ground) shade.addColorStop(0.67, 'transparent');
@@ -238,7 +243,7 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
       <div className={styles.world} ref={world}>
         <canvas width={650} height={3700} data-street="ground" className={styles.paving} />
         {['left', 'right'].map((side) => [0, 1, 2, 3].map((panel) => (
-          <canvas key={panel} width={173} height={825} data-street={side} data-panel={panel}
+          <canvas key={side + panel} width={174} height={825} data-street={side} data-panel={panel}
             className={`${styles[side]} ${styles.near}`}
             style={{ transform: `translate3d(${side === 'left' ? -32 : 32}svh,0,${-80.5 + 23 * panel}svh) rotateY(-90deg)` }} />
         )))}

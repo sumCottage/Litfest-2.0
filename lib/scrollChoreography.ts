@@ -58,6 +58,8 @@ export interface ScrollStageValues {
   subtitleReveal: number;
   /** WebGL mist vortex intensity [0, 1] peaking during the keyhole rush and castle dive */
   mistVortex: number;
+  /** Parchment entry, route, frame, caption and exit. */
+  mapProgress: number;
   /** Deep emerald castle-interior sanctuary atmosphere progress [0, 1] */
   chamberDepth: number;
   /** Reveal progress [0, 1] for the carved emerald About plaque */
@@ -205,6 +207,7 @@ export function evaluateScrollChoreography(
   const gateOpen = easeInOutSine(remap(laneProgress, 0.06, mobileCastle ? 0.18 : 0.28, 0, 1));
   const laneWalk = mobileCastle ? remap(laneProgress, 0.18, 1, 0, 1) : laneProgress;
   const paperProgress = remap(progress, 0.582, 0.61, 0, 1);
+  const mapProgress = remap(progress, 0.65, 0.70, 0, 1);
   const chamberDepth = easeInOutSine(remap(progress, 0.65, 0.68, 0, 1));
   const castleOpacity = chamberDepth === 1 ? 0 : castleEnter;
   // On narrow screens, lock the sky at its final framing while the towers
@@ -229,8 +232,8 @@ export function evaluateScrollChoreography(
   const subtitleReveal = clamp01(subtitleIn * (1 - subtitleExit));
 
   // Bring in the countdown after the reader leaves the parchment.
-  const plaqueIn = easeInOutSine(remap(progress, 0.66, 0.70, 0, 1));
-  const plaqueExit = easeInOutSine(remap(progress, 0.70, 0.75, 0, 1));
+  const plaqueIn = easeInOutSine(remap(progress, 0.68, 0.70, 0, 1));
+  const plaqueExit = easeInOutSine(remap(progress, 0.72, 0.745, 0, 1));
   const plaqueReveal = clamp01(plaqueIn * (1 - plaqueExit));
   const plaqueOffsetY = ((1 - plaqueIn) * 36 - plaqueExit * 28) || 0;
 
@@ -284,6 +287,7 @@ export function evaluateScrollChoreography(
     elysiumOffsetY,
     subtitleReveal,
     mistVortex,
+    mapProgress,
     chamberDepth,
     plaqueReveal,
     plaqueOffsetY,
@@ -363,18 +367,23 @@ export const CHAPTER_SCROLL_TARGETS: Record<ScrollChapterId, number> = {
   members: 1,
 };
 
-// Preserve the pace of the castle approach while adding room for the letter.
+// Keep navigation and touch scrolling on the same piecewise-linear scale.
+// The map gets most of four screens, with a shorter handoff to the countdown.
 export function sceneFromScroll(fraction: number) {
   const t = clamp01(fraction);
-  if (t <= 0.35) return remap(t, 0, 0.35, 0.50, 0.58);
-  if (t <= 0.65) return remap(t, 0.35, 0.65, 0.58, 0.65);
-  return t;
+  if (t <= 0.245) return remap(t, 0, 0.245, 0.50, 0.58);
+  if (t <= 0.46) return remap(t, 0.245, 0.46, 0.58, 0.65);
+  if (t <= 0.75) return remap(t, 0.46, 0.75, 0.65, 0.68);
+  if (t <= 0.81) return remap(t, 0.75, 0.81, 0.68, 0.70);
+  return remap(t, 0.81, 1, 0.70, 1);
 }
 
 export function scrollFromScene(progress: number) {
-  if (progress <= 0.58) return remap(progress, 0.50, 0.58, 0, 0.35);
-  if (progress <= 0.65) return remap(progress, 0.58, 0.65, 0.35, 0.65);
-  return clamp01(progress);
+  if (progress <= 0.58) return remap(progress, 0.50, 0.58, 0, 0.245);
+  if (progress <= 0.65) return remap(progress, 0.58, 0.65, 0.245, 0.46);
+  if (progress <= 0.68) return remap(progress, 0.65, 0.68, 0.46, 0.75);
+  if (progress <= 0.70) return remap(progress, 0.68, 0.70, 0.75, 0.81);
+  return remap(progress, 0.70, 1, 0.81, 1);
 }
 
 /**
