@@ -20,6 +20,7 @@ export type ScrollInteractionState =
 interface EventsSectionProps {
   sectionRef: React.RefObject<HTMLDivElement | null>;
   onScrollModalChange?: (isOpenOrAnimating: boolean) => void;
+  onPaperAudioChange?: (playing: boolean) => void;
   onMount?: () => void;
   compact?: boolean;
 }
@@ -41,6 +42,7 @@ function getPaperSize() {
 export default function EventsSection({
   sectionRef,
   onScrollModalChange,
+  onPaperAudioChange,
   onMount,
   compact = false,
 }: EventsSectionProps) {
@@ -56,6 +58,30 @@ export default function EventsSection({
   const detailsRef = useRef<HTMLDivElement | null>(null);
   const topRollerGrainRef = useRef<HTMLDivElement | null>(null);
   const bottomRollerGrainRef = useRef<HTMLDivElement | null>(null);
+  const paperAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const paperAudioChangeRef = useRef(onPaperAudioChange);
+
+  useEffect(() => {
+    paperAudioChangeRef.current = onPaperAudioChange;
+  }, [onPaperAudioChange]);
+
+  useEffect(() => {
+    const audio = new Audio('/paper.mp3');
+    audio.preload = 'auto';
+    audio.volume = 1;
+    audio.load();
+    const handleEnded = () => paperAudioChangeRef.current?.(false);
+    audio.addEventListener('ended', handleEnded);
+    paperAudioRef.current = audio;
+    return () => {
+      audio.removeEventListener('ended', handleEnded);
+      paperAudioChangeRef.current?.(false);
+      audio.pause();
+      audio.src = '';
+      paperAudioRef.current = null;
+    };
+  }, []);
 
   const isLocked = interactionState !== 'ALL_SCROLLS_CLOSED';
 
@@ -228,13 +254,27 @@ export default function EventsSection({
       }, rollStart);
     }
 
+    const playPaper = () => {
+      const audio = paperAudioRef.current;
+      if (!audio) return;
+      audio.currentTime = 0;
+      paperAudioChangeRef.current?.(true);
+      audio.play().catch(() => {
+        paperAudioChangeRef.current?.(false);
+      });
+    };
+
     if (!closing) {
       timeline.call(() => setInteractionState('SCROLL_MOVING_TO_FOREGROUND'), 1);
-      timeline.call(() => setInteractionState('SCROLL_UNROLLING'), rollStart);
+      timeline.call(() => {
+        setInteractionState('SCROLL_UNROLLING');
+        playPaper();
+      }, rollStart);
     }
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       timeline.complete();
+      if (!closing) playPaper();
     } else {
       // Apply the slot geometry before the first paint, including delayed tracks.
       timeline.init().play();

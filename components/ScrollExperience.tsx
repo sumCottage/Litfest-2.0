@@ -13,6 +13,7 @@ import Lenis from 'lenis';
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
 import { isCoarsePointerOrMobile } from '@/hooks/use-mobile';
+import { useCastleAudio } from '@/hooks/useCastleAudio';
 import type { AtmosphereRuntimeState } from '@/components/WebGLAtmosphere';
 import AlohomoraTitle, { type AlohomoraTitleHandle } from '@/components/AlohomoraTitle';
 import Preloader from '@/components/Preloader';
@@ -49,6 +50,7 @@ export default function ScrollExperience() {
   const introComplete = intro === 'done';
   const finishIntro = useCallback(() => setIntro('done'), []);
   const startIntro = useCallback(() => setIntro('playing'), []);
+  const { setCastleEntered, setCastleDucked } = useCastleAudio(introComplete);
   const [mapActive, setMapActive] = useState(false);
   const [showAtmosphere, setShowAtmosphere] = useState(false);
   const [isDesktop, setIsDesktop] = useState<boolean>(false);
@@ -205,6 +207,7 @@ export default function ScrollExperience() {
     const previous = progressRef.current;
     let chapter: ScrollChapterId | undefined;
     if (rawProgress >= MAP_END) {
+      setCastleEntered(true);
       const y = window.scrollY;
       const { members, events } = chapterStarts.current;
       chapter = y >= members ? 'members' : y >= events ? 'events' : 'who';
@@ -212,6 +215,7 @@ export default function ScrollExperience() {
       if (!refreshLayout && previous >= MAP_END && chapter === activeChapterRef.current) return;
     }
     const stage = evaluateScrollChoreography(rawProgress, undefined, !isDesktopRef.current);
+    setCastleEntered(stage.gateOpen > 0 || stage.progress >= 0.58);
     // The portal, title and About layers have settled by the end of Act IV.
     if (refreshLayout || stage.progress < MAP_END || previous < MAP_END) {
       updateEarlyLayers(stage, previous, refreshLayout);
@@ -241,7 +245,7 @@ export default function ScrollExperience() {
       activeChapterRef.current = resolvedChapter;
       setActiveChapter(resolvedChapter);
     }
-  }, [updateEarlyLayers]);
+  }, [updateEarlyLayers, setCastleEntered]);
 
   // The camera can play the opening without adding it to browser scroll history.
   const travelIntro = useCallback((progress: number) => {
@@ -691,6 +695,7 @@ export default function ScrollExperience() {
             <EventsSection
               sectionRef={eventsLayerRef}
               onScrollModalChange={handleScrollModalChange}
+              onPaperAudioChange={setCastleDucked}
               onMount={syncScrollFromViewport}
               compact={!isDesktop}
             />

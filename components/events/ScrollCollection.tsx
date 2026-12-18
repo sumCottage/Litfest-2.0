@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { animate, createTimeline, createScope, onScroll, stagger } from 'animejs';
 import type { ElysiumEventItem } from '@/data/eventsData';
 import EventScroll from './EventScroll';
@@ -106,6 +106,61 @@ export default function ScrollCollection({
     });
     return () => scope.revert();
   }, []);
+
+  useEffect(() => {
+    const container = route.current?.parentElement;
+    if (!container) return;
+
+    const arrivals = Array.from(container.querySelectorAll<HTMLElement>('[data-arrival]'));
+    if (!arrivals.length) return;
+
+    const popTemplate = new Audio('/pop.wav');
+    popTemplate.preload = 'auto';
+    popTemplate.load();
+
+    const revealed = new Set<HTMLElement>();
+    let rafId: number | null = null;
+
+    const playPop = () => {
+      const pop = popTemplate.cloneNode(true) as HTMLAudioElement;
+      pop.volume = 0.85;
+      pop.play().catch(() => {});
+    };
+
+    const checkArrivals = () => {
+      rafId = null;
+      const vh = window.innerHeight;
+      for (const el of arrivals) {
+        const rect = el.getBoundingClientRect();
+        const opacity = Number.parseFloat(getComputedStyle(el).opacity);
+        const isVisible = rect.top < vh && rect.bottom > 0 && opacity >= 0.15;
+
+        if (isVisible) {
+          if (!revealed.has(el)) {
+            revealed.add(el);
+            playPop();
+          }
+        } else if (opacity < 0.05) {
+          revealed.delete(el);
+        }
+      }
+    };
+
+    const scheduleCheck = () => {
+      if (rafId === null) {
+        rafId = requestAnimationFrame(checkArrivals);
+      }
+    };
+
+    window.addEventListener('scroll', scheduleCheck, { passive: true });
+    scheduleCheck();
+
+    return () => {
+      window.removeEventListener('scroll', scheduleCheck);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      popTemplate.src = '';
+    };
+  }, [events.length]);
 
   return (
     <div className={styles.map}>
