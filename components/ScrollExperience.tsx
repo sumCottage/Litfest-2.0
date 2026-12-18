@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import gsap from 'gsap';
 import { engine } from 'animejs';
+import eventMap from './events/EventMap.module.css';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 
@@ -20,8 +21,6 @@ import ClockLane, { type LaneCamera } from './ClockLane';
 import PaperCastle, { type CastleBuild } from '@/components/PaperCastle';
 import ElysiumTitle from '@/components/ElysiumTitle';
 import ParchmentMap, { type DrawMap } from './ParchmentMap';
-import AboutPlaque from '@/components/AboutPlaque';
-import WhoAreWeSection from '@/components/WhoAreWeSection';
 import MeetOurMembersSection from '@/components/members/MeetOurMembersSection';
 import Footer from '@/components/Footer';
 import SnitchCursor from '@/components/SnitchCursor';
@@ -29,11 +28,10 @@ import TopNavBar from '@/components/TopNavBar';
 import {
   CHAPTER_SCROLL_TARGETS,
   EVENTS_STADIUM_SRC,
-  clamp01,
+  MAP_END,
   computeNormalizedScrollProgress,
   sceneFromScroll,
   scrollFromScene,
-  easeOutCubic,
   evaluateScrollChoreography,
   type ScrollChapterId,
 } from '@/lib/scrollChoreography';
@@ -57,9 +55,9 @@ export default function ScrollExperience() {
   // Refs for GPU compositor-only DOM updates (zero React setState on scroll/60fps loop)
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const desktopEventsWrapRef = useRef<HTMLDivElement | null>(null);
-  const mobileEventsTransitionRef = useRef<HTMLDivElement | null>(null);
-  const mobileMembersWrapRef = useRef<HTMLDivElement | null>(null);
+  const connectorRef = useRef<HTMLDivElement>(null);
+  const chapterStarts = useRef({ events: Infinity, members: Infinity });
+  const eventsWrapRef = useRef<HTMLDivElement | null>(null);
   const membersSectionRef = useRef<HTMLElement | null>(null);
   const isDesktopRef = useRef<boolean>(false);
   const alohomoraPortalRef = useRef<AlohomoraTitleHandle | null>(null);
@@ -77,14 +75,6 @@ export default function ScrollExperience() {
   const scrollEnabledRef = useRef(introComplete);
   const progressFillRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<DrawMap | null>(null);
-  const chamberHallRef = useRef<HTMLDivElement | null>(null);
-  const plaqueLayerRef = useRef<HTMLDivElement | null>(null);
-  const plaqueCardRef = useRef<HTMLDivElement | null>(null);
-  const whoLayerRef = useRef<HTMLDivElement | null>(null);
-  const whoCardRef = useRef<HTMLDivElement | null>(null);
-  const whoTextRef = useRef<HTMLDivElement | null>(null);
-  const eventsBgRef = useRef<HTMLDivElement | null>(null);
-  const eventsBgWrapRef = useRef<HTMLDivElement | null>(null);
   const eventsLayerRef = useRef<HTMLDivElement | null>(null);
 
   const lenisRef = useRef<Lenis | null>(null);
@@ -92,7 +82,6 @@ export default function ScrollExperience() {
   const progressRef = useRef<number>(0);
   const runwayHeightRef = useRef(0);
   const stageHeightRef = useRef(0);
-  const mobileMembersYRef = useRef(Infinity);
   const [introCovered, setIntroCovered] = useState(true);
 
   // Shared mutable state read directly by the WebGL shader loop
@@ -142,7 +131,7 @@ export default function ScrollExperience() {
 
     // The letter stays still while the map rises. Update it only when entering
     // or leaving this interval, including jumps that skip the whole scene.
-    if (refresh || (from < 0.68 && to >= 0.29 && (from < 0.65 || to >= 0.68))) {
+    if (refresh || (from < MAP_END && to >= 0.29 && (from < 0.65 || to >= MAP_END))) {
       const hidden = stage.castleOpacity <= 0.01;
       laneCamera.current?.(stage, gateWidth.current * stage.castleScale, hidden);
       if (castleLayerRef.current && (refresh || from < 0.41 || to >= 0.65)) {
@@ -153,7 +142,6 @@ export default function ScrollExperience() {
     // Skip the hidden castle canvas and title throughout the lane and letter.
     if (refresh || (from < 0.533 && to >= 0.29)) {
       // 3. Gothic castle artwork emerging through the parting storm, then smoothly zooming into the keep
-      // The opaque chamber covers the entire castle once the crossfade ends.
       castleBuildRef.current?.(stage);
       const castleHidden = stage.castleOpacity <= 0.01;
       const wrap = castleImageWrapRef.current;
@@ -207,48 +195,25 @@ export default function ScrollExperience() {
 
     if (!refresh && to <= 0.65) return;
 
-    if (refresh || from < 0.70) {
-      mapRef.current?.(stage.mapProgress, refresh ? runwayHeightRef.current - stageHeightRef.current : undefined);
-    }
-    const onMap = stage.mapProgress > 0 && stage.mapProgress < 1;
-    if (refresh || onMap !== (previous > 0.65 && previous < 0.70)) setMapActive(onMap);
-    if (!refresh && from >= 0.65 && to < 0.68) return;
-    if (chamberHallRef.current) {
-      chamberHallRef.current.style.visibility =
-        stage.chamberDepth === 1 ? 'visible' : 'hidden';
-    }
-    if (plaqueLayerRef.current) {
-      plaqueLayerRef.current.style.opacity = String(stage.plaqueReveal);
-      plaqueLayerRef.current.style.visibility =
-        stage.plaqueReveal <= 0.01 ? 'hidden' : 'visible';
-      plaqueLayerRef.current.style.pointerEvents =
-        stage.plaqueReveal > 0.65 ? 'auto' : 'none';
-    }
-    if (plaqueCardRef.current) {
-      plaqueCardRef.current.style.transform = `translate3d(0, ${stage.plaqueOffsetY}px, 0)`;
-    }
-
+    mapRef.current?.(stage.mapProgress, refresh ? runwayHeightRef.current - stageHeightRef.current : undefined);
+    const onMap = stage.mapProgress > 0;
+    if (refresh || onMap !== (previous > 0.65)) setMapActive(onMap);
   }, []);
 
   // Apply deterministic scroll choreography straight to GPU-accelerated DOM transforms
   const applyScrollProgress = useCallback((rawProgress: number, refreshLayout = false) => {
-    // Read section positions before writing transforms and opacity for this frame.
-    const vh = stageHeightRef.current;
     const previous = progressRef.current;
-    const nearEvents = rawProgress >= 0.75;
-    // The mobile wrapper stays in normal flow while its child animates.
-    let membersTop = Infinity;
-    if (nearEvents) {
-      membersTop = isDesktopRef.current
-        ? membersSectionRef.current?.getBoundingClientRect().top ?? Infinity
-        : mobileMembersYRef.current - window.scrollY;
+    let chapter: ScrollChapterId | undefined;
+    if (rawProgress >= MAP_END) {
+      const y = window.scrollY;
+      const { members, events } = chapterStarts.current;
+      chapter = y >= members ? 'members' : y >= events ? 'events' : 'who';
+      // Once the sticky stage ends only the active navigation link can change.
+      if (!refreshLayout && previous >= MAP_END && chapter === activeChapterRef.current) return;
     }
-    const eventsTop = isDesktopRef.current && nearEvents
-      ? desktopEventsWrapRef.current?.getBoundingClientRect().top ?? Infinity
-      : Infinity;
     const stage = evaluateScrollChoreography(rawProgress, undefined, !isDesktopRef.current);
     // The portal, title and About layers have settled by the end of Act IV.
-    if (refreshLayout || stage.progress < 0.75 || progressRef.current < 0.75) {
+    if (refreshLayout || stage.progress < MAP_END || previous < MAP_END) {
       updateEarlyLayers(stage, previous, refreshLayout);
     }
     progressRef.current = stage.progress;
@@ -266,88 +231,12 @@ export default function ScrollExperience() {
     atmosphereStateRef.current.castlePresence = stage.castleOpacity * (1 - stage.chamberDepth);
     atmosphereStateRef.current.chamberDepth = stage.chamberDepth;
 
-    if (refreshLayout || (Math.max(previous, rawProgress) >= 0.75 && Math.min(previous, rawProgress) < 0.89)) {
-      // 7B. ACT V: "Who Are We?" chapter with headstone video frame, HP heading & Lorem copy
-      const lockWhoVisibleOnDesktop = isDesktopRef.current && stage.progress >= 0.81;
-      const desktopWhoReveal = lockWhoVisibleOnDesktop ? 1 : stage.whoReveal;
-      const desktopWhoOffsetY = lockWhoVisibleOnDesktop ? 0 : stage.whoOffsetY;
-      const desktopWhoScale = lockWhoVisibleOnDesktop ? 1 : stage.whoScale;
-      const desktopWhoTextReveal = lockWhoVisibleOnDesktop ? 1 : stage.whoTextReveal;
-
-      if (whoLayerRef.current) {
-        whoLayerRef.current.style.opacity = String(desktopWhoReveal);
-        whoLayerRef.current.style.visibility =
-          desktopWhoReveal <= 0.01 ? 'hidden' : 'visible';
-        whoLayerRef.current.style.pointerEvents =
-          desktopWhoReveal > 0.5 ? 'auto' : 'none';
-      }
-      if (whoCardRef.current) {
-        whoCardRef.current.style.transform = `translate3d(0, ${desktopWhoOffsetY}px, 0) scale(${desktopWhoScale})`;
-      }
-      if (whoTextRef.current) {
-        whoTextRef.current.style.opacity = String(desktopWhoTextReveal);
-        whoTextRef.current.style.transform = `translate3d(0, ${(1 - desktopWhoTextReveal) * 10}px, 0)`;
-      }
-    }
-
-    // 7C. ACT VI: "Event Info" Blood-Moon Quidditch Stadium Backdrop & Layer
-    if (!isDesktopRef.current && (refreshLayout || (Math.max(previous, rawProgress) >= 0.86 && Math.min(previous, rawProgress) < 0.96))) {
-      if (refreshLayout && stageRef.current) {
-        stageRef.current.style.opacity = '1';
-        stageRef.current.style.visibility = 'visible';
-        stageRef.current.style.pointerEvents = 'auto';
-      }
-      if (eventsBgRef.current) {
-        const bgHidden = stage.eventsBgOpacity <= 0.01;
-        eventsBgRef.current.style.opacity = String(stage.eventsBgOpacity);
-        eventsBgRef.current.style.visibility = bgHidden ? 'hidden' : 'visible';
-        if (eventsBgWrapRef.current) {
-          eventsBgWrapRef.current.style.transform = `translate3d(0, 0, 0) scale(${stage.eventsBgScale})`;
-        }
-      }
-      if (eventsLayerRef.current) {
-        eventsLayerRef.current.style.opacity = String(stage.eventsReveal);
-        eventsLayerRef.current.style.visibility =
-          stage.eventsReveal <= 0.01 ? 'hidden' : 'visible';
-        eventsLayerRef.current.style.transform = `translate3d(0, ${stage.eventsOffsetY}px, 0)`;
-        eventsLayerRef.current.style.pointerEvents =
-          stage.eventsReveal > 0.5 ? 'auto' : 'none';
-      }
-    } else if (stageRef.current && desktopEventsWrapRef.current &&
-      (refreshLayout || nearEvents || previous >= 0.75)) {
-      const enterProgress = clamp01((vh - eventsTop) / (vh * 0.85));
-      const stageFade = 1 - clamp01((enterProgress - 0.1) / 0.7);
-      if (eventsBgRef.current) {
-        eventsBgRef.current.style.opacity = String(1 - stageFade);
-      }
-      if (eventsBgWrapRef.current) {
-        const distance = 1 - easeOutCubic(clamp01((vh - eventsTop) / (vh * 1.25)));
-        eventsBgWrapRef.current.style.transform = distance === 0 ? 'none' : `translateZ(0) scale(${1 + distance * 0.14})`;
-      }
-      stageRef.current.style.opacity = String(stageFade);
-      stageRef.current.style.visibility =
-        stageFade <= 0.01 ? 'hidden' : 'visible';
-      stageRef.current.style.pointerEvents = stageFade < 0.25 ? 'none' : 'auto';
-    }
-
     // 9. Hairline vertical progress indicator
     if (progressFillRef.current && isDesktopRef.current && (refreshLayout || previous !== rawProgress)) {
       progressFillRef.current.style.transform = `scaleY(${Math.max(0.03, scrollFromScene(stage.progress))})`;
     }
 
-    let resolvedChapter = stage.chapter;
-    if (isDesktopRef.current) {
-      if (membersTop <= vh * 0.52) {
-        resolvedChapter = 'members';
-      } else if (eventsTop <= vh * 0.52) {
-        resolvedChapter = 'events';
-      } else if (resolvedChapter === 'events') {
-        resolvedChapter = 'who';
-      }
-    } else if (membersTop <= vh * 0.16) {
-      resolvedChapter = 'members';
-    }
-
+    const resolvedChapter = chapter ?? stage.chapter;
     if (activeChapterRef.current !== resolvedChapter) {
       activeChapterRef.current = resolvedChapter;
       setActiveChapter(resolvedChapter);
@@ -365,13 +254,12 @@ export default function ScrollExperience() {
     runwayHeightRef.current = runway.offsetHeight;
     // Match the fixed 100lvh stage even as the browser toolbar slides away.
     stageHeightRef.current = stageRef.current?.clientHeight || window.innerHeight;
+    const threshold = window.scrollY - stageHeightRef.current * 0.52;
+    chapterStarts.current.events = (eventsWrapRef.current?.getBoundingClientRect().top ?? Infinity) + threshold;
+    chapterStarts.current.members = (membersSectionRef.current?.getBoundingClientRect().top ?? Infinity) + threshold;
     // Gate center (795.5, 680) on the paper artboard. Measure only on resize.
     const art = castleImageWrapRef.current?.querySelector<HTMLElement>('.paper-stage');
     if (art) gateWidth.current = art.offsetWidth * 60 / 1600;
-    const members = mobileMembersWrapRef.current;
-    mobileMembersYRef.current = members
-      ? members.getBoundingClientRect().top + window.scrollY
-      : Infinity;
     const p = computeNormalizedScrollProgress(
       window.scrollY,
       runwayHeightRef.current,
@@ -480,7 +368,7 @@ export default function ScrollExperience() {
         computeNormalizedScrollProgress(y, runwayHeightRef.current, stageHeightRef.current),
       );
       // Events and Members still move after the runway reaches its end.
-      if (progress !== progressRef.current || progress === 1) {
+      if (progress !== progressRef.current || progress >= MAP_END) {
         applyScrollProgress(progress);
       }
     };
@@ -493,6 +381,8 @@ export default function ScrollExperience() {
     // Re-measure svh units when the actual runway changes, outside the frame loop.
     const runwayObserver = new ResizeObserver(syncScrollFromViewport);
     if (runwayRef.current) runwayObserver.observe(runwayRef.current);
+    if (connectorRef.current) runwayObserver.observe(connectorRef.current);
+    if (eventsWrapRef.current) runwayObserver.observe(eventsWrapRef.current);
     syncScrollFromViewport();
 
     const handleVisibility = () => {
@@ -518,9 +408,6 @@ export default function ScrollExperience() {
     };
   }, [applyScrollProgress, syncScrollFromViewport]);
 
-  // GSAP ScrollTrigger transitions for Meet Our Members:
-  // - Mobile: smooth scrubbed crossfade immediately after Events fades out
-  // - Desktop: gentle scroll-triggered fade-in as the section enters view
   useEffect(() => {
     const membersEl = membersSectionRef.current;
     if (!membersEl) return;
@@ -552,56 +439,6 @@ export default function ScrollExperience() {
       });
       return () => ctx.revert();
     }
-
-    const triggerEl = mobileMembersWrapRef.current;
-    const eventsEl = mobileEventsTransitionRef.current;
-    if (!triggerEl || !eventsEl) return;
-
-    const syncPointerState = (progress: number) => {
-      const showMembers = progress >= 0.4;
-      eventsEl.style.pointerEvents = showMembers ? 'none' : 'auto';
-      triggerEl.style.pointerEvents = showMembers ? 'auto' : 'none';
-    };
-
-    const ctx = gsap.context(() => {
-      syncPointerState(0);
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: triggerEl,
-          start: 'top 25%',
-          end: 'top 0%',
-          scrub: true,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => syncPointerState(self.progress),
-          onLeave: () => syncPointerState(1),
-          onLeaveBack: () => syncPointerState(0),
-        },
-      });
-
-      tl.fromTo(
-        eventsEl,
-        { opacity: 1, y: 0 },
-        {
-          opacity: 0,
-          y: prefersReducedMotion ? 0 : -26,
-          ease: 'sine.inOut',
-          duration: 0.45,
-        },
-        0,
-      ).fromTo(
-        membersEl,
-        {
-          opacity: 0,
-          y: prefersReducedMotion ? 0 : 32,
-          scale: prefersReducedMotion ? 1 : 0.96,
-        },
-        { opacity: 1, y: 0, scale: 1, ease: 'power2.out', duration: 0.65 },
-        0.35,
-      );
-    });
-
-    return () => ctx.revert();
   }, [isDesktop]);
 
   const handleJumpToChapter = useCallback(
@@ -624,10 +461,9 @@ export default function ScrollExperience() {
 
       if (
         chapter === 'events' &&
-        isDesktopRef.current &&
-        desktopEventsWrapRef.current
+        eventsWrapRef.current
       ) {
-        const targetEl = eventsLayerRef.current ?? desktopEventsWrapRef.current;
+        const targetEl = eventsLayerRef.current ?? eventsWrapRef.current;
         const targetY = Math.max(
           0,
           Math.round(targetEl.getBoundingClientRect().top + window.scrollY),
@@ -694,7 +530,10 @@ export default function ScrollExperience() {
         </div>
       )}
       {intro === 'playing' && <IlluminatedIntro onCovered={setIntroCovered} onTravel={travelIntro} onFinish={finishIntro} />}
-      <SnitchCursor active={introComplete && activeChapter !== 'about'} />
+      <SnitchCursor
+        active={introComplete && activeChapter !== 'about'}
+        pauseDuringScroll={activeChapter === 'events'}
+      />
       {introComplete && (
         <TopNavBar
           activeChapter={activeChapter}
@@ -707,16 +546,16 @@ export default function ScrollExperience() {
       <main
         inert={!introComplete}
         ref={runwayRef}
-        className="relative h-[calc(1430svh_+_50lvh)] md:h-[calc(1210svh_+_50vh)] w-full"
+        className="relative h-[calc(1050svh_+_100lvh)] md:h-[980vh] w-full"
         data-testid="scroll-runway"
       >
-        {/* Fixed viewport stage locked to 100lvh on mobile (prevents URL-bar resize jumps & bottom gaps) */}
+        {/* The stage scrolls away with the events paper at the end of the map. */}
         <div
           ref={stageRef}
           data-chapter={activeChapter}
           data-intro-done={introComplete ? 'true' : 'false'}
           data-progress="0.000"
-          className="fixed inset-x-0 top-0 h-[100lvh] md:inset-0 md:h-auto w-full overflow-hidden bg-[#040d0e] touch-pan-y"
+          className="sticky top-0 h-[100lvh] w-full overflow-hidden bg-[#040d0e] touch-pan-y"
           style={{ contain: 'layout paint' }}
         >
           {/* LAYER 1: Dark Gothic Castle (emerges after plunging through the O) */}
@@ -793,95 +632,7 @@ export default function ScrollExperience() {
             </div>
           </div>
 
-          {/* LAYER 5B: ACT IV — Nocturnal Emerald Castle Sanctuary Atmospheric Scrim */}
-          <div
-            ref={chamberHallRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-14 overflow-hidden bg-[#040d0e] invisible"
-          >
-            <Image
-              src="/assets/webp/about-chamber-bg.webp"
-              alt=""
-              fill
-              loading="eager"
-              decoding="async"
-              sizes="100vw"
-              className="object-cover object-center"
-            />
-            {/* Deep nocturnal vignette focusing all moonlight onto the emerald About plaque */}
-            <div
-              className="absolute inset-0 bg-[#020809]/55"
-              style={{
-                backgroundImage:
-                  'radial-gradient(circle at 50% 48%, rgba(4, 16, 16, 0.35) 0%, rgba(2, 8, 9, 0.88) 100%)',
-              }}
-            />
-          </div>
-
-          <ParchmentMap drawRef={mapRef} />
-
-          {/* LAYER 5C: ACT IV — Emerald countdown */}
-          <div
-            ref={plaqueLayerRef}
-            className="absolute inset-0 z-32 flex items-center justify-center px-3 sm:px-6 pt-16 pb-6 opacity-0 invisible pointer-events-none"
-          >
-            <div
-              ref={plaqueCardRef}
-              className="w-full flex justify-center"
-            >
-              <AboutPlaque
-                clockActive={activeChapter === 'elysium' || activeChapter === 'about' || activeChapter === 'who'}
-              />
-            </div>
-          </div>
-
-          {/* LAYER 5D: ACT V — Who Are We? (Top Headstone Video Frame + HP Font Heading + Lorem Copy) */}
-          <WhoAreWeSection
-            containerRef={whoLayerRef}
-            cardRef={whoCardRef}
-            textRef={whoTextRef}
-          />
-
-          {/* LAYER 5E & 5F (Mobile Only): Fixed-stage Quidditch Stadium + Event Scrolls */}
-          {!isDesktop && (
-            <>
-              <div
-                ref={eventsBgRef}
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-15 overflow-hidden opacity-0 invisible"
-              >
-                <div
-                  ref={eventsBgWrapRef}
-                  className="relative h-full w-full"
-                >
-                  <Image
-                    src={EVENTS_STADIUM_SRC}
-                    alt="Blood moon rising over the Hogwarts Quidditch Stadium"
-                    fill
-                    loading="lazy"
-                    decoding="async"
-                    sizes="100vw"
-                    className="object-cover object-center"
-                  />
-                </div>
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background:
-                      'radial-gradient(ellipse at 50% 42%, rgba(18, 4, 4, 0.24) 0%, rgba(6, 3, 4, 0.64) 68%, rgba(3, 3, 4, 0.9) 100%)',
-                  }}
-                />
-              </div>
-
-              <div ref={mobileEventsTransitionRef} className="absolute inset-0 z-32">
-                <EventsSection
-                  sectionRef={eventsLayerRef}
-                  onScrollModalChange={handleScrollModalChange}
-                  onMount={syncScrollFromViewport}
-                />
-              </div>
-            </>
-          )}
+          <ParchmentMap drawRef={mapRef} connectorRef={connectorRef} />
 
           {/* Quiet Right-Edge Hairline Scroll Progress Track (Desktop) */}
           <div
@@ -899,70 +650,55 @@ export default function ScrollExperience() {
         </div>
       </main>
 
-      {/* Desktop Events and Members share a sticky stadium backdrop */}
-      {isDesktop && (
-        <div
-          inert={!introComplete}
-          ref={desktopEventsWrapRef}
-          className="relative z-20 w-full -mt-[92svh]"
-        >
-          <div className="relative w-full">
-            {/* Fade only the viewport-sized stadium, keeping the scrolling content independent. */}
-            <div
-              ref={eventsBgRef}
-              className="sticky top-0 h-[100lvh] w-full overflow-hidden pointer-events-none"
-            >
-              <div
-                ref={eventsBgWrapRef}
-                className="relative h-full w-full origin-[50%_36%] motion-reduce:transform-none!"
-              >
-                <Image
-                  src={EVENTS_STADIUM_SRC}
-                  alt="Blood moon rising over the Hogwarts Quidditch Stadium"
-                  fill
-                  loading="lazy"
-                  decoding="async"
-                  sizes="100vw"
-                  className="object-cover object-center"
-                />
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background:
-                      'radial-gradient(ellipse at 50% 42%, rgba(18, 4, 4, 0.28) 0%, rgba(6, 3, 4, 0.64) 68%, rgba(3, 3, 4, 0.90) 100%)',
-                  }}
-                />
-              </div>
-            </div>
-
-            <div aria-hidden="true" className="stadium-horizon pointer-events-none absolute inset-x-0 top-0 h-[36svh] -translate-y-1/2" />
-
-            {/* Scrollable Interactive Scrolls Archive + Meet Our Members */}
-            <div className="relative z-10 -mt-[100lvh]">
-              <EventsSection
-                sectionRef={eventsLayerRef}
-                onScrollModalChange={handleScrollModalChange}
-                onMount={syncScrollFromViewport}
-                flowMode
-              />
-              <MeetOurMembersSection sectionRef={membersSectionRef} />
-              <Footer onJumpToChapter={handleJumpToChapter} />
-            </div>
+      <div
+        inert={!introComplete}
+        className="relative z-20 w-full"
+      >
+        <div ref={connectorRef} className={eventMap.connector} aria-hidden="true">
+          <div>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path className="map-ink" d="M 72 0 C 72 42 28 58 28 100" />
+            </svg>
           </div>
         </div>
-      )}
+        <div ref={eventsWrapRef} className="relative w-full">
+          {/* Stadium behind the torn bottom edge of the events map. */}
+          <div
+            className="sticky top-0 h-[100lvh] w-full overflow-hidden pointer-events-none"
+          >
+            <div className="relative h-full w-full">
+              <Image
+                src={EVENTS_STADIUM_SRC}
+                alt="Blood moon rising over the Hogwarts Quidditch Stadium"
+                fill
+                loading="lazy"
+                decoding="async"
+                sizes="100vw"
+                className="object-cover object-center"
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at 50% 42%, rgba(18, 4, 4, 0.28) 0%, rgba(6, 3, 4, 0.64) 68%, rgba(3, 3, 4, 0.90) 100%)',
+                }}
+              />
+            </div>
+          </div>
 
-      {/* MOBILE SCROLLABLE MEET OUR MEMBERS: Crossfades smoothly over the shared Quidditch Stadium */}
-      {!isDesktop && (
-        <div
-          inert={!introComplete}
-          ref={mobileMembersWrapRef}
-          className="relative z-35 w-full -mt-[76svh] bg-transparent pointer-events-none"
-        >
-          <MeetOurMembersSection sectionRef={membersSectionRef} />
-          <Footer onJumpToChapter={handleJumpToChapter} />
+          {/* Scrollable Interactive Scrolls Archive + Meet Our Members */}
+          <div className="relative z-10 -mt-[100lvh]">
+            <EventsSection
+              sectionRef={eventsLayerRef}
+              onScrollModalChange={handleScrollModalChange}
+              onMount={syncScrollFromViewport}
+              compact={!isDesktop}
+            />
+            <MeetOurMembersSection sectionRef={membersSectionRef} />
+            <Footer onJumpToChapter={handleJumpToChapter} />
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

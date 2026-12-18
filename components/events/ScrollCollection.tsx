@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
+import { useLayoutEffect, useRef } from 'react';
+import { animate, createTimeline, createScope, onScroll, stagger } from 'animejs';
 import type { ElysiumEventItem } from '@/data/eventsData';
-import EventScroll from '@/components/events/EventScroll';
+import EventScroll from './EventScroll';
+import styles from './EventMap.module.css';
 
 interface ScrollCollectionProps {
   events: ElysiumEventItem[];
@@ -13,211 +14,121 @@ interface ScrollCollectionProps {
   onSelect: (event: ElysiumEventItem, el: HTMLButtonElement) => void;
 }
 
-/**
- * Zigzag vertical composition of all six closed parchment scrolls.
- * In compact/mobile mode, automatically scales down (or uses a 2-column grid in
- * landscape) so the heading and all six scrolls always fit on one screen.
- */
+// Each bend ends at the centre of the next scroll, one row further down.
+function inkRoute(count: number) {
+  let path = 'M 570 0 C 570 36 400 64 400 100';
+  for (let i = 1; i < count; i++) {
+    const y = i * 100;
+    const from = i % 2 ? 400 : 600;
+    const to = 1000 - from;
+    path += ` C ${from} ${y + 36} ${to} ${y + 64} ${to} ${y + 100}`;
+  }
+  return path;
+}
+
 export default function ScrollCollection({
-  events,
-  activeEventId,
-  locked,
-  compact = false,
-  onSelect,
+  events, activeEventId, locked, compact, onSelect,
 }: ScrollCollectionProps) {
-  const slotRef = useRef<HTMLDivElement | null>(null);
-  const contentRef = useRef<HTMLDivElement | null>(null);
-  const [fitState, setFitState] = useState<{ scale: number; twoCol: boolean }>({
-    scale: 1,
-    twoCol: false,
-  });
+  const route = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!compact) return;
+  useLayoutEffect(() => {
+    // Native view timelines keep the ink, camera and reveals on the same scroll frame.
+    if (CSS.supports('timeline-scope: --stadium') &&
+        CSS.supports('view-timeline-inset: 68% 32%') &&
+        CSS.supports('animation-range: 37% 50%')) return;
 
-    const slotEl = slotRef.current;
-    const contentEl = contentRef.current;
-    if (!slotEl || !contentEl) return;
+    const target = route.current!;
+    const scope = createScope({
+      root: target,
+      mediaQueries: {
+        reduced: '(prefers-reduced-motion: reduce)',
+        phone: '(max-width: 767px)',
+      },
+    });
+    scope.add(() => {
+      if (scope.matches.reduced) return;
+      // Move the clip and its contents equally in opposite directions so the
+      // ink stays on the paper without redrawing the dashed stroke each frame.
+      const trail = createTimeline({
+        id: 'Draw the stadium trail',
+        autoplay: onScroll({
+          id: 'Stadium trail scroll', target, enter: '68% start', leave: '68% end', sync: true,
+        }),
+      });
+      trail.add(target.querySelector('[data-clip]')!, {
+        id: 'Uncover the stadium trail', y: ['-100%', '0%'], duration: 1000, ease: 'linear',
+      }, 0);
+      trail.add(target.querySelector('[data-ink]')!, {
+        id: 'Anchor the stadium ink', y: ['100%', '0%'], duration: 1000, ease: 'linear',
+      }, 0);
+      // Each stop gets 100 timeline units. The ink arrives at 68% viewport
+      // height, then the scroll unfolds as its centre approaches 50%.
+      const arrivals = createTimeline({
+        id: 'Discover the event scrolls',
+        autoplay: onScroll({
+          id: 'Event arrival scroll', target, enter: '50% start', leave: '50% end', sync: true,
+        }),
+      });
+      arrivals.add(target.parentElement!.querySelectorAll('[data-arrival]'), {
+        id: 'Reveal each reached event',
+        opacity: { from: 0, to: 1 },
+        y: { from: '45%', to: '0%' },
+        rotate: { from: 9, to: 0 },
+        scale: { from: 0.65, to: 1 },
+        delay: stagger(100),
+        duration: 13,
+        ease: 'out(3)',
+      }, 87);
+      arrivals.init();
 
-    const measure = () => {
-      const slotW = slotEl.clientWidth;
-      const slotH = slotEl.clientHeight;
-      if (slotW <= 0 || slotH <= 0) return;
-
-      const nextTwoCol = slotW >= 460 && slotH < 460;
-      if (nextTwoCol !== fitState.twoCol) {
-        setFitState((prev) =>
-          prev.twoCol === nextTwoCol ? prev : { ...prev, twoCol: nextTwoCol },
-        );
-        return;
-      }
-
-      const contentW = contentEl.offsetWidth || contentEl.scrollWidth;
-      const contentH = contentEl.offsetHeight || contentEl.scrollHeight;
-      if (contentW <= 0 || contentH <= 0) return;
-
-      // Reserve 6px vertical clearance so the float animation never clips
-      const availW = slotW;
-      const availH = Math.max(0, slotH - 6);
-      const rawScale = Math.min(1, availW / contentW, availH / contentH);
-      const nextScale = Math.max(0.35, Math.floor(rawScale * 1000) / 1000);
-
-      setFitState((prev) =>
-        Math.abs(prev.scale - nextScale) < 0.002
-          ? prev
-          : { ...prev, scale: nextScale },
-      );
-    };
-
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(slotEl);
-    ro.observe(contentEl);
-    window.addEventListener('resize', measure, { passive: true });
-    window.addEventListener('orientationchange', measure, { passive: true });
-
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', measure);
-      window.removeEventListener('orientationchange', measure);
-    };
-  }, [compact, fitState.twoCol, events.length]);
-
-  useEffect(() => {
-    const collection = contentRef.current;
-    const section = collection?.closest('section');
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (!collection || !section || motion.matches) return;
-
-    const rolls = Array.from(collection.querySelectorAll('button'));
-    if (rolls.length < 4) return;
-
-    let reelWidth = 0;
-    let startTimer = 0;
-    const handleResize = () => {
-      // Mobile browser controls can change viewport height during a swipe.
-      if (collection.clientWidth !== reelWidth) stop();
-    };
-    const reset = () => {
-      for (const roll of rolls) {
-        roll.style.removeProperty('transform');
-        roll.style.removeProperty('opacity');
-      }
-      collection.removeAttribute('data-spinning');
-      window.removeEventListener('resize', handleResize);
-    };
-    const timeline = gsap.timeline({ paused: true, onComplete: reset });
-    const stop = () => {
-      window.clearTimeout(startTimer);
-      observer.disconnect();
-      timeline.kill();
-      reset();
-    };
-
-    const start = () => {
-      observer.disconnect();
-      collection.setAttribute('data-spinning', '');
-      reelWidth = collection.clientWidth;
-      window.addEventListener('resize', handleResize);
-
-      // Alternating scrolls form two reels in both zigzag and landscape layouts.
-      for (const column of [0, 1]) {
-        const reel = rolls.filter((_, index) => index % 2 === column);
-        const pitch = reel[1].offsetTop - reel[0].offsetTop;
-        const wrap = gsap.utils.wrap(-0.5, reel.length - 0.5);
-        const clamp = gsap.utils.clamp(0, reel.length - 1);
-        const spin = { rows: 0 };
-        timeline.to(spin, {
-          rows: reel.length * 2,
-          duration: (compact ? 1.35 : 1.65) + column * 0.2,
-          ease: 'power1.inOut',
-          onUpdate: () => {
-            reel.forEach((roll, index) => {
-              const row = wrap(index + spin.rows);
-              const tilt = row - clamp(row);
-              roll.style.transform = `translate3d(0, ${(row - index) * pitch}px, 0) rotateX(${tilt * 180}deg)`;
-              roll.style.opacity = String(1 - Math.abs(tilt) * 2);
-            });
-          },
+      const paper = target.closest('[data-event-paper]')!;
+      if (scope.matches.phone) {
+        // Pan opposite the wider path to centre the stop under the reader.
+        // The ink draws a little ahead of the camera at 68% of the viewport.
+        animate(paper, {
+          id: 'Track the stadium route on phones',
+          x: ['0%', '16%', '-16%', '16%', '-16%', '16%', '-16%'],
+          duration: 1000,
+          ease: 'inOutSine',
+          autoplay: onScroll({
+            id: 'Stadium camera scroll', target, enter: '50% start', leave: '50% end', sync: true,
+          }),
+        });
+      } else {
+        trail.add(paper, {
+          id: 'Follow the stadium bends',
+          x: ['0%', '-5.5%', '5.5%', '-5.5%', '5.5%', '-5.5%', '5.5%'],
+          duration: 1000,
+          ease: 'inOutSine',
         }, 0);
       }
-      timeline.play();
-    };
-
-    // The pinned mobile section is already intersecting while still invisible.
-    const checkReveal = () => {
-      window.clearTimeout(startTimer);
-      if (Number(section.style.opacity) >= 0.9) {
-        // Let the pinned section finish following the swipe before spinning.
-        startTimer = window.setTimeout(start, 100);
-      }
-    };
-    const observer = compact
-      ? new MutationObserver(checkReveal)
-      : new IntersectionObserver(([entry]) => {
-          if (entry.intersectionRatio >= 0.3) start();
-        }, { threshold: 0.3 });
-
-    if (observer instanceof MutationObserver) {
-      observer.observe(section, { attributes: true, attributeFilter: ['style'] });
-      checkReveal();
-    } else {
-      observer.observe(collection);
-    }
-
-    collection.addEventListener('click', stop, true);
-    collection.addEventListener('focusin', stop);
-    motion.addEventListener('change', stop);
-    return () => {
-      stop();
-      collection.removeEventListener('click', stop, true);
-      collection.removeEventListener('focusin', stop);
-      motion.removeEventListener('change', stop);
-    };
-  }, [compact, events.length]);
-
-  const collectionNode = (
-    <div
-      ref={contentRef}
-      className={
-        compact
-          ? fitState.twoCol
-            ? 'relative z-10 w-full max-w-[540px] grid grid-cols-2 gap-x-4 gap-y-1.5 px-1 place-items-center'
-            : 'relative z-10 w-full max-w-[min(96vw,460px)] flex flex-col gap-1.5 sm:gap-2 px-1'
-          : 'relative z-10 w-full max-w-[min(94vw,560px)] flex flex-col gap-2 md:gap-2.5 px-1'
-      }
-      style={
-        compact
-          ? {
-              transform: `scale(${fitState.scale})`,
-              transformOrigin: 'center center',
-            }
-          : undefined
-      }
-    >
-      {events.map((event, index) => (
-        <EventScroll
-          key={event.id}
-          event={event}
-          index={index}
-          compact={compact}
-          gridMode={compact && fitState.twoCol}
-          isHiddenSlot={activeEventId === event.id}
-          disabled={locked}
-          onSelect={onSelect}
-        />
-      ))}
-    </div>
-  );
-
-  if (!compact) return collectionNode;
+      trail.init();
+    });
+    return () => scope.revert();
+  }, []);
 
   return (
-    <div
-      ref={slotRef}
-      className="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center"
-    >
-      {collectionNode}
+    <div className={styles.map}>
+      <div className={styles.towers} aria-hidden="true">
+        <i /><i /><i /><i /><i /><i />
+      </div>
+      <div className={styles.route} ref={route} aria-hidden="true">
+        <div data-clip>
+          <div data-ink>
+            <svg viewBox={`380 0 240 ${events.length * 100}`} preserveAspectRatio="none">
+              <path className="map-ink" d={inkRoute(events.length)} />
+            </svg>
+          </div>
+        </div>
+      </div>
+      {events.map((event) => (
+        <div className={styles.stop} key={event.id}>
+          <div data-arrival>
+            <EventScroll event={event} compact={compact} isHiddenSlot={activeEventId === event.id}
+              disabled={locked} onSelect={onSelect} />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

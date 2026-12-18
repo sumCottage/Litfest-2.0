@@ -1,0 +1,270 @@
+.connector, .map {
+  --pitch: clamp(500px, 108svh, 1120px);
+}
+
+.connector {
+  position: relative;
+  height: calc(var(--pitch) - 23svh);
+  pointer-events: none;
+}
+
+/* Extend the texture past both joins without shifting the trail or the archive. */
+.connector::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+  background: url('/assets/paper-grain.png'),
+    linear-gradient(90deg, #d8b57e, #f1e6cf 23%, #f3e5c8 75%, #d8b57e);
+}
+
+.connector > div {
+  position: absolute;
+  inset: calc(-1 * var(--lead, 23svh)) 0 0;
+  width: min(88vw, 920px);
+  margin-inline: auto;
+}
+
+.connector svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes traceConnector {
+  from { clip-path: inset(0 0 100%); }
+  to { clip-path: inset(0); }
+}
+
+@supports (animation-timeline: view(block 68% 32%)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .connector svg {
+      animation-name: traceConnector;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view(block 68% 32%);
+    }
+  }
+}
+
+.paper {
+  position: relative;
+  top: -4px;
+  isolation: isolate;
+  overflow: clip;
+  clip-path: polygon(0 0, 100% 0,
+    100% 99.6%, 83% 100%, 61% 99.5%, 47% 99.9%, 26% 99.4%, 12% 100%, 0 99.6%);
+}
+
+.surface {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(42px, 7svh, 88px) 0 clamp(100px, 15svh, 165px);
+  color: #512b13;
+}
+
+/* Extra paper covers both sides during the horizontal drift. */
+.surface::before {
+  content: '';
+  position: absolute;
+  inset: 0 -7%;
+  z-index: -1;
+  background: url('/assets/paper-grain.png'),
+    linear-gradient(90deg, #d8b57e, #f1e6cf 23%, #f3e5c8 75%, #d8b57e) center / 100vw 100% repeat-x;
+}
+
+.heading {
+  text-align: center;
+  font: 600 clamp(12px, 1.3vw, 18px)/1.5 var(--font-literary);
+  letter-spacing: .24em;
+  text-transform: uppercase;
+}
+
+.heading h2 {
+  margin: .25em auto .5em;
+  font: 400 clamp(25px, 5.6vw, 68px)/1.1 var(--font-medieval);
+  text-transform: none;
+  letter-spacing: .01em;
+  color: #702919;
+}
+
+.stadium {
+  width: min(54vw, 34svh, 330px);
+  aspect-ratio: 1;
+  margin: auto;
+  background: url('/assets/webp/stadium-ink.webp') center / contain no-repeat;
+  mix-blend-mode: multiply;
+}
+
+.map {
+  position: relative;
+  width: min(100%, 1280px);
+  margin: auto;
+  padding-top: calc(var(--pitch) / 2);
+}
+
+.towers {
+  position: absolute;
+  inset: 0;
+}
+
+.towers i {
+  mix-blend-mode: multiply;
+  position: absolute;
+  width: min(23%, 230px);
+  height: min(29%, 105vw, 1090px);
+  background: url('/assets/webp/stadium-towers.webp') 0 0 / 400% 100% no-repeat;
+}
+
+.towers i:nth-child(1) { left: 0; top: 3%; }
+.towers i:nth-child(2) { right: 0; top: 23%; background-position: 33.333% 0; scale: -1 1; }
+.towers i:nth-child(3) { left: 1%; top: 51%; background-position: 66.667% 0; }
+.towers i:nth-child(4) { right: 0; top: 72%; background-position: 100% 0; scale: -1 1; }
+
+.route {
+  position: absolute;
+  /* Only rasterize x=380..620 of the 1000-unit map. */
+  inset: 0 38% calc(var(--pitch) / 2);
+  pointer-events: none;
+}
+
+.route div, .route svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.stop {
+  position: relative;
+  display: grid;
+  align-items: center;
+  height: var(--pitch);
+  width: min(44%, 355px);
+  left: 40%;
+  translate: -50% 0;
+}
+
+.stop:nth-child(even) { left: 60%; }
+
+.stop [data-arrival] {
+  transform-origin: 80% 0;
+}
+
+/* Tab navigation can land on a stop before the ink reaches it. */
+.stop [data-arrival]:has(:focus-visible) {
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+.towers i:nth-child(n+5) { display: none; }
+
+@media (max-width: 767px) {
+  .stop { width: min(66%, 295px); }
+  .towers i {
+    width: min(27%, 145px);
+    height: min(calc(var(--pitch) * 1.48), 148vw);
+    translate: 0 -50%;
+  }
+  .towers i:nth-child(n+5) { display: block; }
+  .towers i:nth-child(1) { top: calc(var(--pitch) * 2); }
+  .towers i:nth-child(2) { top: var(--pitch); }
+  .towers i:nth-child(3) { top: calc(var(--pitch) * 4); }
+  .towers i:nth-child(4) { top: calc(var(--pitch) * 3); }
+  .towers i:nth-child(5) { left: 0; top: calc(var(--pitch) * 6); background-position: 33.333% 0; }
+  .towers i:nth-child(6) { right: 0; top: calc(var(--pitch) * 5); scale: -1 1; }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .surface::before {
+    inset-inline: -22%;
+  }
+
+  /* 24% of the 160% mobile map leaves a 38.4% wide ink strip. */
+  .route { inset-inline: 30.8%; }
+  .stop:nth-child(odd) { left: 34%; }
+  .stop:nth-child(even) { left: 66%; }
+  .towers i:nth-child(odd) { left: 12%; }
+  .towers i:nth-child(even) { right: 12%; }
+}
+
+/* The camera makes one turn per stop on the six-scroll route. */
+@keyframes followBends {
+  0% { transform: translateX(0); }
+  16.6667%, 50%, 83.3333% { transform: translateX(var(--left-turn)); }
+  33.3333%, 66.6667%, 100% { transform: translateX(var(--right-turn)); }
+}
+
+@keyframes uncoverRoute {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes anchorRoute {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* Same starting pose and pivot as the castle frame on the first map. */
+@keyframes unfoldRoll {
+  from {
+    opacity: 0;
+    transform: translateY(45%) rotate(9deg) scale(.65);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1);
+  }
+}
+
+@supports (timeline-scope: --stadium) and (view-timeline-inset: 68% 32%) and (animation-range: 37% 50%) {
+  @media (prefers-reduced-motion: no-preference) {
+    .surface {
+      --left-turn: -5.5%;
+      --right-turn: 5.5%;
+      timeline-scope: --stadium;
+      animation-name: followBends;
+      animation-timing-function: cubic-bezier(.37, 0, .63, 1);
+      animation-timeline: --stadium;
+    }
+
+    .route {
+      view-timeline-name: --stadium, --ink;
+      view-timeline-inset: 68% 32%, 68% 32%;
+    }
+
+    .route [data-clip], .route [data-ink] {
+      animation-name: uncoverRoute;
+      animation-timing-function: linear;
+      animation-timeline: --ink;
+    }
+
+    .route [data-ink] { animation-name: anchorRoute; }
+
+    .stop {
+      view-timeline-name: --arrival;
+      view-timeline-inset: 50% 50%;
+    }
+
+    .stop [data-arrival] {
+      animation-name: unfoldRoll;
+      animation-timing-function: cubic-bezier(.33, 1, .67, 1);
+      animation-timeline: --arrival;
+      animation-range: 37% 50%;
+    }
+
+    .surface, .route [data-clip], .route [data-ink], .stop [data-arrival] {
+      animation-duration: auto;
+      animation-fill-mode: both;
+    }
+  }
+
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .surface {
+      --left-turn: 16%;
+      --right-turn: -16%;
+    }
+
+    .route { view-timeline-inset: 50% 50%, 68% 32%; }
+  }
+}

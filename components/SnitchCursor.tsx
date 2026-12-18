@@ -6,6 +6,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 interface SnitchCursorProps {
   active: boolean;
+  pauseDuringScroll?: boolean;
 }
 
 function subscribeToFinePointer(callback: () => void) {
@@ -22,7 +23,7 @@ function getFinePointerServerSnapshot() {
   return false;
 }
 
-export default function SnitchCursor({ active }: SnitchCursorProps) {
+export default function SnitchCursor({ active, pauseDuringScroll }: SnitchCursorProps) {
   const snitchRef = useRef<HTMLDivElement | null>(null);
   const isPointerFine = useSyncExternalStore(
     subscribeToFinePointer,
@@ -31,6 +32,33 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
   );
   const isMobile = useIsMobile();
   const isDesktopPointer = isPointerFine && !isMobile;
+
+  const scrolling = useRef(false);
+
+  // Keep the mobile cursor still while the map moves underneath it.
+  useEffect(() => {
+    const el = snitchRef.current;
+    if (!el || isDesktopPointer || !pauseDuringScroll) return;
+    let timer: number;
+    const resume = () => {
+      scrolling.current = false;
+      el.removeAttribute('data-resting');
+    };
+    const pause = () => {
+      if (!scrolling.current) {
+        scrolling.current = true;
+        el.setAttribute('data-resting', '');
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(resume, 150);
+    };
+    window.addEventListener('scroll', pause, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', pause);
+      window.clearTimeout(timer);
+      resume();
+    };
+  }, [active, isDesktopPointer, pauseDuringScroll]);
 
   useEffect(() => {
     if (!active) {
@@ -175,6 +203,7 @@ export default function SnitchCursor({ active }: SnitchCursorProps) {
         window.addEventListener('pointerdown', handleTouch, { passive: true });
 
         const tickMobile = () => {
+          if (scrolling.current) return;
           const frames = Math.min(4, gsap.ticker.deltaRatio(60));
           time += 0.032 * frames;
           const now = Date.now();

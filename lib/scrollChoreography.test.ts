@@ -56,7 +56,6 @@ test('Scroll choreography progresses smoothly through Alohomora -> O Zoom -> Ely
   assert.equal(start.alohomoraOpacity, 1);
   assert.equal(start.castleOpacity, 0);
   assert.equal(start.castleZoomProgress, 0);
-  assert.equal(start.plaqueReveal, 0);
   assert.equal(start.inkReveal, 0);
   assert.equal(start.chamberDepth, 0);
 
@@ -79,7 +78,6 @@ test('Scroll choreography progresses smoothly through Alohomora -> O Zoom -> Ely
   assert.equal(elysiumPeak.elysiumReveal, 1);
   assert.equal(elysiumPeak.elysiumGroupOpacity, 1);
   assert.equal(elysiumPeak.subtitleReveal, 1);
-  assert.equal(elysiumPeak.plaqueReveal, 0);
   assert.equal(elysiumPeak.inkReveal, 0);
 
   // Act IV-A: Smooth zoom deep into the gothic castle keep
@@ -87,25 +85,21 @@ test('Scroll choreography progresses smoothly through Alohomora -> O Zoom -> Ely
   assert.ok(castleZoomMid.castleScale > elysiumPeak.castleScale + 0.6, 'Castle should scale significantly larger during zoom');
   assert.equal(castleZoomMid.elysiumGroupOpacity, 0);
 
-  // Act IV-B: Emerald About plaque & ink text settled cleanly
-  assert.equal(aboutFinal.chapter, 'about');
+  assert.equal(aboutFinal.chapter, 'who');
   assert.equal(aboutFinal.castleZoomProgress, 1);
   assert.ok(aboutFinal.castleScale >= 2.5, 'Castle finishes zoomed deep into the keep');
   assert.equal(aboutFinal.castleOpacity, 0);
   assert.equal(aboutFinal.chamberDepth, 1);
-  assert.equal(aboutFinal.plaqueReveal, 1);
-  assert.equal(aboutFinal.plaqueOffsetY, 0);
   assert.equal(aboutFinal.inkReveal, 1);
 });
 
 test('The gate opens after the title clears and the clock settles before About', () => {
-  const lane = evaluateScrollChoreography(sceneFromScroll(0.21));
+  const lane = evaluateScrollChoreography(sceneFromScroll(0.27));
   assert.equal(lane.elysiumGroupOpacity, 0);
   assert.ok(lane.laneProgress > 0 && lane.laneProgress < 1);
-  const clock = evaluateScrollChoreography(sceneFromScroll(0.35));
+  const clock = evaluateScrollChoreography(sceneFromScroll(0.45));
   assert.equal(clock.laneProgress, 1);
   assert.equal(clock.chamberDepth, 0);
-  assert.equal(clock.plaqueReveal, 0);
 
   let previous = evaluateScrollChoreography(0.50);
   for (let step = 501; step <= 700; step++) {
@@ -116,8 +110,6 @@ test('The gate opens after the title clears and the clock settles before About',
     assert.ok(frame.castleZoomProgress - previous.castleZoomProgress < 0.1);
     assert.ok(frame.chamberDepth >= previous.chamberDepth);
     assert.equal(frame.castleOpacity, frame.chamberDepth === 1 ? 0 : 1);
-    assert.ok(frame.plaqueReveal >= previous.plaqueReveal);
-    assert.ok(frame.plaqueReveal - previous.plaqueReveal < 0.16);
     previous = frame;
   }
 });
@@ -171,7 +163,7 @@ test('storm lightning envelope stays dark most of the time and spikes cleanly on
   assert.equal(CHAPTER_SCROLL_TARGETS.about, 0.645);
 });
 
-test('clock, overhead view, ink and countdown occur in order in both directions', () => {
+test('clock, overhead view, ink and map occur in order in both directions', () => {
   for (let i = 0; i <= 1000; i++) {
     const t = i / 1000;
     const progress = sceneFromScroll(t);
@@ -236,15 +228,16 @@ test('mobile gate clears before lane travel and the camera still reaches the clo
   assert.equal(previous.laneWalk, 1);
 });
 
-test('the parchment map follows the completed letter and clears for the countdown', () => {
+test('the parchment map follows the completed letter and settles on Who Are We', () => {
   for (let i = 650; i <= 680; i++) {
     const stage = evaluateScrollChoreography(i / 1000);
     assert.equal(stage.inkReveal, 1);
-    assert.equal(stage.plaqueReveal, 0);
   }
   assert.equal(evaluateScrollChoreography(0.65).mapProgress, 0);
   assert.ok(scrollFromScene(0.68) - scrollFromScene(0.65) >= 0.28);
-  assert.equal(evaluateScrollChoreography(0.70).mapProgress, 1);
+  const end = evaluateScrollChoreography(sceneFromScroll(1));
+  assert.equal(end.chapter, 'who');
+  assert.equal(end.mapProgress, 1);
+  assert.equal(scrollFromScene(CHAPTER_SCROLL_TARGETS.who), 1);
   assert.equal(evaluateScrollChoreography(0.68).chamberDepth, 1);
-  assert.equal(evaluateScrollChoreography(0.72).plaqueReveal, 1);
 });

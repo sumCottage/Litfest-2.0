@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createTimeline } from 'animejs';
+import styles from './EventMap.module.css';
 import { ELYSIUM_EVENTS, type ElysiumEventItem } from '@/data/eventsData';
 import ScrollCollection from '@/components/events/ScrollCollection';
 import ScrollRoller from '@/components/events/ScrollRoller';
@@ -20,7 +21,7 @@ interface EventsSectionProps {
   sectionRef: React.RefObject<HTMLDivElement | null>;
   onScrollModalChange?: (isOpenOrAnimating: boolean) => void;
   onMount?: () => void;
-  flowMode?: boolean;
+  compact?: boolean;
 }
 
 function getPaperSize() {
@@ -41,7 +42,7 @@ export default function EventsSection({
   sectionRef,
   onScrollModalChange,
   onMount,
-  flowMode = false,
+  compact = false,
 }: EventsSectionProps) {
   const [interactionState, setInteractionState] =
     useState<ScrollInteractionState>('ALL_SCROLLS_CLOSED');
@@ -60,14 +61,14 @@ export default function EventsSection({
 
   // Keep the return slot stationary while the parchment itself scrolls.
   useLayoutEffect(() => {
-    if (!isLocked || flowMode) return;
+    if (!isLocked || !compact) return;
     const root = document.documentElement;
     const previous = root.style.overflow;
     root.style.overflow = 'hidden';
     return () => {
       root.style.overflow = previous;
     };
-  }, [isLocked, flowMode]);
+  }, [isLocked, compact]);
 
   useLayoutEffect(() => {
     onMount?.();
@@ -87,6 +88,9 @@ export default function EventsSection({
   const handleSelectScroll = useCallback(
     (event: ElysiumEventItem, el: HTMLButtonElement) => {
       if (interactionState !== 'ALL_SCROLLS_CLOSED') return;
+      // Opacity alone leaves a hidden roll's hit area active during a swipe.
+      const arrival = el.closest('[data-arrival]');
+      if (arrival && getComputedStyle(arrival).opacity === '0') return;
 
       sourceElRef.current = el;
       setActiveEvent(event);
@@ -248,73 +252,29 @@ export default function EventsSection({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [interactionState, handleCloseScroll]);
 
-  const archiveHeader = (
-    <header
-      className={`relative z-10 shrink-0 text-center ${
-        flowMode ? 'mb-8 md:mb-10' : 'mb-1.5 sm:mb-3'
-      }`}
-    >
-      <p className="font-[family-name:var(--font-manuscript)] text-[9px] sm:text-xs tracking-[0.26em] sm:tracking-[0.34em] uppercase text-[#a7c8c6] mb-0.5 sm:mb-1">
-        THE ELYSIUM ARCHIVES
-      </p>
-      <h2
-        id="events-archive-heading"
-        className={`font-[family-name:var(--font-medieval)] ${
-          flowMode
-            ? 'text-[1.45rem] sm:text-[2.3rem] md:text-[2.7rem] tracking-[0.12em] sm:tracking-[0.14em]'
-            : 'text-[clamp(1.02rem,4.7vw,1.85rem)] leading-[1.15] tracking-[0.07em] sm:tracking-[0.12em]'
-        } uppercase text-[#f2e8dc] [text-shadow:0_4px_18px_rgba(0,0,0,0.95)]`}
-      >
-        EVENTS &amp; ENCHANTMENTS
-      </h2>
-      <p
-        className={`font-[family-name:var(--font-literary)] italic text-[#cde0de]/85 ${
-          flowMode
-            ? 'mt-1 text-xs sm:text-base'
-            : 'mt-0.5 text-[11px] sm:text-sm'
-        }`}
-      >
-        &ldquo;Six scrolls. Six stories waiting to unfold.&rdquo;
-      </p>
-    </header>
-  );
-
-  const scrollsCollection = (
-    <ScrollCollection
-      events={ELYSIUM_EVENTS}
-      activeEventId={activeEvent?.id ?? null}
-      locked={isLocked}
-      compact={!flowMode}
-      onSelect={handleSelectScroll}
-    />
-  );
-
   return (
     <section
       id="event-info"
       ref={sectionRef}
       aria-labelledby="events-archive-heading"
       data-scroll-state={interactionState}
-      className={
-        flowMode
-          ? 'relative z-20 flex flex-col items-center w-full min-h-[100svh] px-4 sm:px-6 lg:px-10 pt-32 md:pt-36 lg:pt-40 pb-28 md:pb-36 pointer-events-auto'
-          : 'absolute inset-0 z-32 opacity-0 invisible pointer-events-none overflow-hidden'
-      }
+      className={styles.paper}
     >
-      {flowMode ? (
-        <>
-          {archiveHeader}
-          {scrollsCollection}
-        </>
-      ) : (
-        <div className="w-full h-[100svh] max-h-full flex flex-col items-center justify-start px-2.5 sm:px-6 pt-[calc(env(safe-area-inset-top)+3.625rem)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {archiveHeader}
-          {scrollsCollection}
-        </div>
-      )}
+      <div className={styles.surface} data-event-paper>
+        <header className={styles.heading}>
+          <p>The Elysium Archives</p>
+          <h2 id="events-archive-heading">Events &amp; Enchantments</h2>
+          <div className={styles.stadium} role="img" aria-label="Quidditch stadium in ink and watercolour" />
+        </header>
+        <ScrollCollection
+          events={ELYSIUM_EVENTS}
+          activeEventId={activeEvent?.id ?? null}
+          locked={isLocked}
+          compact={compact}
+          onSelect={handleSelectScroll}
+        />
+      </div>
 
-      {/* The pinned archive can be translated and translucent mid-swipe.
-          Keep the dialog and its viewport coordinates outside that layer. */}
       {typeof document !== 'undefined' && createPortal(
         <>
           {activeEvent && (
@@ -345,7 +305,7 @@ export default function EventsSection({
                 parchmentRef={parchmentRef}
                 closedFaceRef={closedFaceRef}
                 detailsRef={detailsRef}
-                compact={!flowMode}
+                compact={compact}
                 isOpen={interactionState === 'SCROLL_OPEN'}
                 isClosing={interactionState === 'SCROLL_CLOSING'}
                 onClose={handleCloseScroll}

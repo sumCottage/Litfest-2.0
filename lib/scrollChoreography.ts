@@ -1,3 +1,5 @@
+export const MAP_END = 0.68;
+
 export type ScrollChapterId =
   | 'alohomora'
   | 'passage'
@@ -58,26 +60,12 @@ export interface ScrollStageValues {
   subtitleReveal: number;
   /** WebGL mist vortex intensity [0, 1] peaking during the keyhole rush and castle dive */
   mistVortex: number;
-  /** Parchment entry, route, frame, caption and exit. */
+  /** Parchment entry, route and Who Are We caption. */
   mapProgress: number;
-  /** Deep emerald castle-interior sanctuary atmosphere progress [0, 1] */
+  /** Fade out the castle atmosphere under the map. */
   chamberDepth: number;
-  /** Reveal progress [0, 1] for the carved emerald About plaque */
-  plaqueReveal: number;
-  /** Vertical slide in px for the About plaque emergence */
-  plaqueOffsetY: number;
   /** Scroll-scrubbed magical ink writing progress [0, 1] across About copy */
   inkReveal: number;
-  /** Act V: "Who Are We?" chapter with headstone video frame, HP heading & Lorem copy */
-  whoReveal: number;
-  whoScale: number;
-  whoOffsetY: number;
-  whoTextReveal: number;
-  /** Act VI: "Event Info" blood-moon Quidditch Stadium chapter */
-  eventsBgOpacity: number;
-  eventsBgScale: number;
-  eventsReveal: number;
-  eventsOffsetY: number;
 }
 
 export interface InkLineReveal {
@@ -167,7 +155,7 @@ export function evaluateScrollChoreography(
   let chapter: ScrollChapterId = 'alohomora';
   if (progress >= 0.88) {
     chapter = 'events';
-  } else if (progress >= 0.74) {
+  } else if (progress >= 0.668) {
     chapter = 'who';
   } else if (progress >= 0.58) {
     chapter = 'about';
@@ -207,8 +195,8 @@ export function evaluateScrollChoreography(
   const gateOpen = easeInOutSine(remap(laneProgress, 0.06, mobileCastle ? 0.18 : 0.28, 0, 1));
   const laneWalk = mobileCastle ? remap(laneProgress, 0.18, 1, 0, 1) : laneProgress;
   const paperProgress = remap(progress, 0.582, 0.61, 0, 1);
-  const mapProgress = remap(progress, 0.65, 0.70, 0, 1);
-  const chamberDepth = easeInOutSine(remap(progress, 0.65, 0.68, 0, 1));
+  const mapProgress = remap(progress, 0.65, MAP_END, 0, 1);
+  const chamberDepth = easeInOutSine(mapProgress);
   const castleOpacity = chamberDepth === 1 ? 0 : castleEnter;
   // On narrow screens, lock the sky at its final framing while the towers
   // unfold. The first swipe then picks up at exactly the same scale.
@@ -231,30 +219,8 @@ export function evaluateScrollChoreography(
   const subtitleExit = easeInOutSine(remap(progress, 0.50, 0.514, 0, 1));
   const subtitleReveal = clamp01(subtitleIn * (1 - subtitleExit));
 
-  // Bring in the countdown after the reader leaves the parchment.
-  const plaqueIn = easeInOutSine(remap(progress, 0.68, 0.70, 0, 1));
-  const plaqueExit = easeInOutSine(remap(progress, 0.72, 0.745, 0, 1));
-  const plaqueReveal = clamp01(plaqueIn * (1 - plaqueExit));
-  const plaqueOffsetY = ((1 - plaqueIn) * 36 - plaqueExit * 28) || 0;
-
   // Wait for the overhead view before writing, then hold the completed letter.
   const inkReveal = remap(progress, 0.61, 0.64, 0, 1);
-
-  // ACT V: "Who Are We?" emerges cleanly [0.75 -> 0.89]
-  const whoIn = easeOutCubic(remap(progress, 0.75, 0.81, 0, 1));
-  const whoExit = easeInOutSine(remap(progress, 0.84, 0.89, 0, 1));
-  const whoReveal = clamp01(whoIn * (1 - whoExit));
-  const whoScale = 0.9 + 0.1 * whoIn;
-  const whoOffsetY = ((1 - whoIn) * 34 - whoExit * 28) || 0;
-  const whoTextReveal = clamp01(
-    easeOutCubic(remap(progress, 0.78, 0.83, 0, 1)) * (1 - whoExit),
-  );
-
-  // ACT VI: "Event Info" Blood-Moon Quidditch Stadium Backdrop [0.87 -> 1.00]
-  const eventsBgOpacity = easeInOutSine(remap(progress, 0.86, 0.93, 0, 1));
-  const eventsBgScale = 1;
-  const eventsReveal = easeOutCubic(remap(progress, 0.90, 0.96, 0, 1));
-  const eventsOffsetY = (1 - eventsReveal) * 28 || 0;
 
   // WebGL vortex peaks while plunging through the O, with a gentler swirl diving into the castle
   const oVortexUp = easeInOutSine(remap(progress, 0.09, 0.30, 0, 1));
@@ -289,17 +255,7 @@ export function evaluateScrollChoreography(
     mistVortex,
     mapProgress,
     chamberDepth,
-    plaqueReveal,
-    plaqueOffsetY,
     inkReveal,
-    whoReveal,
-    whoScale,
-    whoOffsetY,
-    whoTextReveal,
-    eventsBgOpacity,
-    eventsBgScale,
-    eventsReveal,
-    eventsOffsetY,
   };
 }
 
@@ -362,28 +318,24 @@ export const CHAPTER_SCROLL_TARGETS: Record<ScrollChapterId, number> = {
   passage: 0.22,
   elysium: 0.50,
   about: 0.645,
-  who: 0.82,
-  events: 0.97,
-  members: 1,
+  who: MAP_END,
+  events: MAP_END,
+  members: MAP_END,
 };
 
 // Keep navigation and touch scrolling on the same piecewise-linear scale.
-// The map gets most of four screens, with a shorter handoff to the countdown.
+// The sticky stage ends at Who Are We. Events and Members use their DOM positions.
 export function sceneFromScroll(fraction: number) {
   const t = clamp01(fraction);
-  if (t <= 0.245) return remap(t, 0, 0.245, 0.50, 0.58);
-  if (t <= 0.46) return remap(t, 0.245, 0.46, 0.58, 0.65);
-  if (t <= 0.75) return remap(t, 0.46, 0.75, 0.65, 0.68);
-  if (t <= 0.81) return remap(t, 0.75, 0.81, 0.68, 0.70);
-  return remap(t, 0.81, 1, 0.70, 1);
+  if (t <= 0.32) return remap(t, 0, 0.32, 0.50, 0.58);
+  if (t <= 0.60) return remap(t, 0.32, 0.60, 0.58, 0.65);
+  return remap(t, 0.60, 1, 0.65, MAP_END);
 }
 
 export function scrollFromScene(progress: number) {
-  if (progress <= 0.58) return remap(progress, 0.50, 0.58, 0, 0.245);
-  if (progress <= 0.65) return remap(progress, 0.58, 0.65, 0.245, 0.46);
-  if (progress <= 0.68) return remap(progress, 0.65, 0.68, 0.46, 0.75);
-  if (progress <= 0.70) return remap(progress, 0.68, 0.70, 0.75, 0.81);
-  return remap(progress, 0.70, 1, 0.81, 1);
+  if (progress <= 0.58) return remap(progress, 0.50, 0.58, 0, 0.32);
+  if (progress <= 0.65) return remap(progress, 0.58, 0.65, 0.32, 0.60);
+  return remap(progress, 0.65, MAP_END, 0.60, 1);
 }
 
 /**

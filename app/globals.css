@@ -15,6 +15,16 @@ html {
   overscroll-behavior-y: none;
 }
 
+/* Keep the ink identical across differently scaled map viewBoxes. */
+.map-ink {
+  fill: none;
+  stroke: #623516;
+  stroke-width: clamp(3px, 0.54vmin, 6px);
+  stroke-linecap: round;
+  stroke-dasharray: 7 13;
+  vector-effect: non-scaling-stroke;
+}
+
 .fixed-storm-backdrop {
   background-color: #040d0e;
   background-image: radial-gradient(
@@ -249,6 +259,10 @@ body.snitch-cursor-active * {
   .snitch-wing-right {
     animation: flap-right 85ms ease-in-out infinite alternate;
   }
+}
+
+.snitch-mobile[data-resting] :is(.snitch-wing-left, .snitch-wing-right) {
+  animation-play-state: paused;
 }
 
 .snitch-cursor-aura {

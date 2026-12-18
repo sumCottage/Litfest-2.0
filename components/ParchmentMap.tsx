@@ -1,7 +1,7 @@
 'use client';
 
-import { createTimeline, cubicBezier } from 'animejs';
-import { memo, useLayoutEffect, useRef, type RefObject } from 'react';
+import { animate, createScope, createTimeline, cubicBezier, onScroll } from 'animejs';
+import { memo, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { scrollFromScene } from '@/lib/scrollChoreography';
 import { SnitchArtwork } from './SnitchCursor';
 import styles from './ParchmentMap.module.css';
@@ -9,10 +9,44 @@ import styles from './ParchmentMap.module.css';
 export type DrawMap = (progress: number, scrollDistance?: number) => void;
 
 // Y increases along the whole curve, so a rectangular reveal follows the trail.
-const route = 'M 180 8 C 172 268 420 606 708 970';
+const route = 'M 200 8 C 250 288 460 620 708 970';
 
-export default memo(function ParchmentMap({ drawRef }: { drawRef: RefObject<DrawMap | null> }) {
+export default memo(function ParchmentMap({ drawRef, connectorRef }: {
+  drawRef: RefObject<DrawMap | null>;
+  connectorRef: RefObject<HTMLDivElement | null>;
+}) {
   const root = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const layer = root.current!;
+    const connector = connectorRef.current!;
+    const target = connector.querySelector('div')!;
+    const nativeView = CSS.supports('animation-timeline: view(block 68% 32%)');
+    const scope = createScope({ mediaQueries: { reduced: '(prefers-reduced-motion: reduce)' } });
+    scope.add(() => {
+      if (nativeView || scope.matches.reduced) return;
+      animate(target.querySelector('svg')!, {
+        id: 'Trace the path to the archives',
+        clipPath: ['inset(0% 0% 100% 0%)', 'inset(0% 0% 0% 0%)'],
+        duration: 1000, ease: 'linear',
+        autoplay: onScroll({
+          id: 'Archive path scroll', target, enter: '68% start', leave: '68% end', sync: true,
+        }),
+      });
+    });
+    // Use the space left by the wrapped caption without shifting chapter anchors.
+    const space = new ResizeObserver(([entry]) => {
+      if (!layer.hidden) {
+        connector.style.setProperty('--lead', entry.contentRect.height + 'px');
+        if (!nativeView) scope.refresh();
+      }
+    });
+    space.observe(layer.querySelector('[data-trail-space]')!);
+    return () => {
+      space.disconnect();
+      scope.revert();
+    };
+  }, [connectorRef]);
 
   useLayoutEffect(() => {
     const layer = root.current!;
@@ -47,28 +81,26 @@ export default memo(function ParchmentMap({ drawRef }: { drawRef: RefObject<Draw
     // scroll events. Keep the same motion for browsers without scroll timelines.
     if (!nativeScroll) map.add(sheet, {
       id: 'Scroll the parchment',
-      x: [
-        { from: '-14%', to: '3%', duration: 580, ease: 'inOutSine' },
-        { to: '5%', duration: 420, ease: 'inOutSine' },
-      ],
+      x: { from: '-14%', to: '0%', duration: 600, ease: 'inOutSine' },
       y: [
         { from: '53%', to: '53%', duration: 90, ease: 'linear' },
         { to: '-25%', duration: 270, ease: cubicBezier(0.42, 0, 0.62, 0.8) },
         { to: '-41%', duration: 240, ease: cubicBezier(0.23, 0.83, 0.58, 0.89) },
-        { to: '-102%', duration: 400, ease: 'inOutSine' },
       ],
     }, 0);
     // Counter-translate the static SVG inside a moving overflow clip. Both
     // transforms cancel, so the dashes stay fixed to the paper without repainting.
-    const trail = layer.querySelector<HTMLElement>('[data-trail]')!;
-    map.add(trail, {
-      id: 'Uncover the trail', y: { from: '-100%', to: '0%' },
-      duration: 238, ease: 'linear',
-    }, 100);
-    map.add(trail.querySelector('div')!, {
-      id: 'Anchor the dotted route', y: { from: '100%', to: '0%' },
-      duration: 238, ease: 'linear',
-    }, 100);
+    if (!nativeScroll) {
+      const trail = layer.querySelector<HTMLElement>('[data-trail]')!;
+      map.add(trail, {
+        id: 'Uncover the trail', y: { from: '-100%', to: '0%' },
+        duration: 238, ease: 'linear',
+      }, 100);
+      map.add(trail.querySelector('div')!, {
+        id: 'Anchor the dotted route', y: { from: '100%', to: '0%' },
+        duration: 238, ease: 'linear',
+      }, 100);
+    }
     map.add(layer.querySelector('mark')!, {
       id: 'Mark the destination', scale: { from: 1.65, to: 1 },
       opacity: { from: 0, to: 1 }, rotate: { from: -24, to: -8 }, duration: 45, ease: 'out(3)',
@@ -78,7 +110,7 @@ export default memo(function ParchmentMap({ drawRef }: { drawRef: RefObject<Draw
       rotate: { from: 9, to: 0 }, scale: { from: 0.65, to: 1 },
       opacity: { from: 0, to: 1 }, duration: 105, ease: 'out(3)',
     }, 382);
-    map.add(layer.querySelector('p')!, {
+    map.add(layer.querySelector('[data-inscription]')!, {
       id: 'Read the map inscription', y: { from: 32, to: 0 },
       opacity: { from: 0, to: 1 }, duration: 74, ease: 'out(2)',
     }, 476);
@@ -88,22 +120,28 @@ export default memo(function ParchmentMap({ drawRef }: { drawRef: RefObject<Draw
     const draw = (progress: number, scrollDistance?: number) => {
       if (nativeScroll && scrollDistance !== undefined) {
         sheet.dataset.native = '';
-        sheet.style.setProperty('--map-start', scrollDistance * scrollFromScene(0.65) + 'px');
-        sheet.style.setProperty('--map-end', scrollDistance * scrollFromScene(0.70) + 'px');
+        const start = scrollDistance * scrollFromScene(0.65);
+        const unit = (scrollDistance - start) / 600;
+        sheet.style.setProperty('--map-start', start + 'px');
+        sheet.style.setProperty('--trail-start', start + 100 * unit + 'px');
+        sheet.style.setProperty('--trail-end', start + 338 * unit + 'px');
+        sheet.style.setProperty('--map-end', scrollDistance + 'px');
       }
       position = progress;
-      const hidden = progress <= 0 || progress >= 1;
+      sheet.toggleAttribute('data-settled', progress >= 1);
+      const hidden = progress <= 0;
       if (layer.hidden !== hidden) layer.hidden = hidden;
       if (layer.hidden) return;
       // Reduced motion presents the finished illustration with a short crossfade.
       if (motion.matches) {
-        layer.style.opacity = String(Math.min(1, progress * 6, (1 - progress) * 5));
-        if (map.currentTime !== 550) map.seek(550);
+        layer.style.opacity = String(Math.min(1, progress * 6));
+        if (map.currentTime !== map.duration) map.seek(map.duration);
       } else {
         if (layer.style.opacity) layer.style.opacity = '';
-        // Route, cross and caption finish at 550 on the original 1000-unit clock.
-        const time = Math.min(progress * 1000, map.duration);
-        if (time < map.duration || map.progress !== 1) map.seek(time);
+        const time = Math.min(progress * 600, map.duration);
+        // Between the dive and the cross only the native paper and ink move.
+        const pose = nativeScroll && time >= 90 && time < 330 ? 90 : time;
+        if (map.currentTime !== pose) map.seek(pose);
       }
     };
     const refresh = () => draw(position);
@@ -127,8 +165,7 @@ export default memo(function ParchmentMap({ drawRef }: { drawRef: RefObject<Draw
           <div data-trail className="absolute inset-0 overflow-hidden">
             <div className="absolute inset-0">
               <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
-                <path d={route} fill="none" stroke="#623516"
-                  strokeLinecap="round" strokeDasharray="7 13" vectorEffect="non-scaling-stroke" />
+                <path className="map-ink" d={route} />
               </svg>
             </div>
           </div>
@@ -141,7 +178,11 @@ export default memo(function ParchmentMap({ drawRef }: { drawRef: RefObject<Draw
         </div>
         <div className={styles.destination}>
           <figure role="img" aria-label="A moonlit castle in an ornate enchanted frame" />
-          <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+          <div data-inscription id="who-are-we">
+            <h2>Who Are We?</h2>
+            <p>We’re the Literary Club. At Elysium, we bring storytellers, poets and debaters together on one stage.</p>
+          </div>
+          <div data-trail-space aria-hidden="true" />
         </div>
       </article>
     </section>

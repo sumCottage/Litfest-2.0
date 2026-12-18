@@ -21,35 +21,33 @@
   content: '';
   position: absolute;
   /* Extend the paper past both ends of the horizontal travel. */
-  inset: 0 -15% 0 -6%;
+  inset: 0 -15% 0 0;
   background-color: #f1e6cf;
-  background-image:
-    url('/assets/paper-grain.png'),
-    radial-gradient(ellipse at 0 16%, #b76b254a, transparent 40%),
-    radial-gradient(ellipse at 100% 66%, #af6e263d, transparent 44%),
-    linear-gradient(100deg, #d4984538, transparent 35%, #e7b4632b 65%, transparent);
-  box-shadow: inset 0 0 9vmin #8747125c;
+  background-image: url('/assets/paper-grain.png'),
+    linear-gradient(90deg, #d8b57e, #f1e6cf 23%, #f3e5c8 75%, #d8b57e);
+  background-size: auto, 100vw 100%;
+  background-repeat: repeat;
   clip-path: polygon(0 0.6%, 7% 0.2%, 14% 0.7%, 22% 0.4%, 31% 0.6%, 46% 0, 52% 0.2%, 63% 0.1%, 71% 0.6%, 84% 0.1%, 93% 0.4%, 100% 0.2%, 100% 99.5%, 85% 99.9%, 70% 99.4%, 53% 100%, 37% 99.5%, 23% 99.9%, 12% 99.3%, 0 99.7%);
 }
 
-/* The parent is display:none outside this chapter, releasing its layers. */
-.sheet, .route [data-trail], .route [data-trail] > div {
+/* Release the large transform layers once the paper joins the event archive. */
+.sheet:not([data-settled]), .sheet:not([data-settled]) [data-trail],
+.sheet:not([data-settled]) [data-trail] > div {
   will-change: transform;
 }
 
 .route {
   position: absolute;
-  inset: 5% 0 auto;
+  inset: 2% 0 auto;
   margin: auto;
   width: min(100%, 110svh);
-  height: 46%;
+  height: 49%;
 }
 
 .route svg {
   display: block;
   width: 100%;
   height: 100%;
-  stroke-width: clamp(3px, 0.54vmin, 6px);
 }
 
 .route mark {
@@ -66,15 +64,32 @@
 
 .destination {
   position: absolute;
-  inset: 56% 0 auto;
-  display: grid;
-  justify-items: center;
-  gap: min(3svh, 26px);
+  inset: 55% 0 auto;
+  /* The settled sheet starts at -41% of its 190lvh height. */
+  height: calc(100lvh - 14% - 8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: min(2svh, 18px);
+}
+
+.destination [data-trail-space] {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+}
+
+.destination h2 {
+  color: #702919;
+  text-align: center;
+  font: 400 clamp(25px, 5svh, 54px)/1.1 var(--font-medieval);
+  margin-bottom: 1svh;
 }
 
 .destination figure {
   position: relative;
-  width: min(88vw, 65svh, 670px);
+  flex: none;
+  width: min(88vw, 58svh, 670px);
   aspect-ratio: 1024 / 559;
   background: url('/assets/webp/who-video-frame.webp') center / contain no-repeat;
   filter: drop-shadow(0 7px 5px #47210d59);
@@ -90,7 +105,7 @@
 }
 
 .destination p {
-  width: min(82vw, 58ch);
+  width: min(86vw, 54ch);
   text-align: center;
   color: #512b13;
   font: italic 600 clamp(18px, 2.8svh, 30px)/1.35 var(--font-literary);
@@ -99,31 +114,22 @@
 
 @media (max-height: 520px) {
   .destination { gap: 1svh; }
-  .destination figure { width: 52svh; }
+  .destination figure { width: 42svh; }
   .destination p { font-size: 16px; }
 }
 
-/* The scroll runway changes pace at the countdown. The turn and handoff
-   occur at 50% and 83% of the physical distance through the map. */
+/* Match the 600-unit Anime.js fallback, ending at the castle inscription. */
 @keyframes followMap {
-  0% {
-    transform: translate3d(-14%, 53%, 0);
-    animation-timing-function: linear;
-  }
-  /* 90 of the first 360 timeline units are reserved for the dive. */
-  12.43% {
-    transform: translate3d(-11.1%, 53%, 0);
+  0% { transform: translate3d(-14%, 53%, 0); }
+  15% {
+    transform: translate3d(-13.24%, 53%, 0);
     animation-timing-function: cubic-bezier(.42, 0, .62, .8);
   }
-  50% {
-    transform: translate3d(-2.3%, -25%, 0);
+  60% {
+    transform: translate3d(-4.84%, -25%, 0);
     animation-timing-function: cubic-bezier(.23, .83, .58, .89);
   }
-  83% {
-    transform: translate3d(3%, -41%, 0);
-    animation-timing-function: ease-in-out;
-  }
-  100% { transform: translate3d(5%, -102%, 0); }
+  100% { transform: translate3d(0, -41%, 0); }
 }
 
 .sheet[data-native] {
@@ -135,10 +141,36 @@
   animation-range: var(--map-start) var(--map-end);
 }
 
+@keyframes uncoverInk {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0%); }
+}
+
+@keyframes anchorInk {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[data-native] [data-trail],
+  .sheet[data-native] [data-trail] > div {
+    animation-name: uncoverInk;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root block);
+    animation-range: var(--trail-start) var(--trail-end);
+  }
+
+  .sheet[data-native] [data-trail] > div {
+    animation-name: anchorInk;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lifter { display: none; }
   .sheet, .sheet[data-native] {
     animation: none;
-    transform: translateY(-40%);
+    transform: translateY(-41%);
   }
 }

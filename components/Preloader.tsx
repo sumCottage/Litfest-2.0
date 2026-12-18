@@ -7,7 +7,6 @@ import {
   EVENTS_STADIUM_SRC,
 } from '@/lib/scrollChoreography';
 
-const ABOUT_CHAMBER_SRC = '/assets/webp/about-chamber-bg.webp';
 
 const FALLBACK_TIMEOUT_MS = 4000;
 const FADE_DURATION_FALLBACK_MS = 560;
@@ -72,7 +71,6 @@ export default function Preloader({ onReady }: { onReady: () => void }) {
     const criticalAssets = [
       CLUB_CREST_SRC,
       ...CASTLE_PIECES.map(({ name }) => `/assets/castle/${name}.webp`),
-      ABOUT_CHAMBER_SRC,
       EVENTS_STADIUM_SRC,
       ...SNITCH_ASSETS,
     ];
