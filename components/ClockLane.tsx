@@ -1,7 +1,9 @@
 'use client';
 
 import { memo, useLayoutEffect, useRef, type RefObject } from 'react';
+import NextImage from 'next/image';
 import { animate, createTimeline } from 'animejs';
+import { createLaneRenderer } from '@/lib/laneRenderer';
 import FallenLetter, { type WriteLetter } from './FallenLetter';
 import { clamp01, easeInOutSine, type ScrollStageValues } from '@/lib/scrollChoreography';
 import styles from './ClockLane.module.css';
@@ -80,66 +82,6 @@ function CalendarClock() {
   );
 }
 
-// Rasterize each repeating surface once at a bounded resolution. CSS
-// backgrounds near the camera otherwise request enormous perspective tiles.
-function paintStreet(planes: NodeListOf<HTMLCanvasElement>) {
-  const facade = new Image();
-  const stone = new Image();
-  let disposed = false;
-  facade.src = '/assets/castle/facade.svg';
-  stone.src = '/assets/castle/stone.svg';
-  const phone = matchMedia('(max-width: 767px), (pointer: coarse)').matches;
-  Promise.all([facade.decode(), stone.decode()]).then(() => {
-    if (disposed) return;
-    planes.forEach((plane) => {
-      const { width, height } = plane;
-      // Keep the same world coordinates with a smaller texture on phones.
-      // The stone plane is the largest surface and spans the entire lane.
-      if (phone) {
-        const ratio = plane.dataset.street === 'ground' ? 0.55 : 0.65;
-        plane.width = Math.round(width * ratio);
-        plane.height = Math.round(height * ratio);
-      }
-      const ctx = plane.getContext('2d');
-      if (!ctx) return;
-      ctx.setTransform(plane.width / width, 0, 0, plane.height / height, 0, 0);
-      plane.style.background = 'none';
-      const ground = plane.dataset.street === 'ground';
-      const right = plane.dataset.street === 'right';
-      const near = plane.classList.contains(styles.near);
-      const tileWidth = ground ? 180 : 692;
-      // Each near panel continues the previous slice of the same facade.
-      const start = Number(plane.dataset.panel ?? 0) * 173;
-      const offset = (right ? 226 : 0) - start;
-      const tileHeight = ground ? 100 : height;
-      // A single pattern fill avoids antialiased seams at fractional tile edges.
-      const texture = ground ? stone : facade;
-      const pattern = ctx.createPattern(texture, 'repeat');
-      if (!pattern) return;
-      pattern.setTransform(new DOMMatrix().translate(offset, 0)
-        .scale(tileWidth / texture.naturalWidth, tileHeight / texture.naturalHeight));
-      ctx.fillStyle = pattern;
-      ctx.fillRect(0, 0, width, height);
-      const shade = ctx.createLinearGradient(-start, 0, near ? tileWidth - start : width, 0);
-      shade.addColorStop(0, ground ? '#05161bdf' : near ? 'transparent' : '#09272fdd');
-      shade.addColorStop(ground ? 0.33 : 0.74, 'transparent');
-      if (ground) shade.addColorStop(0.67, 'transparent');
-      shade.addColorStop(1, ground ? '#05161bdf' : near ? '#03161b66' : 'transparent');
-      ctx.fillStyle = shade;
-      ctx.fillRect(0, 0, width, height);
-      if (ground) {
-        const depth = ctx.createLinearGradient(0, 0, 0, height);
-        depth.addColorStop(0, '#163a40');
-        depth.addColorStop(0.55, 'transparent');
-        depth.addColorStop(1, '#06151a96');
-        ctx.fillStyle = depth;
-        ctx.fillRect(0, 0, width, height);
-      }
-    });
-  }).catch(() => { /* Keep the CSS artwork if image decoding fails. */ });
-  return () => { disposed = true; };
-}
-
 export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<LaneCamera | null> }) {
   const lane = useRef<HTMLDivElement>(null);
   const writeRef = useRef<WriteLetter | null>(null);
@@ -152,7 +94,7 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
     const threshold = new Image();
     if (matchMedia('(max-width: 767px)').matches) threshold.src = '/assets/castle/threshold.webp';
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const releaseStreet = paintStreet(street.querySelectorAll<HTMLCanvasElement>('[data-street]'));
+    const renderer = createLaneRenderer(root, root.querySelector('canvas[data-projection]')!);
     const camera = { travel: 0, turn: 0 };
     const move = createTimeline({ id: 'Clock lane camera', autoplay: false });
     move.add(camera, {
@@ -185,7 +127,8 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
     let lastLook = -1;
     cameraRef.current = ({ laneProgress: p, gateOpen, laneWalk, paperProgress, inkReveal }, width, hidden) => {
       const visible = p > 0 && !hidden;
-      root.style.visibility = visible ? 'visible' : 'hidden';
+      // Keep the 3D street out of the compositor until the arch opens.
+      if (root.hidden === visible) root.hidden = !visible;
       if (visible && !reduced.matches && paperProgress < 0.45) {
         if (drive.paused) { drive.resume(); pinion.resume(); }
       } else if (!drive.paused) { drive.pause(); pinion.pause(); }
@@ -225,10 +168,11 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
       const z = camera.travel + 63 * glide;
       const pitch = pan * Math.atan2(25.85 + y, 150 - z);
       const yaw = (1 - pan) * 34.88 * t + pan * (1 - glide) * 8.13;
+      renderer?.render(x, y, z, pitch, yaw);
       street.style.transform = `translateZ(85svh) rotateX(${-pitch}rad) rotateY(${yaw}deg) translate3d(${x}svh,${y}svh,${z}svh)`;
     };
     return () => {
-      releaseStreet();
+      renderer?.dispose();
       cameraRef.current = null;
       move.revert();
       look.revert();
@@ -238,17 +182,25 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
   }, [cameraRef]);
 
   return (
-    <div ref={lane} className={styles.lane} role="group" aria-label="Castle lane">
+    <div ref={lane} hidden className={styles.lane} role="group" aria-label="Castle lane">
       <div className={styles.sky} />
+      <canvas data-projection aria-hidden="true" className="absolute inset-0 w-full h-full" />
       <div className={styles.world} ref={world}>
-        <canvas width={650} height={3700} data-street="ground" className={styles.paving} />
+        <NextImage src="/assets/castle/lane-ground.webp" alt="" unoptimized loading="eager"
+          width={650} height={3700} data-street="ground" className={styles.paving} />
+        {['left', 'right'].map((side) => (
+          <NextImage key={side} src={`/assets/castle/lane-${side}.webp`} alt="" unoptimized loading="eager"
+            width={2208} height={660} data-street={side} className={styles[side]} />
+        ))}
         {['left', 'right'].map((side) => [0, 1, 2, 3].map((panel) => (
-          <canvas key={side + panel} width={174} height={825} data-street={side} data-panel={panel}
-            className={`${styles[side]} ${styles.near}`}
-            style={{ transform: `translate3d(${side === 'left' ? -32 : 32}svh,0,${-80.5 + 23 * panel}svh) rotateY(-90deg)` }} />
+          <NextImage key={side + panel} src={`/assets/castle/lane-${side}.webp`} alt="" unoptimized loading="eager"
+            width={2208} height={660} data-street={side} className={`${styles[side]} ${styles.near}`}
+            style={{
+              objectPosition: `${-276 - 23 * panel}svh center`,
+              transform: `translate3d(${side === 'left' ? -32 : 32}svh,0,${-80.5 + 23 * panel}svh) rotateY(-90deg)`,
+            }} />
         )))}
-        <canvas width={2076} height={825} data-street="left" className={styles.left} />
-        <canvas width={2076} height={825} data-street="right" className={styles.right} />
+        <div className={styles.endWall} aria-hidden="true" />
         <FallenLetter writeRef={writeRef} />
         <div className={styles.sign} role="img" aria-label="A hanging clock reads January 15 at 10 AM">
           <svg className={styles.bracket} viewBox="0 0 460 200" fill="none" stroke="#201710" strokeWidth="10">

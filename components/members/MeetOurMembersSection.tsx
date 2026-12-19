@@ -15,7 +15,7 @@ interface MeetOurMembersSectionProps {
 }
 
 /**
- * "Meet Our Members" section rendered over the Quidditch stadium backdrop.
+ * "Meet Our Members" section rendered over the wooden desk.
  * Initially displays 4 Core Council cards with a "Tap to See More" toggle that
  * reveals a vertical left-side domain selector and right-side domain members grid.
  */
@@ -81,7 +81,7 @@ function MeetOurMembersSection({
             <button
               type="button"
               onClick={() => setShowDomains(false)}
-              className="inline-flex items-center gap-2 min-h-[36px] sm:min-h-[40px] px-4 sm:px-5 py-1.5 sm:py-2 rounded-lg bg-transparent border border-[#c9a460]/65 hover:border-[#ecc977] text-[#e7d4ab] hover:text-white font-[family-name:var(--font-medieval)] text-xs sm:text-sm tracking-[0.1em] uppercase transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a460]"
+              className="inline-flex items-center gap-2 min-h-[36px] sm:min-h-[40px] px-4 sm:px-5 py-1.5 sm:py-2 rounded-lg bg-[#501b20] hover:bg-[#70292b] border border-[#d4aa64] hover:border-[#ffe2a1] text-[#ffedc6] shadow-md hover:text-white font-[family-name:var(--font-medieval)] text-xs sm:text-sm tracking-[0.1em] uppercase transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a460]"
             >
               <ChevronUp className="h-4 w-4 text-[#d8b878]" aria-hidden="true" />
               <span>Back to Office Bearers</span>
@@ -105,10 +105,10 @@ function MeetOurMembersSection({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveTeam(team.id)}
-                    className={`w-auto md:w-full text-center md:text-left whitespace-nowrap min-h-[30px] md:min-h-[44px] px-2.5 md:px-4 py-1 md:py-2 rounded-lg bg-transparent font-[family-name:var(--font-medieval)] text-[11px] sm:text-xs md:text-sm tracking-[0.05em] md:tracking-[0.08em] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a460] ${
+                    className={`w-auto md:w-full text-center md:text-left whitespace-nowrap min-h-[30px] md:min-h-[44px] px-2.5 md:px-4 py-1 md:py-2 rounded-lg font-[family-name:var(--font-medieval)] text-[11px] sm:text-xs md:text-sm tracking-[0.05em] md:tracking-[0.08em] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a460] ${
                       isActive
-                        ? 'text-[#f7e7c6] border border-[#c9a460]/85 shadow-[0_0_14px_rgba(201,164,96,0.22)]'
-                        : 'text-[#9fb5b4] border border-transparent hover:text-[#f2e7d2] hover:border-[#c9a460]/30'
+                        ? 'bg-[#deb874] text-[#331310] border border-[#ffe1a1] shadow-[0_2px_12px_#17050688]'
+                        : 'bg-[#341116] text-[#f6dfb8] border border-[#b88a4e]/70 hover:bg-[#602328] hover:border-[#ecc977]'
                     }`}
                   >
                     {team.label}

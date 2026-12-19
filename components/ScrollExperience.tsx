@@ -2,11 +2,10 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
+import desk from './members/Desk.module.css';
 import { useSearchParams } from 'next/navigation';
 import gsap from 'gsap';
 import { engine } from 'animejs';
-import eventMap from './events/EventMap.module.css';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 
@@ -21,16 +20,16 @@ import IlluminatedIntro from '@/components/IlluminatedIntro';
 import ClockLane, { type LaneCamera } from './ClockLane';
 import PaperCastle, { type CastleBuild } from '@/components/PaperCastle';
 import ElysiumTitle from '@/components/ElysiumTitle';
-import ParchmentMap, { type DrawMap } from './ParchmentMap';
+import ParchmentMap from './ParchmentMap';
 import MeetOurMembersSection from '@/components/members/MeetOurMembersSection';
 import Footer from '@/components/Footer';
 import SnitchCursor from '@/components/SnitchCursor';
 import TopNavBar from '@/components/TopNavBar';
 import {
   CHAPTER_SCROLL_TARGETS,
-  EVENTS_STADIUM_SRC,
   MAP_END,
-  computeNormalizedScrollProgress,
+  runwayScrollFraction,
+  runwayScrollOffset,
   sceneFromScroll,
   scrollFromScene,
   evaluateScrollChoreography,
@@ -57,7 +56,7 @@ export default function ScrollExperience() {
   // Refs for GPU compositor-only DOM updates (zero React setState on scroll/60fps loop)
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const connectorRef = useRef<HTMLDivElement>(null);
+  const whoRef = useRef<HTMLElement>(null);
   const chapterStarts = useRef({ events: Infinity, members: Infinity });
   const eventsWrapRef = useRef<HTMLDivElement | null>(null);
   const membersSectionRef = useRef<HTMLElement | null>(null);
@@ -76,7 +75,6 @@ export default function ScrollExperience() {
   const subtitleWrapRef = useRef<HTMLDivElement | null>(null);
   const scrollEnabledRef = useRef(introComplete);
   const progressFillRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<DrawMap | null>(null);
   const eventsLayerRef = useRef<HTMLDivElement | null>(null);
 
   const lenisRef = useRef<Lenis | null>(null);
@@ -197,7 +195,6 @@ export default function ScrollExperience() {
 
     if (!refresh && to <= 0.65) return;
 
-    mapRef.current?.(stage.mapProgress, refresh ? runwayHeightRef.current - stageHeightRef.current : undefined);
     const onMap = stage.mapProgress > 0;
     if (refresh || onMap !== (previous > 0.65)) setMapActive(onMap);
   }, []);
@@ -255,16 +252,18 @@ export default function ScrollExperience() {
   const syncScrollFromViewport = useCallback(() => {
     const runway = runwayRef.current;
     if (!runway) return;
-    runwayHeightRef.current = runway.offsetHeight;
     // Match the fixed 100lvh stage even as the browser toolbar slides away.
     stageHeightRef.current = stageRef.current?.clientHeight || window.innerHeight;
+    // The last stage-height overlaps the incoming sheet. Its top reaches
+    // the viewport top at the same scroll offset as the end of sticky travel.
+    runwayHeightRef.current = runway.offsetHeight - stageHeightRef.current;
     const threshold = window.scrollY - stageHeightRef.current * 0.52;
     chapterStarts.current.events = (eventsWrapRef.current?.getBoundingClientRect().top ?? Infinity) + threshold;
     chapterStarts.current.members = (membersSectionRef.current?.getBoundingClientRect().top ?? Infinity) + threshold;
     // Gate center (795.5, 680) on the paper artboard. Measure only on resize.
     const art = castleImageWrapRef.current?.querySelector<HTMLElement>('.paper-stage');
     if (art) gateWidth.current = art.offsetWidth * 60 / 1600;
-    const p = computeNormalizedScrollProgress(
+    const p = runwayScrollFraction(
       window.scrollY,
       runwayHeightRef.current,
       stageHeightRef.current,
@@ -369,7 +368,7 @@ export default function ScrollExperience() {
       if (!scrollEnabledRef.current) return;
       const y = lenis?.isScrolling === 'smooth' ? lenis.animatedScroll : window.scrollY;
       const progress = sceneFromScroll(
-        computeNormalizedScrollProgress(y, runwayHeightRef.current, stageHeightRef.current),
+        runwayScrollFraction(y, runwayHeightRef.current, stageHeightRef.current),
       );
       // Events and Members still move after the runway reaches its end.
       if (progress !== progressRef.current || progress >= MAP_END) {
@@ -385,7 +384,7 @@ export default function ScrollExperience() {
     // Re-measure svh units when the actual runway changes, outside the frame loop.
     const runwayObserver = new ResizeObserver(syncScrollFromViewport);
     if (runwayRef.current) runwayObserver.observe(runwayRef.current);
-    if (connectorRef.current) runwayObserver.observe(connectorRef.current);
+    if (whoRef.current) runwayObserver.observe(whoRef.current);
     if (eventsWrapRef.current) runwayObserver.observe(eventsWrapRef.current);
     syncScrollFromViewport();
 
@@ -447,31 +446,16 @@ export default function ScrollExperience() {
 
   const handleJumpToChapter = useCallback(
     (chapter: ScrollChapterId) => {
-      if (chapter === 'members' && membersSectionRef.current) {
-        const targetY = Math.max(
-          0,
-          Math.round(
-            membersSectionRef.current.getBoundingClientRect().top +
-              window.scrollY,
-          ),
-        );
-        if (lenisRef.current) {
-          lenisRef.current.scrollTo(targetY, { duration: 1.2 });
-        } else {
-          window.scrollTo({ top: targetY, behavior: 'smooth' });
-        }
-        return;
-      }
-
-      if (
-        chapter === 'events' &&
-        eventsWrapRef.current
-      ) {
-        const targetEl = eventsLayerRef.current ?? eventsWrapRef.current;
-        const targetY = Math.max(
-          0,
-          Math.round(targetEl.getBoundingClientRect().top + window.scrollY),
-        );
+      // Land on the castle and caption regardless of the length of the trail.
+      const target = chapter === 'who'
+        ? whoRef.current?.querySelector('[data-destination]')
+        : chapter === 'events'
+          ? eventsLayerRef.current ?? eventsWrapRef.current
+          : chapter === 'members' ? membersSectionRef.current : null;
+      if (target) {
+        const rect = target.getBoundingClientRect();
+        const inset = chapter === 'who' ? Math.max(56, (window.innerHeight - rect.height) / 2) : 0;
+        const targetY = Math.max(0, Math.round(rect.top + window.scrollY - inset));
         if (lenisRef.current) {
           lenisRef.current.scrollTo(targetY, { duration: 1.2 });
         } else {
@@ -482,9 +466,8 @@ export default function ScrollExperience() {
 
       const runway = runwayRef.current;
       if (!runway) return;
-      const maxScroll = Math.max(0, runwayHeightRef.current - stageHeightRef.current);
       const fraction = scrollFromScene(CHAPTER_SCROLL_TARGETS[chapter]);
-      const targetY = Math.round(maxScroll * fraction);
+      const targetY = Math.round(runwayScrollOffset(fraction, runwayHeightRef.current, stageHeightRef.current));
 
       if (lenisRef.current) {
         lenisRef.current.scrollTo(targetY, {
@@ -550,10 +533,10 @@ export default function ScrollExperience() {
       <main
         inert={!introComplete}
         ref={runwayRef}
-        className="relative h-[calc(1050svh_+_100lvh)] md:h-[980vh] w-full"
+        className="relative h-[calc(630svh_+_200lvh)] md:h-[728lvh] -mb-[100lvh] w-full"
         data-testid="scroll-runway"
       >
-        {/* The stage scrolls away with the events paper at the end of the map. */}
+        {/* Keep the letter pinned until the parchment has covered it. */}
         <div
           ref={stageRef}
           data-chapter={activeChapter}
@@ -636,8 +619,6 @@ export default function ScrollExperience() {
             </div>
           </div>
 
-          <ParchmentMap drawRef={mapRef} connectorRef={connectorRef} />
-
           {/* Quiet Right-Edge Hairline Scroll Progress Track (Desktop) */}
           <div
             aria-hidden="true"
@@ -658,47 +639,17 @@ export default function ScrollExperience() {
         inert={!introComplete}
         className="relative z-20 w-full"
       >
-        <div ref={connectorRef} className={eventMap.connector} aria-hidden="true">
-          <div>
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path className="map-ink" d="M 72 0 C 72 42 28 58 28 100" />
-            </svg>
-          </div>
-        </div>
+        <ParchmentMap sectionRef={whoRef} />
         <div ref={eventsWrapRef} className="relative w-full">
-          {/* Stadium behind the torn bottom edge of the events map. */}
-          <div
-            className="sticky top-0 h-[100lvh] w-full overflow-hidden pointer-events-none"
-          >
-            <div className="relative h-full w-full">
-              <Image
-                src={EVENTS_STADIUM_SRC}
-                alt="Blood moon rising over the Hogwarts Quidditch Stadium"
-                fill
-                loading="lazy"
-                decoding="async"
-                sizes="100vw"
-                className="object-cover object-center"
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'radial-gradient(ellipse at 50% 42%, rgba(18, 4, 4, 0.28) 0%, rgba(6, 3, 4, 0.64) 68%, rgba(3, 3, 4, 0.90) 100%)',
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Scrollable Interactive Scrolls Archive + Meet Our Members */}
-          <div className="relative z-10 -mt-[100lvh]">
-            <EventsSection
-              sectionRef={eventsLayerRef}
-              onScrollModalChange={handleScrollModalChange}
-              onPaperAudioChange={setCastleDucked}
-              onMount={syncScrollFromViewport}
-              compact={!isDesktop}
-            />
+          <EventsSection
+            sectionRef={eventsLayerRef}
+            onScrollModalChange={handleScrollModalChange}
+            onPaperAudioChange={setCastleDucked}
+            onMount={syncScrollFromViewport}
+            compact={!isDesktop}
+          />
+          <div className={desk.table}>
+            <div className={desk.objects} aria-hidden="true" />
             <MeetOurMembersSection sectionRef={membersSectionRef} />
             <Footer onJumpToChapter={handleJumpToChapter} />
           </div>

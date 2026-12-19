@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { animate, createTimeline, createScope, onScroll, stagger } from 'animejs';
+import { animate, createTimeline, createScope, onScroll } from 'animejs';
 import type { ElysiumEventItem } from '@/data/eventsData';
+import FootstepTrail from '../FootstepTrail';
 import EventScroll from './EventScroll';
 import styles from './EventMap.module.css';
 
@@ -14,28 +15,15 @@ interface ScrollCollectionProps {
   onSelect: (event: ElysiumEventItem, el: HTMLButtonElement) => void;
 }
 
-// Each bend ends at the centre of the next scroll, one row further down.
-function inkRoute(count: number) {
-  let path = 'M 570 0 C 570 36 400 64 400 100';
-  for (let i = 1; i < count; i++) {
-    const y = i * 100;
-    const from = i % 2 ? 400 : 600;
-    const to = 1000 - from;
-    path += ` C ${from} ${y + 36} ${to} ${y + 64} ${to} ${y + 100}`;
-  }
-  return path;
-}
-
 export default function ScrollCollection({
   events, activeEventId, locked, compact, onSelect,
 }: ScrollCollectionProps) {
   const route = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    // Native view timelines keep the ink, camera and reveals on the same scroll frame.
+    // Native view timelines keep the ink and camera on the same scroll frame.
     if (CSS.supports('timeline-scope: --stadium') &&
-        CSS.supports('view-timeline-inset: 68% 32%') &&
-        CSS.supports('animation-range: 37% 50%')) return;
+        CSS.supports('view-timeline-inset: 68% 32%')) return;
 
     const target = route.current!;
     const scope = createScope({
@@ -48,7 +36,7 @@ export default function ScrollCollection({
     scope.add(() => {
       if (scope.matches.reduced) return;
       // Move the clip and its contents equally in opposite directions so the
-      // ink stays on the paper without redrawing the dashed stroke each frame.
+      // ink stays on the paper without redrawing the footsteps each frame.
       const trail = createTimeline({
         id: 'Draw the stadium trail',
         autoplay: onScroll({
@@ -61,26 +49,6 @@ export default function ScrollCollection({
       trail.add(target.querySelector('[data-ink]')!, {
         id: 'Anchor the stadium ink', y: ['100%', '0%'], duration: 1000, ease: 'linear',
       }, 0);
-      // Each stop gets 100 timeline units. The ink arrives at 68% viewport
-      // height, then the scroll unfolds as its centre approaches 50%.
-      const arrivals = createTimeline({
-        id: 'Discover the event scrolls',
-        autoplay: onScroll({
-          id: 'Event arrival scroll', target, enter: '50% start', leave: '50% end', sync: true,
-        }),
-      });
-      arrivals.add(target.parentElement!.querySelectorAll('[data-arrival]'), {
-        id: 'Reveal each reached event',
-        opacity: { from: 0, to: 1 },
-        y: { from: '45%', to: '0%' },
-        rotate: { from: 9, to: 0 },
-        scale: { from: 0.65, to: 1 },
-        delay: stagger(100),
-        duration: 13,
-        ease: 'out(3)',
-      }, 87);
-      arrivals.init();
-
       const paper = target.closest('[data-event-paper]')!;
       if (scope.matches.phone) {
         // Pan opposite the wider path to centre the stop under the reader.
@@ -118,46 +86,37 @@ export default function ScrollCollection({
     popTemplate.preload = 'auto';
     popTemplate.load();
 
-    const revealed = new Set<HTMLElement>();
-    let rafId: number | null = null;
-
-    const playPop = () => {
-      const pop = popTemplate.cloneNode(true) as HTMLAudioElement;
-      pop.volume = 0.85;
-      pop.play().catch(() => {});
-    };
-
-    const checkArrivals = () => {
-      rafId = null;
-      const vh = window.innerHeight;
-      for (const el of arrivals) {
-        const rect = el.getBoundingClientRect();
-        const opacity = Number.parseFloat(getComputedStyle(el).opacity);
-        const isVisible = rect.top < vh && rect.bottom > 0 && opacity >= 0.15;
-
-        if (isVisible) {
-          if (!revealed.has(el)) {
-            revealed.add(el);
-            playPop();
+    // Observe the stationary wrapper, so unfolding the roll cannot move its
+    // trigger. Footsteps reach 68% of the viewport before the roll reaches 58%.
+    let observer: IntersectionObserver;
+    const observeStops = () => {
+      observer?.disconnect();
+      observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          const roll = entry.target.firstElementChild!;
+          if (entry.intersectionRatio >= 0.5) {
+            if (roll.hasAttribute('data-reached')) continue;
+            roll.setAttribute('data-reached', '');
+            const pop = popTemplate.cloneNode(true) as HTMLAudioElement;
+            pop.volume = 0.85;
+            pop.play().catch(() => {});
+          } else if (entry.boundingClientRect.top > 0) {
+            roll.removeAttribute('data-reached');
           }
-        } else if (opacity < 0.05) {
-          revealed.delete(el);
         }
-      }
+      }, {
+        // IntersectionObserver percentage margins resolve against width.
+        rootMargin: `0px 0px -${Math.round(window.innerHeight * 0.42)}px 0px`,
+        threshold: 0.5,
+      });
+      arrivals.forEach((roll) => observer.observe(roll.parentElement!));
     };
 
-    const scheduleCheck = () => {
-      if (rafId === null) {
-        rafId = requestAnimationFrame(checkArrivals);
-      }
-    };
-
-    window.addEventListener('scroll', scheduleCheck, { passive: true });
-    scheduleCheck();
-
+    observeStops();
+    window.addEventListener('resize', observeStops);
     return () => {
-      window.removeEventListener('scroll', scheduleCheck);
-      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', observeStops);
+      observer.disconnect();
       popTemplate.src = '';
     };
   }, [events.length]);
@@ -170,17 +129,17 @@ export default function ScrollCollection({
       <div className={styles.route} ref={route} aria-hidden="true">
         <div data-clip>
           <div data-ink>
-            <svg viewBox={`380 0 240 ${events.length * 100}`} preserveAspectRatio="none">
-              <path className="map-ink" d={inkRoute(events.length)} />
-            </svg>
+            <FootstepTrail route="events" count={events.length} />
           </div>
         </div>
       </div>
       {events.map((event) => (
         <div className={styles.stop} key={event.id}>
-          <div data-arrival>
-            <EventScroll event={event} compact={compact} isHiddenSlot={activeEventId === event.id}
-              disabled={locked} onSelect={onSelect} />
+          <div>
+            <div data-arrival className={styles.rollReveal}>
+              <EventScroll event={event} compact={compact} isHiddenSlot={activeEventId === event.id}
+                disabled={locked} onSelect={onSelect} />
+            </div>
           </div>
         </div>
       ))}

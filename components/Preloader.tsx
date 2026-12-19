@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   CASTLE_PIECES,
   CLUB_CREST_SRC,
-  EVENTS_STADIUM_SRC,
+  MEMBERS_DESK_SRC,
 } from '@/lib/scrollChoreography';
 
 
@@ -71,7 +71,7 @@ export default function Preloader({ onReady }: { onReady: () => void }) {
     const criticalAssets = [
       CLUB_CREST_SRC,
       ...CASTLE_PIECES.map(({ name }) => `/assets/castle/${name}.webp`),
-      EVENTS_STADIUM_SRC,
+      MEMBERS_DESK_SRC,
       ...SNITCH_ASSETS,
     ];
 

@@ -6,6 +6,8 @@ import {
   sceneFromScroll,
   scrollFromScene,
   computeNormalizedScrollProgress,
+  runwayScrollFraction,
+  runwayScrollOffset,
   evaluateInkLineReveal,
   evaluateLetterEmergence,
   evaluateScrollChoreography,
@@ -240,4 +242,16 @@ test('the parchment map follows the completed letter and settles on Who Are We',
   assert.equal(end.mapProgress, 1);
   assert.equal(scrollFromScene(CHAPTER_SCROLL_TARGETS.who), 1);
   assert.equal(evaluateScrollChoreography(0.68).chamberDepth, 1);
+});
+
+test('the paper covers the finished letter in one viewport on desktop and mobile', () => {
+  for (const [height, viewport] of [[6280, 1000], [6140, 848]]) {
+    const liftStart = height - viewport;
+    assert.equal(sceneFromScroll(runwayScrollFraction(liftStart, height, viewport)), 0.65);
+    assert.equal(runwayScrollOffset(scrollFromScene(CHAPTER_SCROLL_TARGETS.who), height, viewport), height);
+    for (const y of [0, liftStart / 2, liftStart, liftStart + viewport / 2, height]) {
+      const fraction = runwayScrollFraction(y, height, viewport);
+      assert.ok(Math.abs(runwayScrollOffset(fraction, height, viewport) - y) < 0.001);
+    }
+  }
 });

@@ -1,30 +1,17 @@
-.connector, .map {
+.map {
   --pitch: clamp(500px, 108svh, 1120px);
 }
 
 .connector {
+  flex: 1 0 60svh;
   position: relative;
-  height: calc(var(--pitch) - 23svh);
-  pointer-events: none;
-}
-
-/* Extend the texture past both joins without shifting the trail or the archive. */
-.connector::before {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
-  background: url('/assets/paper-grain.png'),
-    linear-gradient(90deg, #d8b57e, #f1e6cf 23%, #f3e5c8 75%, #d8b57e);
-}
-
-.connector > div {
-  position: absolute;
-  inset: calc(-1 * var(--lead, 23svh)) 0 0;
   width: min(88vw, 920px);
-  margin-inline: auto;
+  margin: 2svh auto 0;
 }
 
 .connector svg {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -48,29 +35,44 @@
 }
 
 .paper {
+  z-index: 1;
   position: relative;
   top: -4px;
   isolation: isolate;
   overflow: clip;
-  clip-path: polygon(0 0, 100% 0,
-    100% 99.6%, 83% 100%, 61% 99.5%, 47% 99.9%, 26% 99.4%, 12% 100%, 0 99.6%);
 }
 
 .surface {
   position: relative;
   isolation: isolate;
+  --edge-height: clamp(68px, 7vw, 112px);
   padding: clamp(42px, 7svh, 88px) 0 clamp(100px, 15svh, 165px);
   color: #512b13;
 }
 
 /* Extra paper covers both sides during the horizontal drift. */
-.surface::before {
+.surface::before, .surface::after {
   content: '';
   position: absolute;
   inset: 0 -7%;
   z-index: -1;
   background: url('/assets/paper-grain.png'),
     linear-gradient(90deg, #d8b57e, #f1e6cf 23%, #f3e5c8 75%, #d8b57e) center / 100vw 100% repeat-x;
+}
+
+/* Limit the textured mask to the bottom strip of the moving paper. */
+.surface::before {
+  bottom: calc(var(--edge-height) - 1px);
+}
+
+.surface::after {
+  top: auto;
+  height: var(--edge-height);
+  --edge: url('/assets/webp/parchment-edge.webp') center bottom / auto 100% repeat-x;
+  mask: var(--edge);
+  background: var(--edge), url('/assets/paper-grain.png'),
+    linear-gradient(90deg, #d8b57e, #f1e6cf 23%, #f3e5c8 75%, #d8b57e) center / 100vw 100% repeat-x;
+  background-blend-mode: multiply, normal, normal;
 }
 
 .heading {
@@ -175,8 +177,22 @@
   .towers i:nth-child(6) { right: 0; top: calc(var(--pitch) * 5); scale: -1 1; }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .rollReveal {
+    opacity: 0;
+    transform: translateY(45%) rotate(9deg) scale(.65);
+    transition: transform 360ms cubic-bezier(.22, .7, .32, 1), opacity 260ms ease-out;
+  }
+
+  .rollReveal[data-reached] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-  .surface::before {
+  .surface::before,
+  .surface::after {
     inset-inline: -22%;
   }
 
@@ -205,19 +221,7 @@
   to { transform: translateY(0); }
 }
 
-/* Same starting pose and pivot as the castle frame on the first map. */
-@keyframes unfoldRoll {
-  from {
-    opacity: 0;
-    transform: translateY(45%) rotate(9deg) scale(.65);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) rotate(0) scale(1);
-  }
-}
-
-@supports (timeline-scope: --stadium) and (view-timeline-inset: 68% 32%) and (animation-range: 37% 50%) {
+@supports (timeline-scope: --stadium) and (view-timeline-inset: 68% 32%) {
   @media (prefers-reduced-motion: no-preference) {
     .surface {
       --left-turn: -5.5%;
@@ -241,19 +245,7 @@
 
     .route [data-ink] { animation-name: anchorRoute; }
 
-    .stop {
-      view-timeline-name: --arrival;
-      view-timeline-inset: 50% 50%;
-    }
-
-    .stop [data-arrival] {
-      animation-name: unfoldRoll;
-      animation-timing-function: cubic-bezier(.33, 1, .67, 1);
-      animation-timeline: --arrival;
-      animation-range: 37% 50%;
-    }
-
-    .surface, .route [data-clip], .route [data-ink], .stop [data-arrival] {
+    .surface, .route [data-clip], .route [data-ink] {
       animation-duration: auto;
       animation-fill-mode: both;
     }

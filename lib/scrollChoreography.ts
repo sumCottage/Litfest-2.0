@@ -20,7 +20,7 @@ export const CASTLE_PIECES = [
   { name: 'hill', x: 0, y: 565, width: 1600, height: 435 },
 ] as const;
 export const CLUB_CREST_SRC = '/assets/webp/literary-club-crest.webp';
-export const EVENTS_STADIUM_SRC = '/assets/webp/events-stadium-bg.webp';
+export const MEMBERS_DESK_SRC = '/assets/webp/members-desk.webp';
 
 export interface ScrollStageValues {
   chapter: ScrollChapterId;
@@ -139,6 +139,23 @@ export function computeNormalizedScrollProgress(
   if (scrollY <= 2) return 0;
   if (scrollY >= maxScroll - 2) return 1;
   return clamp01(scrollY / maxScroll);
+}
+
+// Preserve the camera and letter distances. The last viewport of travel
+// brings the paper over the stationary letter in normal document flow.
+const LETTER_END = 0.60;
+
+export function runwayScrollFraction(y: number, height: number, viewport: number) {
+  const liftStart = height - viewport;
+  if (y <= liftStart) return LETTER_END * computeNormalizedScrollProgress(y, height, viewport);
+  return remap(y, liftStart, height, LETTER_END, 1);
+}
+
+export function runwayScrollOffset(fraction: number, height: number, viewport: number) {
+  const liftStart = height - viewport;
+  return fraction <= LETTER_END
+    ? remap(fraction, 0, LETTER_END, 0, liftStart)
+    : remap(fraction, LETTER_END, 1, liftStart, height);
 }
 
 /**
@@ -324,18 +341,18 @@ export const CHAPTER_SCROLL_TARGETS: Record<ScrollChapterId, number> = {
 };
 
 // Keep navigation and touch scrolling on the same piecewise-linear scale.
-// The sticky stage ends at Who Are We. Events and Members use their DOM positions.
+// The sticky stage ends when the paper covers the letter. Events and Members use their DOM positions.
 export function sceneFromScroll(fraction: number) {
   const t = clamp01(fraction);
   if (t <= 0.32) return remap(t, 0, 0.32, 0.50, 0.58);
-  if (t <= 0.60) return remap(t, 0.32, 0.60, 0.58, 0.65);
-  return remap(t, 0.60, 1, 0.65, MAP_END);
+  if (t <= LETTER_END) return remap(t, 0.32, LETTER_END, 0.58, 0.65);
+  return remap(t, LETTER_END, 1, 0.65, MAP_END);
 }
 
 export function scrollFromScene(progress: number) {
   if (progress <= 0.58) return remap(progress, 0.50, 0.58, 0, 0.32);
-  if (progress <= 0.65) return remap(progress, 0.58, 0.65, 0.32, 0.60);
-  return remap(progress, 0.65, MAP_END, 0.60, 1);
+  if (progress <= 0.65) return remap(progress, 0.58, 0.65, 0.32, LETTER_END);
+  return remap(progress, 0.65, MAP_END, LETTER_END, 1);
 }
 
 /**

@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import styles from './Footer.module.css';
 import GlimmerLoader from '@/components/GlimmerLoader';
 import { CLUB_CREST_SRC, type ScrollChapterId } from '@/lib/scrollChoreography';
 
@@ -15,9 +16,6 @@ const FOOTER_LINKS: { id: ScrollChapterId; label: string }[] = [
   { id: 'events', label: 'Events' },
   { id: 'members', label: 'Members' },
 ];
-
-const CONTACT_LINK_CLASS =
-  'inline-flex min-h-11 items-center rounded px-2 text-sm text-[#c7dddc] underline decoration-[#7fb3b0]/50 underline-offset-4 transition-colors hover:text-[#f5e6c4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0]';
 
 const MIST_PARTICLES = [
   { left: '8%', top: '26%', size: 2, dur: '13s', delay: '0s' },
@@ -39,6 +37,17 @@ const MIST_PARTICLES = [
  * bridged seamlessly from the section above via layered volumetric Hogwarts mist.
  */
 function Footer({ onJumpToChapter }: FooterProps) {
+  const envelope = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (CSS.supports('animation-timeline: view()') && CSS.supports('animation-range: entry 20% entry 90%')) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      entry.target.toggleAttribute('data-open', entry.intersectionRatio >= 0.4 || entry.boundingClientRect.top < 0);
+    }, { threshold: 0.4 });
+    observer.observe(envelope.current!);
+    return () => observer.disconnect();
+  }, []);
+
   const [bgLoaded, setBgLoaded] = useState(false);
   const bgImgRef = useRef<HTMLImageElement | null>(null);
 
@@ -55,7 +64,7 @@ function Footer({ onJumpToChapter }: FooterProps) {
   return (
     <footer
       aria-label="Site footer"
-      className="relative z-20 w-full overflow-x-clip bg-transparent -mt-20 sm:-mt-28 pt-28 sm:pt-36 pb-10 sm:pb-12 px-4 sm:px-8"
+      className="relative z-20 w-full overflow-x-clip bg-transparent -mt-20 sm:-mt-28 pt-28 sm:pt-36"
     >
       {/* Layered Volumetric Grey-Green Mist Transition (overlaps bottom of previous section & drifts into footer) */}
       <div
@@ -145,73 +154,39 @@ function Footer({ onJumpToChapter }: FooterProps) {
         />
       </div>
 
-      {/* Foreground Content */}
-      <div className="relative z-20 max-w-5xl mx-auto flex flex-col items-center text-center">
-        <button
-          type="button"
-          onClick={() => onJumpToChapter('elysium')}
-          className="group inline-flex flex-col items-center gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded-lg p-1"
-          aria-label="Back to top of Elysium"
-        >
-          <Image
-            src={CLUB_CREST_SRC}
-            alt="Literary Club Crest"
-            width={44}
-            height={44}
-            className="h-10 w-10 sm:h-11 sm:w-11 object-contain drop-shadow-[0_0_14px_rgba(127,179,176,0.35)] transition-transform duration-300 group-hover:scale-105"
-          />
-          <span className="font-[family-name:var(--font-elysium)] text-3xl sm:text-4xl tracking-[0.05em] text-[#eef6f5] text-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
-            ELYSIUM
-          </span>
-        </button>
+      <div ref={envelope} className={styles.envelope}>
+        <div className={styles.lining} aria-hidden="true" />
+        <div className={styles.letter}>
+          <button type="button" className={styles.brand} onClick={() => onJumpToChapter('elysium')}
+            aria-label="Back to top of Elysium">
+            <Image src={CLUB_CREST_SRC} alt="" width={56} height={56} />
+            <span>ELYSIUM</span>
+          </button>
+          <p className={styles.signature}>Literary Club &middot; CGU Odisha</p>
 
-        <p className="mt-1 font-[family-name:var(--font-manuscript)] text-[10px] sm:text-xs tracking-[0.28em] uppercase text-[#a7c8c6]/90">
-          Literary Club &middot; CGU Odisha
-        </p>
-
-        {/* Quick Navigation */}
-        <nav
-          aria-label="Footer navigation"
-          className="mt-6 sm:mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:gap-x-8"
-        >
-          {FOOTER_LINKS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onJumpToChapter(item.id)}
-              className="min-h-[36px] px-2 font-[family-name:var(--font-manuscript)] text-[11px] sm:text-xs tracking-[0.2em] uppercase text-[#c7dddc] hover:text-[#f5e6c4] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded"
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-
-        <div className="pointer-events-auto mt-2 flex flex-wrap justify-center gap-x-5">
-          <a
-            href="https://www.instagram.com/cgu_literary_club/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={CONTACT_LINK_CLASS}
-          >
-            Instagram
-          </a>
-          <a href="mailto:queries.literaryclub@gmail.com" className={CONTACT_LINK_CLASS}>
-            Email
-          </a>
+          <nav aria-label="Footer navigation">
+            {FOOTER_LINKS.map((item) => (
+              <button key={item.id} type="button" onClick={() => onJumpToChapter(item.id)}>
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          <div className={styles.contact}>
+            <a href="https://www.instagram.com/cgu_literary_club/" target="_blank" rel="noopener noreferrer">
+              Instagram
+            </a>
+            <span aria-hidden="true">✦</span>
+            <a href="mailto:queries.literaryclub@gmail.com">Email</a>
+          </div>
         </div>
-
-        <div
-          aria-hidden="true"
-          className="my-6 h-px w-48 sm:w-64 bg-gradient-to-r from-transparent via-[#7fb3b0]/35 to-transparent"
-        />
-
-        <p className="font-[family-name:var(--font-literary)] text-xs sm:text-sm italic text-[#9fb5b4]/85">
-          &ldquo;Words are, in my not-so-humble opinion, our most inexhaustible source of magic.&rdquo;
-        </p>
-
-        <p className="mt-4 font-[family-name:var(--font-manuscript)] text-[10px] sm:text-[11px] tracking-[0.2em] uppercase text-[#7fa09e]/75">
-          &copy; {new Date().getFullYear()} Literary Club &middot; CGU Odisha
-        </p>
+        <div className={styles.pocket}>
+          <p className={styles.quote}>
+            &ldquo;Words are, in my not-so-humble opinion, our most inexhaustible source of magic.&rdquo;
+          </p>
+          <p className={styles.copyright}>
+            &copy; {new Date().getFullYear()} Literary Club &middot; CGU Odisha
+          </p>
+        </div>
       </div>
     </footer>
   );

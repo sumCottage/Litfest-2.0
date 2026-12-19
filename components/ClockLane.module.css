@@ -1,7 +1,6 @@
 .lane {
   position: absolute;
   inset: 0;
-  visibility: hidden;
   overflow: hidden;
   perspective: 85svh;
   background: #041014;
@@ -23,45 +22,46 @@
   left: 50%;
   transform-style: preserve-3d;
 }
-/* Split at the near end of the block. The far walls stay in front of
-   the camera during the turn, even on narrow phone viewports. */
+/* Each side shares one pre-rendered 368svh facade. Split only the last
+   92svh so the near planes can pass the camera individually during the turn. */
 .left, .right {
   position: absolute;
+  max-width: none;
   width: 276svh;
   height: 110svh;
   top: -84svh;
   left: -138svh;
+  object-fit: cover;
+  object-position: left center;
   transform: translate3d(-32svh,0,-230svh) rotateY(-90deg);
-  background: linear-gradient(90deg,#09272fdd,transparent 74%),url('/assets/castle/facade.svg') left bottom / 92svh 110svh repeat-x;
 }
 .right {
   transform: translate3d(32svh,0,-230svh) rotateY(-90deg);
-  background-position: 0 0, 30svh bottom;
 }
 .near {
-  /* One extra texture pixel overlaps the next panel to cover rounding. */
-  width: calc(23svh * 174 / 173);
+  width: calc(23svh + 1px);
   transform-origin: 11.5svh center;
   left: -11.5svh;
-  background-image: url('/assets/castle/facade.svg');
-  background-position: calc(var(--shift, 0svh) - var(--slice)) bottom;
 }
-.right.near { --shift: 30svh; }
-.near[data-panel="0"] { --slice: 0svh; }
-.near[data-panel="1"] { --slice: 23svh; }
-.near[data-panel="2"] { --slice: 46svh; }
-.near[data-panel="3"] { --slice: 69svh; }
 .paving {
   position: absolute;
+  max-width: none;
   width: 64svh;
   height: 370svh;
   left: -32svh;
   top: -185svh;
   transform: translate3d(0,26svh,-184svh) rotateX(90deg);
-  background:
-    linear-gradient(90deg,#05161bdf,transparent 33%,transparent 67%,#05161bdf),
-    linear-gradient(#163a40,transparent 55%,#06151a96),
-    url('/assets/castle/stone.svg') center / 18svh 10svh;
+}
+/* Center the taller gable and doorway, matching the scale of the side panels. */
+.endWall {
+  position: absolute;
+  width: 64.8svh;
+  height: 110.6svh;
+  left: -32.4svh;
+  top: -84svh;
+  transform: translateZ(-300svh);
+  background: url('/assets/castle/facade.svg') calc(50% + 23svh) top / 92svh 110svh repeat-x;
+  filter: brightness(.8);
 }
 .sign {
   position: absolute;
@@ -125,4 +125,11 @@
   .threshold [data-street] {
     visibility: hidden;
   }
+}
+
+.lane:not([data-rendered]) [data-projection],
+.lane[data-rendered] [data-street],
+.lane[data-rendered] .endWall,
+.lane[data-rendered] .sky::after {
+  display: none;
 }
