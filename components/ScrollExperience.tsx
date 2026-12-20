@@ -611,9 +611,9 @@ export default function ScrollExperience() {
             {/* Bottom chapter inscription */}
             <div
               ref={subtitleWrapRef}
-              className="mt-6 sm:mt-0 flex flex-col items-center text-center max-w-xl opacity-0 invisible pointer-events-none"
+              className="pointer-events-none absolute inset-x-0 bottom-[15svh] sm:bottom-[14svh] mx-auto px-5 flex flex-col items-center text-center max-w-xl opacity-0 invisible"
             >
-              <p className="text-base sm:text-xl italic text-[#edf6f5] text-balance leading-relaxed [text-shadow:0_1px_3px_#020708,0_0_8px_#020708]">
+              <p className="text-sm sm:text-xl italic text-[#edf6f5] text-balance leading-relaxed [text-shadow:0_2px_10px_rgba(2,7,8,0.98),0_0_18px_rgba(2,7,8,0.9)]">
                 Where ancient ink awakens in the storm, and every chapter unlocks a hidden realm.
               </p>
             </div>
