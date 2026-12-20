@@ -6,12 +6,11 @@ import { Film } from 'lucide-react';
 import GlimmerLoader from '@/components/GlimmerLoader';
 
 /**
- * Editable Lorem Ipsum placeholder copy for "Who Are We?".
- * Matches the Literary Club About Us tone and typography.
+ * Copy for "Who Are We?" (About Literary Club).
  */
 export const WHO_ARE_WE_LINES: string[] = [
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
-  'Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+  'From bookworms to adventure lovers, the literary club has been a place of solace for anyone who chooses to step up and explore.',
+  "It's members are a constellation of voices, perspectives and ideas, with people not afraid to question but also don't back off at confrontation. For the ones looking for the magic between the lines, we welcome you all wholeheartedly in our family.",
 ];
 
 export const WHO_VIDEO_FRAME_SRC = '/assets/webp/who-video-frame.webp';

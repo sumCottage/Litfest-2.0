@@ -6,14 +6,14 @@ import styles from './ClockLane.module.css';
 
 const lines = [
   'Welcome to Elysium',
-  'Lorem ipsum dolor sit amet,',
-  'consectetur adipiscing elit, sed do',
-  'eiusmod tempor incididunt ut',
-  'labore et dolore magna aliqua.',
-  'Ut enim ad minim veniam, quis',
-  'nostrud exercitation ullamco',
-  'laboris nisi ut aliquip ex ea',
-  'commodo consequat.',
+  'A paradise for all the dreamers,',
+  'the thinkers and the wise. Join us',
+  'as we step into this realm of mortal',
+  'thoughts and immortal art, providing',
+  'a sanctuary for anyone who dares',
+  'to step up. Compete, Survive and',
+  'prove that every story finds a home',
+  'and every word a heart.',
 ];
 
 export type WriteLetter = (progress: number) => void;

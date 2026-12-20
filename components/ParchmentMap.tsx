@@ -39,7 +39,9 @@ export default memo(function ParchmentMap({ sectionRef }: {
         <figure ref={frame} className={eventMap.rollReveal} role="img" aria-label="A moonlit castle in an ornate enchanted frame" />
         <div data-inscription>
           <h2>Who Are We?</h2>
-          <p>We’re the Literary Club. At Elysium, we bring storytellers, poets and debaters together on one stage.</p>
+          <p>
+            From bookworms to adventure lovers, the literary club has been a place of solace for anyone who chooses to step up and explore. It&apos;s members are a constellation of voices, perspectives and ideas, with people not afraid to question but also don&apos;t back off at confrontation. For the ones looking for the magic between the lines, we welcome you all wholeheartedly in our family.
+          </p>
         </div>
       </div>
       <div className={eventMap.connector} aria-hidden="true">
