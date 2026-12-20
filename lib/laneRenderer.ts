@@ -5,7 +5,7 @@ const vertex = `#version 300 es
 uniform vec2 view;
 uniform vec3 travel;
 uniform vec4 turn;
-uniform int plane;
+uniform highp int plane;
 out vec2 uv;
 void main() {
   vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1);
@@ -30,7 +30,8 @@ void main() {
 const fragment = `#version 300 es
 precision highp float;
 uniform sampler2D artwork;
-uniform int plane;
+uniform vec2 pixelScale;
+uniform highp int plane;
 in vec2 uv;
 out vec4 color;
 void main() {
@@ -41,7 +42,11 @@ void main() {
   } else {
     color = texture(artwork, uv);
   }
-  color.rgb *= color.a;
+  vec2 screen = gl_FragCoord.xy * pixelScale - 1.0;
+  float radius = length(screen) * 0.707107;
+  float shade = 0.33 * smoothstep(0.30, 0.72, radius)
+              + 0.53 * smoothstep(0.72, 1.0, radius);
+  color.rgb = mix(color.rgb, vec3(0.01, 0.06, 0.09), shade) * color.a;
 }`;
 
 export function createLaneRenderer(root: HTMLElement, canvas: HTMLCanvasElement) {
@@ -72,14 +77,16 @@ export function createLaneRenderer(root: HTMLElement, canvas: HTMLCanvasElement)
   const uniform = (name: string) => gl.getUniformLocation(program, name);
   const view = uniform('view'), travel = uniform('travel'), turn = uniform('turn');
   const plane = uniform('plane'), artwork = uniform('artwork');
+  const pixelScale = uniform('pixelScale');
   const textures: WebGLTexture[] = [];
   let disposed = false;
   let ready = false;
   let sized = false;
-  let pose: [number, number, number, number, number] | undefined;
+  // Prepare the stationary doorway view before the first swipe.
+  let pose: [number, number, number, number, number] = [0, 0, 0, 0, 0];
 
   function paint() {
-    if (!gl || !ready || !sized || !pose) return;
+    if (!gl || !ready || !sized) return;
     const [x, y, z, pitch, yaw] = pose;
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform3f(travel, x, y, z);
@@ -101,11 +108,14 @@ export function createLaneRenderer(root: HTMLElement, canvas: HTMLCanvasElement)
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(pixelScale, 2 / canvas.width, 2 / canvas.height);
     gl.uniform2f(view, 2 * focal / width, -2 * focal / height);
     sized = true;
     paint();
   });
-  observer.observe(root);
+  // The lane starts hidden. Size its buffer using the full-stage parent
+  // so entering the gate never has to allocate a new drawing buffer.
+  observer.observe(root.parentElement!);
 
   const images = ['ground', 'left', 'right'].map(side =>
     root.querySelector<HTMLImageElement>(`[data-street="${side}"]`)!);
@@ -134,7 +144,9 @@ export function createLaneRenderer(root: HTMLElement, canvas: HTMLCanvasElement)
   canvas.addEventListener('webglcontextlost', fallback);
   return {
     render(x: number, y: number, z: number, pitch: number, yawDegrees: number) {
-      pose = [x, y, z, pitch, yawDegrees * Math.PI / 180];
+      const yaw = yawDegrees * Math.PI / 180;
+      if (pose[0] === x && pose[1] === y && pose[2] === z && pose[3] === pitch && pose[4] === yaw) return;
+      pose = [x, y, z, pitch, yaw];
       paint();
     },
     dispose() {

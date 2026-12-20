@@ -66,7 +66,8 @@ const FallenLetter = memo(function FallenLetter({ writeRef }: { writeRef: RefObj
 
   useLayoutEffect(() => {
     const background = paper.current!.getContext('2d');
-    const ctx = ink.current!.getContext('2d');
+    const inkLayer = ink.current!;
+    const ctx = inkLayer.getContext('2d');
     if (!ctx || !background) return;
     const sheet = new Image();
     sheet.src = '/assets/webp/scroll-parchment.webp';
@@ -106,8 +107,9 @@ const FallenLetter = memo(function FallenLetter({ writeRef }: { writeRef: RefObj
     const write = (progress: number) => {
       if (previous === progress) return;
       previous = progress;
-      ctx.clearRect(0, 0, 720, 940);
+      inkLayer.hidden = !progress;
       if (!progress) return;
+      ctx.clearRect(0, 0, 720, 940);
       let first = 0;
       while (first < lines.length && evaluateInkLineReveal(progress, first, lines.length).progress === 1) first++;
       if (first) {
@@ -169,7 +171,7 @@ const FallenLetter = memo(function FallenLetter({ writeRef }: { writeRef: RefObj
       <h2 className="sr-only">{lines[0]}</h2>
       <p className="sr-only">{lines.slice(1).join(' ')}</p>
       <canvas aria-hidden="true" ref={paper} width={720} height={940} />
-      <canvas aria-hidden="true" ref={ink} width={720} height={940} />
+      <canvas aria-hidden="true" ref={ink} hidden width={720} height={940} />
     </article>
   );
 });

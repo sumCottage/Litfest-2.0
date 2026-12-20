@@ -525,6 +525,12 @@ body.snitch-cursor-active * {
 }
 
 @media (max-width: 767px), (pointer: coarse) {
+  /* The parent already supplies the backdrop outside the cached artwork. */
+  canvas.paper-scene {
+    background: none;
+    will-change: transform;
+  }
+
   .paper-stage [data-paper="sky"] {
     mask-image: linear-gradient(transparent, black 8%);
   }

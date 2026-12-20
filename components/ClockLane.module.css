@@ -10,7 +10,10 @@
   inset: 0;
   background: #16343a url('/assets/castle/sky.webp') center / cover;
 }
-.lane::after {
+/* The GPU street shades its own edges. Keep the gradient behind the street
+   on the sky so it does not blend over the entire moving scene. */
+.lane:not([data-rendered])::after,
+.lane[data-rendered] .sky::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -116,7 +119,7 @@
 /* Walls and paving at zero travel, centered on the same perspective origin.
    Keep the clock and letter live while the arch expands. */
 @media (max-width: 767px) and (orientation: portrait) {
-  .threshold .sky::after {
+  .threshold:not([data-rendered]) .sky::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -129,7 +132,13 @@
 
 .lane:not([data-rendered]) [data-projection],
 .lane[data-rendered] [data-street],
-.lane[data-rendered] .endWall,
-.lane[data-rendered] .sky::after {
+.lane[data-rendered] .endWall {
   display: none;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  /* Cache the clock artwork independently of the moving camera and gears. */
+  .sign, .sign svg, .letter {
+    will-change: transform;
+  }
 }
