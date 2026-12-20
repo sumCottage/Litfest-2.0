@@ -94,38 +94,20 @@
 .destination h2 {
   color: #702919;
   text-align: center;
-  font: 400 clamp(25px, 5svh, 54px)/1.1 var(--font-medieval);
-  margin-bottom: 1svh;
-}
-
-.destination figure {
-  position: relative;
-  flex: none;
-  width: min(88vw, 58svh, 670px);
-  aspect-ratio: 1024 / 559;
-  background: url('/assets/webp/who-video-frame.webp') center / contain no-repeat;
-  filter: drop-shadow(0 7px 5px #47210d59);
-  transform-origin: 80% 0;
-}
-
-.destination figure::after {
-  content: '';
-  position: absolute;
-  inset: 17% 10% 15%;
-  background: url('/assets/webp/gothic-castle.webp') center 41% / cover;
-  mask-image: radial-gradient(ellipse closest-side, black 74%, transparent 105%);
+  font: 400 clamp(25px, 5.6vw, 68px)/1.1 var(--font-medieval);
+  letter-spacing: .01em;
+  margin-bottom: 1.5svh;
 }
 
 .destination p {
-  width: min(86vw, 54ch);
+  width: min(92vw, 76ch);
   text-align: center;
   color: #512b13;
-  font: italic 600 clamp(18px, 2.8svh, 30px)/1.35 var(--font-literary);
+  font: italic 600 clamp(23px, 3.8svh, 42px)/1.45 var(--font-literary);
   text-wrap: balance;
 }
 
 @media (max-height: 520px) {
   .destination { gap: 1svh; }
-  .destination figure { width: 42svh; }
-  .destination p { font-size: 16px; }
+  .destination p { font-size: 19px; }
 }
