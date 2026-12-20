@@ -57,7 +57,8 @@
   inset: 0 -7%;
   z-index: -1;
   background: url('/assets/paper-grain.png'),
-    linear-gradient(90deg, #d8b57e, #f1e6cf 23%, #f3e5c8 75%, #d8b57e) center / 100vw 100% repeat-x;
+    linear-gradient(90deg, rgba(216, 181, 126, 0.72), rgba(241, 230, 207, 0.76) 23%, rgba(243, 229, 200, 0.76) 75%, rgba(216, 181, 126, 0.72)) center / 100vw 100% repeat-x,
+    url('/assets/marauders-map-bg.jpg') center top / 100% auto repeat-y;
 }
 
 /* Limit the textured mask to the bottom strip of the moving paper. */
@@ -71,8 +72,9 @@
   --edge: url('/assets/webp/parchment-edge.webp') center bottom / auto 100% repeat-x;
   mask: var(--edge);
   background: var(--edge), url('/assets/paper-grain.png'),
-    linear-gradient(90deg, #d8b57e, #f1e6cf 23%, #f3e5c8 75%, #d8b57e) center / 100vw 100% repeat-x;
-  background-blend-mode: multiply, normal, normal;
+    linear-gradient(90deg, rgba(216, 181, 126, 0.72), rgba(241, 230, 207, 0.76) 23%, rgba(243, 229, 200, 0.76) 75%, rgba(216, 181, 126, 0.72)) center / 100vw 100% repeat-x,
+    url('/assets/marauders-map-bg.jpg') center top / 100% auto repeat-y;
+  background-blend-mode: multiply, normal, normal, normal;
 }
 
 .heading {
