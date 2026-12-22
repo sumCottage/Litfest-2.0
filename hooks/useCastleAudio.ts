@@ -19,6 +19,8 @@ export function useCastleAudio(introComplete: boolean) {
   const scoreRef = useRef<HTMLAudioElement>(null);
   const scoreActive = useRef(false);
   const [scoreBlocked, setScoreBlocked] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const soundEnabledRef = useRef(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const enteredRef = useRef(false);
   const duckedRef = useRef(false);
@@ -67,13 +69,13 @@ export function useCastleAudio(introComplete: boolean) {
 
   const playScore = useCallback(() => {
     const score = scoreRef.current;
-    if (!scoreActive.current || !score?.paused) return;
+    if (!scoreActive.current || !score?.paused || !soundEnabledRef.current) return;
     score.play().then(() => {
       if (!scoreActive.current || score.paused) return;
       setScoreBlocked(false);
       fadeTo(0.85, 1800, undefined, score);
     }).catch(() => {
-      if (scoreActive.current) setScoreBlocked(true);
+      if (scoreActive.current && soundEnabledRef.current) setScoreBlocked(true);
     });
   }, [fadeTo]);
 
@@ -96,7 +98,7 @@ export function useCastleAudio(introComplete: boolean) {
 
   const startFadeIn = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio || !enteredRef.current || !introCompleteRef.current) return;
+    if (!audio || !enteredRef.current || !introCompleteRef.current || !soundEnabledRef.current) return;
 
     if (audio.paused) {
       audio.volume = LOW_START_VOLUME;
@@ -198,5 +200,44 @@ export function useCastleAudio(introComplete: boolean) {
     }
   }, [introComplete, cancelFade]);
 
-  return { setCastleEntered, setCastleDucked, scoreRef, startScore, stopScore, scoreBlocked, playScore };
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      soundEnabledRef.current = next;
+      document.documentElement.dataset.soundMuted = next ? 'false' : 'true';
+
+      const audio = audioRef.current;
+      const score = scoreRef.current;
+      const introFx = document.getElementById('opening-effects') as HTMLAudioElement | null;
+
+      if (audio) audio.muted = !next;
+      if (score) score.muted = !next;
+      if (introFx) introFx.muted = !next;
+
+      if (!next) {
+        setScoreBlocked(false);
+        if (audio && !audio.paused) audio.pause();
+        if (score && !score.paused) score.pause();
+      } else {
+        if (enteredRef.current && introCompleteRef.current) {
+          startFadeIn();
+        } else if (scoreActive.current) {
+          playScore();
+        }
+      }
+      return next;
+    });
+  }, [playScore, startFadeIn]);
+
+  return {
+    setCastleEntered,
+    setCastleDucked,
+    scoreRef,
+    startScore,
+    stopScore,
+    scoreBlocked,
+    playScore,
+    soundEnabled,
+    toggleSound,
+  };
 }

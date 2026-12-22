@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { MedievalSharp, Cormorant_Garamond } from 'next/font/google';
+import { MedievalSharp, Cormorant_Garamond, La_Belle_Aurore } from 'next/font/google';
 import './globals.css';
 
 const medievalSharp = MedievalSharp({
@@ -14,6 +14,13 @@ const cormorantGaramond = Cormorant_Garamond({
   weight: ['400', '500', '600', '700'],
   style: ['normal', 'italic'],
   variable: '--font-literary',
+  display: 'swap',
+});
+
+const laBelleAurore = La_Belle_Aurore({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-riddle-cursive',
   display: 'swap',
 });
 
@@ -59,7 +66,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${medievalSharp.variable} ${cormorantGaramond.variable} bg-[#040d0e] text-[#e2eceb]`}
+      className={`${medievalSharp.variable} ${cormorantGaramond.variable} ${laBelleAurore.variable} bg-[#040d0e] text-[#e2eceb]`}
     >
       <body
         suppressHydrationWarning

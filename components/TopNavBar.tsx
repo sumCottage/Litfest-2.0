@@ -2,12 +2,13 @@
 
 import { memo } from 'react';
 import Image from 'next/image';
-import { RotateCcw } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { CLUB_CREST_SRC, type ScrollChapterId } from '@/lib/scrollChoreography';
 
 interface TopNavBarProps {
   activeChapter: ScrollChapterId;
-  onReplayIntro: () => void;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
   onJumpToChapter: (chapter: ScrollChapterId) => void;
 }
 
@@ -16,11 +17,13 @@ const NAV_CHAPTERS: { id: ScrollChapterId; label: string }[] = [
   { id: 'who', label: 'Who Are We?' },
   { id: 'events', label: 'Events' },
   { id: 'members', label: 'Members' },
+  { id: 'diary', label: 'Contact' },
 ];
 
 const TopNavBar = memo(function TopNavBar({
   activeChapter,
-  onReplayIntro,
+  soundEnabled,
+  onToggleSound,
   onJumpToChapter,
 }: TopNavBarProps) {
   return (
@@ -87,12 +90,17 @@ const TopNavBar = memo(function TopNavBar({
 
       <button
         type="button"
-        onClick={onReplayIntro}
-        aria-label="Replay intro animation"
+        onClick={onToggleSound}
+        aria-pressed={soundEnabled}
+        aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
         className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[40px] sm:min-w-[44px] px-1.5 sm:px-2.5 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wide text-[#b7cfce] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded whitespace-nowrap shrink-0 cursor-pointer"
       >
-        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="hidden sm:inline">Replay</span>
+        {soundEnabled ? (
+          <Volume2 className="h-4 w-4 text-[#d8b878]" aria-hidden="true" />
+        ) : (
+          <VolumeX className="h-4 w-4 text-[#8ea9a8]" aria-hidden="true" />
+        )}
+        <span className="hidden sm:inline">{soundEnabled ? 'Sound On' : 'Sound Off'}</span>
       </button>
     </header>
   );

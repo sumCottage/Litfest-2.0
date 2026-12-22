@@ -97,9 +97,11 @@ export default function ScrollCollection({
           if (entry.intersectionRatio >= 0.5) {
             if (roll.hasAttribute('data-reached')) continue;
             roll.setAttribute('data-reached', '');
-            const pop = popTemplate.cloneNode(true) as HTMLAudioElement;
-            pop.volume = 0.85;
-            pop.play().catch(() => {});
+            if (document.documentElement.dataset.soundMuted !== 'true') {
+              const pop = popTemplate.cloneNode(true) as HTMLAudioElement;
+              pop.volume = 0.85;
+              pop.play().catch(() => {});
+            }
           } else if (entry.boundingClientRect.top > 0) {
             roll.removeAttribute('data-reached');
           }

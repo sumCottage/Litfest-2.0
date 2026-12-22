@@ -24,6 +24,7 @@ import PaperCastle, { type CastleBuild } from '@/components/PaperCastle';
 import ElysiumTitle from '@/components/ElysiumTitle';
 import ParchmentMap from './ParchmentMap';
 import MeetOurMembersSection from '@/components/members/MeetOurMembersSection';
+import RiddleDiarySection from '@/components/diary/RiddleDiarySection';
 import Footer from '@/components/Footer';
 import SnitchCursor from '@/components/SnitchCursor';
 import TopNavBar from '@/components/TopNavBar';
@@ -52,7 +53,7 @@ export default function ScrollExperience() {
   const finishIntro = useCallback(() => setIntro('done'), []);
   const startIntro = useCallback(() => setIntro('playing'), []);
   const {
-    setCastleEntered, setCastleDucked, scoreRef, startScore, stopScore, scoreBlocked, playScore,
+    setCastleEntered, setCastleDucked, scoreRef, startScore, scoreBlocked, playScore, soundEnabled, toggleSound,
   } = useCastleAudio(introComplete);
   const openIntro = useCallback(() => {
     startScore();
@@ -67,9 +68,10 @@ export default function ScrollExperience() {
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const whoRef = useRef<HTMLElement>(null);
-  const chapterStarts = useRef({ events: Infinity, members: Infinity });
+  const chapterStarts = useRef({ events: Infinity, members: Infinity, diary: Infinity });
   const eventsWrapRef = useRef<HTMLDivElement | null>(null);
   const membersSectionRef = useRef<HTMLElement | null>(null);
+  const diarySectionRef = useRef<HTMLElement | null>(null);
   const isDesktopRef = useRef<boolean>(false);
   const alohomoraPortalRef = useRef<AlohomoraTitleHandle | null>(null);
   const keyholeOverlayRef = useRef<HTMLDivElement | null>(null);
@@ -232,8 +234,8 @@ export default function ScrollExperience() {
     if (rawProgress >= MAP_END) {
       setCastleEntered(true);
       const y = window.scrollY;
-      const { members, events } = chapterStarts.current;
-      chapter = y >= members ? 'members' : y >= events ? 'events' : 'who';
+      const { diary, members, events } = chapterStarts.current;
+      chapter = y >= diary ? 'diary' : y >= members ? 'members' : y >= events ? 'events' : 'who';
       // Once the sticky stage ends only the active navigation link can change.
       if (!refreshLayout && previous >= MAP_END && chapter === activeChapterRef.current) return;
     }
@@ -288,6 +290,7 @@ export default function ScrollExperience() {
     const threshold = window.scrollY - stageHeightRef.current * 0.52;
     chapterStarts.current.events = (eventsWrapRef.current?.getBoundingClientRect().top ?? Infinity) + threshold;
     chapterStarts.current.members = (membersSectionRef.current?.getBoundingClientRect().top ?? Infinity) + threshold;
+    chapterStarts.current.diary = (diarySectionRef.current?.getBoundingClientRect().top ?? Infinity) + threshold;
     // Gate center (795.5, 680) on the paper artboard. Measure only on resize.
     const art = castleImageWrapRef.current?.querySelector<HTMLElement>('.paper-stage');
     if (art) gateWidth.current = art.offsetWidth * 60 / 1600;
@@ -414,6 +417,7 @@ export default function ScrollExperience() {
     if (runwayRef.current) runwayObserver.observe(runwayRef.current);
     if (whoRef.current) runwayObserver.observe(whoRef.current);
     if (eventsWrapRef.current) runwayObserver.observe(eventsWrapRef.current);
+    if (membersSectionRef.current) runwayObserver.observe(membersSectionRef.current);
     syncScrollFromViewport();
 
     const handleVisibility = () => {
@@ -479,7 +483,11 @@ export default function ScrollExperience() {
         ? whoRef.current?.querySelector('[data-destination]')
         : chapter === 'events'
           ? eventsLayerRef.current ?? eventsWrapRef.current
-          : chapter === 'members' ? membersSectionRef.current : null;
+          : chapter === 'members'
+            ? membersSectionRef.current
+            : chapter === 'diary'
+              ? diarySectionRef.current
+              : null;
       if (target) {
         const rect = target.getBoundingClientRect();
         const inset = chapter === 'who' ? Math.max(56, (window.innerHeight - rect.height) / 2) : 0;
@@ -511,18 +519,6 @@ export default function ScrollExperience() {
     [applyScrollProgress],
   );
 
-  const handleReplayIntro = useCallback(() => {
-    stopScore();
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(0, { immediate: true });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    }
-    applyScrollProgress(0);
-    setIntroCovered(true);
-    setIntro('loading');
-  }, [applyScrollProgress, stopScore]);
-
   const handleScrollModalChange = useCallback((isOpenOrAnimating: boolean) => {
     const lenis = lenisRef.current;
     if (lenis) {
@@ -544,6 +540,7 @@ export default function ScrollExperience() {
         ref={scoreRef}
         preload="auto"
         loop
+        muted={!soundEnabled}
         src="/john-williams-synchron-stage-orchestra-wizarding-world-hedwig-s-theme-theme_E6PB8mPt.mp3"
       />
       {scoreBlocked && (
@@ -564,7 +561,8 @@ export default function ScrollExperience() {
       {introComplete && (
         <TopNavBar
           activeChapter={activeChapter}
-          onReplayIntro={handleReplayIntro}
+          soundEnabled={soundEnabled}
+          onToggleSound={toggleSound}
           onJumpToChapter={handleJumpToChapter}
         />
       )}
@@ -635,7 +633,7 @@ export default function ScrollExperience() {
           {/* LAYER 4: Three.js WebGL Volumetric Storm Fog, Lightning & Silver Ash */}
           <div ref={stormRef} className="pointer-events-none absolute inset-0 z-20">
             {showAtmosphere && <WebGLAtmosphere
-              paused={indoors || mapActive || (!introComplete && introCovered) || activeChapter === 'events' || activeChapter === 'members'}
+              paused={indoors || mapActive || (!introComplete && introCovered) || activeChapter === 'events' || activeChapter === 'members' || activeChapter === 'diary'}
               stateRef={atmosphereStateRef}
             />}
           </div>
@@ -692,18 +690,29 @@ export default function ScrollExperience() {
           />
           <div className={desk.table}>
             <div className={desk.objects} aria-hidden="true" />
-            <a
-              href="https://cgumun-2.vercel.app/"
-              className={desk.mun}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Visit CGU MUN (opens in a new tab)"
-            >
-              <SeatedDobby className={desk.dobby} />
-              Visit CGU MUN
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
+            <div className={desk.munDock}>
+              <div className={desk.dobbyAnchor}>
+                <div className={desk.dobbyCloud}>
+                  Pssst! At <span className={desk.dobbyCloudAccent}>CGU MUN</span>, students step
+                  in as world diplomats &mdash; debating global crises with wits, not wands!
+                </div>
+                <SeatedDobby className={desk.dobby} />
+              </div>
+              <a
+                href="https://cgumun-2.vercel.app/"
+                className={desk.mun}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Visit CGU MUN (opens in a new tab)"
+              >
+                Visit CGU MUN
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </a>
+            </div>
             <MeetOurMembersSection sectionRef={membersSectionRef} />
+          </div>
+          <div className="relative bg-[#020809]">
+            <RiddleDiarySection sectionRef={diarySectionRef} />
             <Footer onJumpToChapter={handleJumpToChapter} />
           </div>
         </div>

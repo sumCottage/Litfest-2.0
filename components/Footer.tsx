@@ -15,6 +15,7 @@ const FOOTER_LINKS: { id: ScrollChapterId; label: string }[] = [
   { id: 'who', label: 'Who Are We?' },
   { id: 'events', label: 'Events' },
   { id: 'members', label: 'Members' },
+  { id: 'diary', label: 'Contact' },
 ];
 
 const MIST_PARTICLES = [

@@ -1,15 +1,26 @@
 .table {
+  --edge-height: clamp(68px, 7vw, 112px);
   position: relative;
-  background: #240907;
+  background: transparent;
+  z-index: 22;
 }
 
-/* Only the bare boards extend beneath the torn edge and the longer team lists. */
+/* Single continuous desk texture extending down into a ragged torn bottom edge. */
 .table::before {
   content: '';
   position: absolute;
   inset: -64px 0 0;
-  background: url('/assets/webp/members-desk.webp') center bottom / 100% 155% no-repeat;
+  z-index: 0;
+  background: url('/assets/webp/members-desk.webp') center bottom / 100% 155% no-repeat, #240907;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000, #000), url('/assets/webp/parchment-edge.webp');
+  -webkit-mask-position: left top, center bottom;
+  -webkit-mask-size: 100% calc(100% - var(--edge-height) + 2px), auto var(--edge-height);
+  -webkit-mask-repeat: no-repeat, repeat-x;
+  mask-image: linear-gradient(#000, #000), url('/assets/webp/parchment-edge.webp');
+  mask-position: left top, center bottom;
+  mask-size: 100% calc(100% - var(--edge-height) + 2px), auto var(--edge-height);
+  mask-repeat: no-repeat, repeat-x;
 }
 
 .objects {
@@ -49,13 +60,102 @@
   }
 }
 
-.mun {
+.munDock {
   --elf: clamp(84px, 9vw, 120px);
   position: absolute;
   z-index: 21;
   top: calc(-1 * clamp(24px, 2.5vw, 40px));
   left: 50%;
-  transform: translate(calc(-50% + var(--elf) / 2), -100%);
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: flex-end;
+  gap: clamp(4px, 0.7vw, 10px);
+  max-width: calc(100vw - 16px);
+}
+
+.dobbyAnchor {
+  position: relative;
+  width: var(--elf);
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.dobby {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translateY(32%);
+  filter: drop-shadow(1px 4px 3px #2c0d0870);
+  pointer-events: none;
+}
+
+.dobbyCloud {
+  position: absolute;
+  left: 50%;
+  bottom: calc(74% + 4px);
+  transform: translateX(-56%);
+  width: clamp(250px, 28vw, 340px);
+  padding: 0.9rem 1.2rem 1rem;
+  border-radius: 28px 32px 26px 30px / 24px 26px 22px 24px;
+  background:
+    radial-gradient(ellipse at 32% 24%, #fff7e2 0%, #f1dec0 62%, #dec194 100%);
+  border: 1.5px solid #9c7442;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 248, 232, 0.58),
+    inset 0 0 14px rgba(130, 88, 42, 0.2),
+    0 10px 22px rgba(20, 9, 4, 0.34),
+    0 2px 6px rgba(20, 9, 4, 0.22);
+  color: #261308;
+  font-family: var(--font-literary), serif;
+  font-size: clamp(0.92rem, 1.18vw, 1.14rem);
+  font-weight: 600;
+  line-height: 1.36;
+  text-align: center;
+  pointer-events: none;
+  animation: dobbyCloudFloat 3.8s ease-in-out infinite alternate;
+}
+
+.dobbyCloud::before,
+.dobbyCloud::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #fbf0d6 0%, #dfc294 100%);
+  border: 1.25px solid #9c7442;
+  box-shadow: 0 3px 6px rgba(20, 9, 4, 0.26);
+}
+
+.dobbyCloud::before {
+  left: 52%;
+  top: calc(100% + 2px);
+  width: 13px;
+  height: 13px;
+}
+
+.dobbyCloud::after {
+  left: 48%;
+  top: calc(100% + 16px);
+  width: 8px;
+  height: 8px;
+}
+
+.dobbyCloudAccent {
+  font-style: italic;
+  font-weight: 700;
+  color: #5b1815;
+}
+
+@keyframes dobbyCloudFloat {
+  0% {
+    transform: translateX(-56%) translateY(0px);
+  }
+  100% {
+    transform: translateX(-56%) translateY(-4px);
+  }
+}
+
+.mun {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -63,6 +163,7 @@
   min-height: 46px;
   padding: .7em 1.25em;
   white-space: nowrap;
+  flex-shrink: 0;
   font: 400 clamp(15px, 1.5vw, 21px)/1.2 var(--font-medieval);
   letter-spacing: .035em;
   color: #ffebba;
@@ -71,17 +172,6 @@
   border-radius: 8px;
   box-shadow: inset 0 0 0 3px #421411, inset 0 0 0 4px #bc8c49, 0 3px 0 #4c2615, 0 6px 9px #32130870;
   text-shadow: 0 2px 2px #310707;
-}
-
-.dobby {
-  position: absolute;
-  width: var(--elf);
-  height: auto;
-  right: 100%;
-  bottom: -2px;
-  transform: translateY(32%);
-  filter: drop-shadow(1px 4px 3px #2c0d0870);
-  pointer-events: none;
 }
 
 .mun:hover, .mun:focus-visible {
@@ -94,10 +184,41 @@
   outline-offset: 4px;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 540px) {
+  .munDock {
+    --elf: clamp(72px, 20vw, 88px);
+  }
+
   .mun {
-    --elf: clamp(72px, 21vw, 90px);
     padding-inline: .95em;
+  }
+
+  .dobbyCloud {
+    left: -6px;
+    bottom: calc(74% + 2px);
+    transform: none;
+    width: clamp(220px, 66vw, 275px);
+    padding: 0.74rem 0.95rem 0.82rem;
+    font-size: 0.9rem;
+    line-height: 1.34;
+    animation: dobbyCloudFloatMobile 3.8s ease-in-out infinite alternate;
+  }
+
+  .dobbyCloud::before {
+    left: 34px;
+  }
+
+  .dobbyCloud::after {
+    left: 28px;
+  }
+}
+
+@keyframes dobbyCloudFloatMobile {
+  0% {
+    transform: translateY(0px);
+  }
+  100% {
+    transform: translateY(-4px);
   }
 }
 
@@ -105,4 +226,10 @@
   .objects::before { width: 25vw; left: -5%; }
   .objects::after { width: 18vw; }
   .mun { font-size: 14px; padding-inline: .75em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dobbyCloud {
+    animation: none !important;
+  }
 }

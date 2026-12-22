@@ -255,6 +255,7 @@ export default function EventsSection({
     }
 
     const playPaper = () => {
+      if (document.documentElement.dataset.soundMuted === 'true') return;
       const audio = paperAudioRef.current;
       if (!audio) return;
       audio.currentTime = 0;

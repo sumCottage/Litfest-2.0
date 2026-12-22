@@ -7,7 +7,8 @@ export type ScrollChapterId =
   | 'about'
   | 'who'
   | 'events'
-  | 'members';
+  | 'members'
+  | 'diary';
 
 // Trimmed paper cutouts in paint order on a 1600 × 1000 artboard.
 export const CASTLE_PIECES = [
@@ -338,6 +339,7 @@ export const CHAPTER_SCROLL_TARGETS: Record<ScrollChapterId, number> = {
   who: MAP_END,
   events: MAP_END,
   members: MAP_END,
+  diary: MAP_END,
 };
 
 // Keep navigation and touch scrolling on the same piecewise-linear scale.
