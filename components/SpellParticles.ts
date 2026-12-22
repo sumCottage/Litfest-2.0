@@ -17,13 +17,14 @@ export function createSpellParticles(canvas: HTMLCanvasElement) {
   let seed = 1817;
   const sample = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const mobile = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
-  const sparks = Array.from({ length: mobile ? 190 : 580 }, () => {
+  // A slightly wider glow keeps the trail continuous with fewer phone draws.
+  const sparks = Array.from({ length: mobile ? 96 : 580 }, () => {
     const birth = sample();
     const angle = (birth * 2.18 - 1.04) * Math.PI;
     return {
       birth, cos: Math.cos(angle), sin: Math.sin(angle),
       speed: sample(), drift: sample() - 0.5,
-      scatter: sample() - 0.5, size: 2 + 12 * sample() ** 3,
+      scatter: sample() - 0.5, size: (mobile ? 1.25 : 1) * (2 + 12 * sample() ** 3),
     };
   });
 
@@ -32,8 +33,11 @@ export function createSpellParticles(canvas: HTMLCanvasElement) {
   let radius = 0;
   let arcHeight = 0;
   const resize = () => {
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (width === w && height === h) return;
+    width = w;
+    height = h;
     radius = Math.min(width * 0.44, height * 0.83, 625);
     arcHeight = Math.max(0.35 * radius, Math.min(0.45 * radius, 115));
     const ratio = Math.min(mobile ? 1 : 1.3, window.devicePixelRatio, Math.sqrt(740000 / (width * height)));

@@ -542,16 +542,8 @@ canvas.paper-scene {
   background: var(--gilded-green);
 }
 
-/* Leave repeated SVG symbols undashed on phones, including <use> copies. */
-@media (min-width: 768px) and (not (pointer: coarse)) {
-  .ink-border,
-  .ink-detail {
-    stroke-dasharray: 100;
-    stroke-dashoffset: 100;
-  }
-}
-
-.seal-trace {
+.ink-border,
+.ink-detail {
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
 }

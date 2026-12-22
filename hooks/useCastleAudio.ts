@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const TARGET_VOLUME = 1.0;
 const DUCKED_VOLUME = 0.4;
@@ -16,6 +16,9 @@ const DUCK_UP_MS = 600;
  * when leaving back outside or replaying the intro.
  */
 export function useCastleAudio(introComplete: boolean) {
+  const scoreRef = useRef<HTMLAudioElement>(null);
+  const scoreActive = useRef(false);
+  const [scoreBlocked, setScoreBlocked] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const enteredRef = useRef(false);
   const duckedRef = useRef(false);
@@ -35,8 +38,7 @@ export function useCastleAudio(introComplete: boolean) {
   }, []);
 
   const fadeTo = useCallback(
-    (targetVolume: number, durationMs: number, onDone?: () => void) => {
-      const audio = audioRef.current;
+    (targetVolume: number, durationMs: number, onDone?: () => void, audio = audioRef.current) => {
       if (!audio) return;
       cancelFade();
 
@@ -63,6 +65,35 @@ export function useCastleAudio(introComplete: boolean) {
     [cancelFade],
   );
 
+  const playScore = useCallback(() => {
+    const score = scoreRef.current;
+    if (!scoreActive.current || !score?.paused) return;
+    score.play().then(() => {
+      if (!scoreActive.current || score.paused) return;
+      setScoreBlocked(false);
+      fadeTo(0.85, 1800, undefined, score);
+    }).catch(() => {
+      if (scoreActive.current) setScoreBlocked(true);
+    });
+  }, [fadeTo]);
+
+  const startScore = useCallback(() => {
+    const score = scoreRef.current;
+    if (!score || scoreActive.current) return;
+    scoreActive.current = true;
+    score.currentTime = 2;
+    score.volume = LOW_START_VOLUME;
+    playScore();
+  }, [playScore]);
+
+  const stopScore = useCallback(() => {
+    if (!scoreActive.current) return;
+    scoreActive.current = false;
+    cancelFade();
+    scoreRef.current?.pause();
+    setScoreBlocked(false);
+  }, [cancelFade]);
+
   const startFadeIn = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || !enteredRef.current || !introCompleteRef.current) return;
@@ -88,6 +119,7 @@ export function useCastleAudio(introComplete: boolean) {
     (entered: boolean) => {
       if (enteredRef.current === entered) return;
       enteredRef.current = entered;
+      if (entered) stopScore();
 
       const audio = audioRef.current;
       if (!audio) return;
@@ -105,7 +137,7 @@ export function useCastleAudio(introComplete: boolean) {
         }
       }
     },
-    [fadeTo, startFadeIn],
+    [fadeTo, startFadeIn, stopScore],
   );
 
   const setCastleDucked = useCallback(
@@ -129,6 +161,7 @@ export function useCastleAudio(introComplete: boolean) {
     audioRef.current = audio;
 
     const handleGestureUnlock = () => {
+      playScore();
       if (pendingUnlockRef.current && enteredRef.current && introCompleteRef.current) {
         startFadeIn();
       }
@@ -147,7 +180,7 @@ export function useCastleAudio(introComplete: boolean) {
       audio.src = '';
       audioRef.current = null;
     };
-  }, [cancelFade, startFadeIn]);
+  }, [cancelFade, startFadeIn, playScore]);
 
   // Reset and stop music if the intro is replayed
   useEffect(() => {
@@ -165,5 +198,5 @@ export function useCastleAudio(introComplete: boolean) {
     }
   }, [introComplete, cancelFade]);
 
-  return { setCastleEntered, setCastleDucked };
+  return { setCastleEntered, setCastleDucked, scoreRef, startScore, stopScore, scoreBlocked, playScore };
 }

@@ -7,12 +7,12 @@ import { CHAPTER_SCROLL_TARGETS } from '@/lib/scrollChoreography';
 
 // One engraved tile is repeated in both directions from the viewport centre.
 // Normalised path lengths let long borders and tiny details draw together.
-function GildedTapestry() {
+function GildedTapestry({ definePattern = false }: { definePattern?: boolean }) {
   return (
     <>
     <svg className="absolute inset-0 h-full w-full" aria-hidden="true"
       fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-      <defs>
+      {definePattern && <defs>
         <g id="folio-star">
           <path d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12Z" fill="currentColor" />
         </g>
@@ -60,7 +60,7 @@ function GildedTapestry() {
             <path d="M20 256H110M402 256H492M256 20V110M256 402V492"/>
           </g>
         </pattern>
-      </defs>
+      </defs>}
       <rect width="100%" height="100%" fill="url(#library-weave)" stroke="none" />
     </svg>
     <svg className="absolute inset-0 h-full w-full" aria-hidden="true"
@@ -84,12 +84,13 @@ function GildedTapestry() {
 }
 
 interface IntroProps {
+  onOpen: () => void;
   onCovered: (covered: boolean) => void;
   onTravel: (progress: number) => void;
   onFinish: () => void;
 }
 
-function IlluminatedIntro({ onTravel, onFinish, onCovered }: IntroProps) {
+function IlluminatedIntro({ onOpen, onTravel, onFinish, onCovered }: IntroProps) {
   const root = useRef<HTMLDivElement>(null);
   const skip = () => {
     onTravel(CHAPTER_SCROLL_TARGETS.elysium);
@@ -105,161 +106,180 @@ function IlluminatedIntro({ onTravel, onFinish, onCovered }: IntroProps) {
       return;
     }
     const find = (selector: string) => scene.querySelectorAll(selector);
-    // Repainting a repeated SVG pattern invalidates the entire phone screen.
-    // Fade the completed weave once and trace the separate center seal live.
-    const mobile = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
-    const trace = (selector: string) => Array.from(find(selector)).filter(
-      (el) => !mobile || !el.closest('defs'),
-    );
+    const trace = find('circle.ink-border, .ink-border circle, .ink-border path');
     const camera = { progress: 0 };
     const dust = createSpellParticles(scene.querySelector('canvas')!);
     const spell = { phase: 0 };
-    const MAGIC_START_MS = 4750;
-    const magicAudio = new Audio('/magic.wav');
-    magicAudio.preload = 'auto';
-    magicAudio.volume = 0.85;
-    magicAudio.load();
+    const opening = scene.querySelector<HTMLAudioElement>('#opening-effects')!;
+    const prompt = scene.querySelector<HTMLButtonElement>('.weave-prompt')!;
+    let opened = false;
+    let progress = 0;
+    let readyAt = Infinity;
+    let lastWheel = -Infinity;
+    let touchY = 0;
+    let freshSwipe = false;
 
-    let active = false;
-    let audioUnlocked = false;
-    let pendingAudioSync = false;
-
-    const stopMagic = () => {
-      pendingAudioSync = false;
-      magicAudio.pause();
-      magicAudio.currentTime = 0;
-    };
-
-    const playMagic = () => {
-      if (!active || intro.paused) return;
-      const offsetSec = Math.max(0, (intro.currentTime - MAGIC_START_MS) / 1000);
-      if (Number.isFinite(magicAudio.duration) && offsetSec >= magicAudio.duration) return;
-      magicAudio.currentTime = offsetSec;
-      magicAudio.play().then(() => {
-        audioUnlocked = true;
-        pendingAudioSync = false;
-      }).catch(() => {
-        pendingAudioSync = true;
+    const play = () => {
+      if (!opened || !opening.paused || opening.ended) return;
+      opening.currentTime = intro.currentTime / 1000;
+      void opening.play().catch(() => {
+        // Retry in sync on the next user gesture if autoplay was blocked.
       });
     };
 
-    const unlockAudio = () => {
-      if (!active) return;
-      if (pendingAudioSync) {
-        playMagic();
-        return;
-      }
-      if (audioUnlocked) return;
-      // Prime playback on an early gesture so the scheduled 4750ms cue is allowed.
-      const prevMuted = magicAudio.muted;
-      magicAudio.muted = true;
-      magicAudio.play().then(() => {
-        magicAudio.pause();
-        magicAudio.currentTime = 0;
-        magicAudio.muted = prevMuted;
-        audioUnlocked = true;
-      }).catch(() => {
-        magicAudio.muted = prevMuted;
-      });
-    };
-
-    const travel = () => {
-      if (active) onTravel(camera.progress);
-    };
-    const intro = createTimeline({
-      id: 'Illuminated prologue', autoplay: false, onComplete: onFinish,
-    });
-    intro.add(find('.gilded-page > svg'), {
+    const engraving = createTimeline({ id: 'Engrave the cover', autoplay: false });
+    engraving.add(find('.gilded-page > svg'), {
       id: 'Lift the ink', opacity: { from: 0, to: 1 }, duration: 480,
     }, 0);
-    intro.add(trace('circle.ink-border, .ink-border circle, .ink-border path'), {
+    engraving.add(trace, {
       id: 'Trace the lattice', strokeDashoffset: { from: 100, to: 0 },
       duration: 1560, ease: 'inOutSine',
     }, 0);
-    if (!mobile) intro.add(find('.ink-detail path, .ink-detail circle, path.ink-detail'), {
+    engraving.add(find('.ink-detail path, .ink-detail circle, path.ink-detail'), {
       id: 'Engrave the emblems', strokeDashoffset: { from: 100, to: 0 },
       duration: 1280, ease: 'out(2)',
     }, 440);
-    intro.add(trace('.ink-stars, #folio-ring [stroke-dasharray]'), {
+    engraving.add(find('.ink-stars, #folio-ring [stroke-dasharray]'), {
       id: 'Light the stars', opacity: { from: 0, to: 1 }, duration: 600,
     }, 820);
-    intro.add(find('.gilded-light'), {
+    engraving.add(find('.gilded-light'), {
       id: 'Gold rush', scale: { from: 0.08, to: 1.75 },
       opacity: [{ from: 0, to: 1, duration: 700 }, { to: 0, duration: 950 }],
       duration: 1650, ease: 'inOutSine',
     }, 420);
-    intro.add(find('.gilded-page'), {
-      id: 'Unseal the page', onBegin: () => onCovered(false), scale: { from: 1, to: 1.52 },
-      opacity: { from: 1, to: 0 }, duration: 930, ease: 'inOut(2)',
-    }, 1670);
+    engraving.init();
+
+    const travel = () => onTravel(camera.progress);
+    const intro = createTimeline({
+      id: 'Illuminated prologue', autoplay: false, onComplete: onFinish,
+    });
+    intro.add(find('.gilded-top'), {
+      id: 'Lift the upper cover', y: { from: '0%', to: '-50%' },
+      duration: 590, ease: 'inOut(3)',
+    }, 110);
+    intro.add(find('.gilded-bottom'), {
+      id: 'Lower the bottom cover', y: { from: '0%', to: '50%' },
+      duration: 590, ease: 'inOut(3)',
+    }, 110);
     intro.add(camera, {
       id: 'Enter the seal', progress: { from: 0, to: 0.30 },
       duration: 1900, ease: 'inOutSine', onUpdate: travel,
-    }, 3460);
-    intro.call({ id: 'Play magic chime', callback: playMagic }, MAGIC_START_MS);
+    }, 1790);
     intro.add(find('.prologue-credit'), {
       id: 'Gather starlight', onComplete: () => onCovered(true), opacity: { from: 0, to: 1 }, duration: 530, ease: 'inOutSine',
-    }, 4790);
+    }, 3120);
     intro.add(spell, {
       id: 'Cast the gold arc', phase: { from: 0, to: 1 },
       duration: 2690, ease: 'linear', onUpdate: () => dust?.draw(spell.phase),
-    }, 4890);
+    }, 3220);
     intro.add(find('.prologue-words'), {
       id: 'Inscribe the credit', opacity: { from: 0, to: 1 },
       y: { from: 14, to: 0 }, scale: { from: 0.82, to: 1 }, duration: 940, ease: 'out(3)',
-    }, 5050);
+    }, 3380);
     intro.add(find('.prologue-rule'), {
       id: 'Extend gold filaments', scaleX: { from: 0, to: 1 }, duration: 880, ease: 'out(3)',
-    }, 5350);
+    }, 3680);
     intro.add(find('.prologue-presents'), {
       id: 'Reveal presents', opacity: { from: 0, to: 1 },
       y: { from: 8, to: 0 }, duration: 650, ease: 'out(2)',
-    }, 5530);
+    }, 3860);
     intro.add(find('.prologue-credit'), {
       id: 'Pass into moonlight', onBegin: () => onCovered(false), opacity: { from: 1, to: 0 },
       duration: 820, ease: 'inOutSine',
-    }, 6760);
+    }, 5090);
     intro.add(camera, {
       id: 'Arrive at Elysium', progress: { from: 0.30, to: 0.5 },
       duration: 1770, ease: 'inOutSine', onUpdate: travel,
-    }, 6860);
+    }, 5190);
     intro.init();
-    active = true;
-    intro.play();
-
-    const interrupt = () => {
-      stopMagic();
-      intro.pause();
-      onFinish();
+    const advance = (amount: number, fresh: boolean) => {
+      if (opened) return;
+      if (progress === 1 && amount > 0) {
+        if (!fresh || performance.now() < readyAt) return;
+        opened = true;
+        prompt.hidden = true;
+        onOpen();
+        onCovered(false);
+        intro.play();
+        play();
+        return;
+      }
+      progress = Math.max(0, Math.min(1, progress + amount));
+      engraving.seek(progress * engraving.duration);
+      if (progress === 1) readyAt = performance.now() + 350;
+      prompt.textContent = progress === 1 ? 'Scroll to open ↓' : 'Scroll to draw ↓';
+    };
+    const tap = () => advance(0.25, true);
+    const wheel = (event: WheelEvent) => {
+      if (event.ctrlKey || !event.deltaY) return;
+      event.preventDefault();
+      const now = performance.now();
+      const fresh = now - lastWheel > 180;
+      lastWheel = now;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
+      advance(event.deltaY * unit / 750, fresh);
+    };
+    const startSwipe = (event: TouchEvent) => {
+      touchY = event.touches[0].clientY;
+      freshSwipe = progress === 1;
+    };
+    const swipe = (event: TouchEvent) => {
+      if (event.touches.length !== 1) return;
+      const y = event.touches[0].clientY;
+      const delta = touchY - y;
+      if (Math.abs(delta) < (freshSwipe ? 18 : 1)) return;
+      touchY = y;
+      advance(delta / (innerHeight * 0.6), freshSwipe);
+      freshSwipe = false;
     };
     const key = (event: KeyboardEvent) => {
-      if (['Escape', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) {
-        interrupt();
-      } else {
-        unlockAudio();
+      if (event.target instanceof HTMLInputElement) return;
+      if (event.key === 'Escape') return skipIntro();
+      if (event.target instanceof HTMLButtonElement && event.key === ' ') return;
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) {
+        event.preventDefault();
+        const up = ['ArrowUp', 'PageUp', 'Home'].includes(event.key);
+        advance(up ? -0.25 : 0.25, !event.repeat);
       }
     };
-    window.addEventListener('pointerdown', unlockAudio, { passive: true });
-    window.addEventListener('wheel', interrupt, { passive: true });
-    window.addEventListener('touchmove', interrupt, { passive: true });
+    function skipIntro() {
+      onTravel(CHAPTER_SCROLL_TARGETS.elysium);
+      onFinish();
+    }
+
+    prompt.addEventListener('click', tap);
+    window.addEventListener('pointerdown', play);
+    window.addEventListener('touchend', play);
+    window.addEventListener('wheel', wheel, { passive: false, capture: true });
+    scene.addEventListener('touchstart', startSwipe, { passive: true });
+    scene.addEventListener('touchmove', swipe, { passive: true });
     window.addEventListener('keydown', key);
-    motion.addEventListener('change', interrupt);
+    motion.addEventListener('change', skipIntro);
     return () => {
-      window.removeEventListener('pointerdown', unlockAudio);
-      window.removeEventListener('wheel', interrupt);
-      window.removeEventListener('touchmove', interrupt);
+      prompt.removeEventListener('click', tap);
+      window.removeEventListener('pointerdown', play);
+      window.removeEventListener('touchend', play);
+      window.removeEventListener('wheel', wheel, true);
+      scene.removeEventListener('touchstart', startSwipe);
+      scene.removeEventListener('touchmove', swipe);
       window.removeEventListener('keydown', key);
-      motion.removeEventListener('change', interrupt);
-      active = false;
-      stopMagic();
+      motion.removeEventListener('change', skipIntro);
+      opening.pause();
+      engraving.revert();
       intro.revert();
       dust?.dispose();
     };
-  }, [onFinish, onTravel, onCovered]);
+  }, [onOpen, onFinish, onTravel, onCovered]);
 
   return (
-    <div ref={root} className="fixed inset-0 z-[9500] overflow-hidden select-none" data-intro="illuminated">
-      <div className="gilded-page absolute inset-0">
+    <div ref={root} className="fixed inset-0 z-[9500] overflow-hidden select-none" data-intro="illuminated" data-lenis-prevent style={{ touchAction: 'pinch-zoom' }}>
+      <audio id="opening-effects" preload="auto" src="/intro-open.mp3" />
+      {/* Clip matching full-size views so the seal splits exactly at its center. */}
+      <div className="gilded-page gilded-top absolute inset-0" style={{ clipPath: 'inset(0 0 50% 0)' }}>
+        <GildedTapestry definePattern />
+        <div className="gilded-light" />
+      </div>
+      <div className="gilded-page gilded-bottom absolute inset-0" style={{ clipPath: 'inset(50% 0 0 0)' }}>
         <GildedTapestry />
         <div className="gilded-light" />
       </div>
@@ -282,6 +302,9 @@ function IlluminatedIntro({ onTravel, onFinish, onCovered }: IntroProps) {
         <p className="prologue-presents">presents</p>
         <canvas className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true" />
       </div>
+      <button type="button" className="weave-prompt absolute left-1/2 -translate-x-1/2 bottom-20 sm:bottom-6 rounded-full border border-[#be9b5a80] bg-[#101e1b] px-6 py-3 whitespace-nowrap text-xs uppercase tracking-[0.2em] text-[#ffedbd]">
+        Scroll to draw ↓
+      </button>
       <button type="button" onClick={skip} className="absolute bottom-6 right-5 sm:right-10 px-4 py-3 text-sm tracking-widest text-[#ffedbd] hover:text-white focus-visible:outline-[#ffedbd]">
         Skip intro &nbsp;›
       </button>

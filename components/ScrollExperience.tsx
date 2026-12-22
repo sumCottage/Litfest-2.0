@@ -45,11 +45,17 @@ export default function ScrollExperience() {
 
   const [activeChapter, setActiveChapter] =
     useState<ScrollChapterId>('alohomora');
-  const [intro, setIntro] = useState<'loading' | 'playing' | 'done'>(autostart ? 'done' : 'loading');
+  const [intro, setIntro] = useState<'loading' | 'playing' | 'opening' | 'done'>(autostart ? 'done' : 'loading');
   const introComplete = intro === 'done';
   const finishIntro = useCallback(() => setIntro('done'), []);
   const startIntro = useCallback(() => setIntro('playing'), []);
-  const { setCastleEntered, setCastleDucked } = useCastleAudio(introComplete);
+  const {
+    setCastleEntered, setCastleDucked, scoreRef, startScore, stopScore, scoreBlocked, playScore,
+  } = useCastleAudio(introComplete);
+  const openIntro = useCallback(() => {
+    startScore();
+    setIntro('opening');
+  }, [startScore]);
   const [mapActive, setMapActive] = useState(false);
   const [showAtmosphere, setShowAtmosphere] = useState(false);
   const [indoors, setIndoors] = useState(false);
@@ -85,6 +91,12 @@ export default function ScrollExperience() {
   const runwayHeightRef = useRef(0);
   const stageHeightRef = useRef(0);
   const [introCovered, setIntroCovered] = useState(true);
+
+  // Only the desktop storm needs cover changes. Avoid re-rendering the page
+  // at both ends of the credit fade on phones.
+  const updateIntroCover = useCallback((covered: boolean) => {
+    if (!isCoarsePointerOrMobile()) setIntroCovered(covered);
+  }, []);
 
   // Shared mutable state read directly by the WebGL shader loop
   const atmosphereStateRef = useRef<AtmosphereRuntimeState>({
@@ -250,6 +262,8 @@ export default function ScrollExperience() {
     }
 
     const resolvedChapter = chapter ?? stage.chapter;
+    // The passage has no visible navigation. Prepare Elysium before handoff.
+    if (resolvedChapter === 'passage' && !scrollEnabledRef.current) return;
     if (activeChapterRef.current !== resolvedChapter) {
       activeChapterRef.current = resolvedChapter;
       setActiveChapter(resolvedChapter);
@@ -496,6 +510,7 @@ export default function ScrollExperience() {
   );
 
   const handleReplayIntro = useCallback(() => {
+    stopScore();
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, { immediate: true });
     } else {
@@ -504,7 +519,7 @@ export default function ScrollExperience() {
     applyScrollProgress(0);
     setIntroCovered(true);
     setIntro('loading');
-  }, [applyScrollProgress]);
+  }, [applyScrollProgress, stopScore]);
 
   const handleScrollModalChange = useCallback((isOpenOrAnimating: boolean) => {
     const lenis = lenisRef.current;
@@ -523,12 +538,23 @@ export default function ScrollExperience() {
 
   return (
     <div className="relative bg-[#040d0e] text-[#e2eceb]">
+      <audio
+        ref={scoreRef}
+        preload="auto"
+        loop
+        src="/john-williams-synchron-stage-orchestra-wizarding-world-hedwig-s-theme-theme_E6PB8mPt.mp3"
+      />
+      {scoreBlocked && (
+        <button type="button" onClick={playScore} className="fixed z-[9501] bottom-6 left-5 px-4 py-3 text-sm tracking-widest text-[#ffedbd]">
+          Enable sound
+        </button>
+      )}
       {intro === 'loading' && (
         <div className="fixed inset-0 z-[9500] bg-[#07191b]">
           <Preloader onReady={startIntro} />
         </div>
       )}
-      {intro === 'playing' && <IlluminatedIntro onCovered={setIntroCovered} onTravel={travelIntro} onFinish={finishIntro} />}
+      {(intro === 'playing' || intro === 'opening') && <IlluminatedIntro onOpen={openIntro} onCovered={updateIntroCover} onTravel={travelIntro} onFinish={finishIntro} />}
       <SnitchCursor
         active={introComplete && activeChapter !== 'about'}
         pauseDuringScroll={activeChapter === 'events'}
@@ -582,7 +608,7 @@ export default function ScrollExperience() {
             <ClockLane cameraRef={laneCamera} />
           </div>
 
-          {!introComplete && <AlohomoraTitle ref={alohomoraPortalRef} playing={intro === 'playing'} />}
+          {!introComplete && <AlohomoraTitle ref={alohomoraPortalRef} playing={intro === 'opening'} />}
 
           {/* LAYER 3: Keyhole tunnel shadow & subtle emerald storm flash at O -> Castle transition */}
           <div

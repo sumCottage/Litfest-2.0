@@ -41,7 +41,7 @@ const AlohomoraTitle = memo(forwardRef<AlohomoraTitleHandle, { playing: boolean 
     useLayoutEffect(() => {
       if (!playing || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const ctx = gsap.context(() => {
-        const reveal = gsap.timeline({ id: 'Alohomora inscription', delay: 1.88 });
+        const reveal = gsap.timeline({ id: 'Alohomora inscription', delay: 0.21 });
         reveal.from('.spell-dial', {
           id: 'Turn gold dial', rotation: -42, scale: 0.68, opacity: 0,
           duration: 1.6, ease: 'power3.out',
