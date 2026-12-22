@@ -609,16 +609,6 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     cardImageUrl: '/assets/members/content/card-4.webp',
     instagramUrl:'https://www.instagram.com/_shreshyyy_?bqrl=MW84cTF1bzR3OXF2YQ=='
   },
-  {
-    id: 'technical-7',
-    team: 'technical',
-    name: 'Sumeet Paul',
-    role: 'Lighting Artisan',
-    titleBadge: 'Arcane Engineers',
-    photoUrl: ' ',
-    instagramUrl: '',
-    shimmer: true,
-  },
   // Media and Production (2-5=image (45)..(48) in order; member 1 removed)
   {
     id: 'photography-2',
