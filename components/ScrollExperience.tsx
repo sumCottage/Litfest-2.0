@@ -2,6 +2,8 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { ArrowUpRight } from 'lucide-react';
+import SeatedDobby from './members/SeatedDobby';
 import desk from './members/Desk.module.css';
 import { useSearchParams } from 'next/navigation';
 import gsap from 'gsap';
@@ -690,6 +692,17 @@ export default function ScrollExperience() {
           />
           <div className={desk.table}>
             <div className={desk.objects} aria-hidden="true" />
+            <a
+              href="https://cgumun-2.vercel.app/"
+              className={desk.mun}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Visit CGU MUN (opens in a new tab)"
+            >
+              <SeatedDobby className={desk.dobby} />
+              Visit CGU MUN
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </a>
             <MeetOurMembersSection sectionRef={membersSectionRef} />
             <Footer onJumpToChapter={handleJumpToChapter} />
           </div>
