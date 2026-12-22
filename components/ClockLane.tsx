@@ -1,11 +1,10 @@
 'use client';
 
 import { memo, useLayoutEffect, useRef, type RefObject } from 'react';
-import NextImage from 'next/image';
 import { animate, createTimeline } from 'animejs';
 import { createLaneRenderer } from '@/lib/laneRenderer';
 import FallenLetter, { type WriteLetter } from './FallenLetter';
-import { clamp01, easeInOutSine, type ScrollStageValues } from '@/lib/scrollChoreography';
+import { clamp01, type ScrollStageValues } from '@/lib/scrollChoreography';
 import styles from './ClockLane.module.css';
 
 export type LaneCamera = (stage: ScrollStageValues, gateWidth: number, hidden: boolean) => void;
@@ -33,35 +32,37 @@ function CalendarClock() {
     <div className={styles.case}>
       <svg viewBox="0 0 260 400" className={styles.face}>
         <defs>
-          <linearGradient id="brass" x2=".85" y2="1">
-            <stop stopColor="#fff3ab"/><stop offset=".32" stopColor="#bf7628"/>
-            <stop offset=".55" stopColor="#ffe58c"/><stop offset="1" stopColor="#87501e"/>
+          <linearGradient id="brass" x2="1" y2="1">
+            <stop stopColor="#bc9c70"/><stop offset="1" stopColor="#74573e"/>
           </linearGradient>
-          <radialGradient id="vellum">
-            <stop stopColor="#fff8d4"/><stop offset=".78" stopColor="#ffda8d"/><stop offset="1" stopColor="#ae642a"/>
+          <linearGradient id="clock-slate" x2="1" y2=".3">
+            <stop stopColor="#435053"/><stop offset="1" stopColor="#15242b"/>
+          </linearGradient>
+          <radialGradient id="clock-amber" cx=".46" cy=".52" r=".55">
+            <stop stopColor="#ffe4ad"/><stop offset=".75" stopColor="#eaca91"/>
+            <stop offset="1" stopColor="#b18354"/>
           </radialGradient>
-          <linearGradient id="walnut">
-            <stop stopColor="#23110e"/><stop offset=".11" stopColor="#99491e"/>
-            <stop offset=".21" stopColor="#522315"/><stop offset=".68" stopColor="#7a351a"/>
-            <stop offset=".92" stopColor="#391810"/><stop offset="1" stopColor="#aa5924"/>
-          </linearGradient>
-          <pattern id="grain" width="19" height="340" patternUnits="userSpaceOnUse">
-            <path d="M2 0Q10 90 3 180T2 340M14 0Q5 160 15 220T14 340" stroke="#250e09" opacity=".36" fill="none"/>
+          <pattern id="clock-paper" width="90" height="90" patternUnits="userSpaceOnUse">
+            <image href="/assets/paper-grain.png" width="90" height="90"/>
           </pattern>
+          <path id="clock-cutout" d="M3 34L61 8H199L257 34V46H240V365H245L258 384V395H2V384L15 365H20V46H3Z"/>
         </defs>
-        <g fill="url(#walnut)" stroke="#c78a46" strokeWidth="2">
-          <rect x="20" y="32" width="220" height="340" rx="8"/>
-          <rect x="30" y="32" width="200" height="340" fill="url(#grain)"/>
-          <path d="M3 34L61 8H199L257 34V46H3ZM15 365H245L258 384V395H2V384Z"/>
-          <path d="M3 34H257M2 384H258M35 46V365M225 46V365"/>
-          <circle cx="130" cy="145" r="98" fill="#26150f" />
-          <circle cx="130" cy="145" r="92" fill="url(#brass)" />
-          <circle cx="130" cy="145" r="84" fill="url(#vellum)" stroke="#43200e"/>
-          <circle cx="130" cy="145" r="79" fill="none" stroke="#754319" strokeDasharray="1 7.273"/>
-          <circle cx="130" cy="145" r="55" fill="none" strokeWidth="1"/>
-          <rect x="62" y="237" width="136" height="74" rx="14" fill="url(#vellum)" stroke="#30160c" strokeWidth="5"/>
-          <rect x="49" y="310" width="162" height="50" rx="23" fill="#160e09"/>
+        <use href="#clock-cutout" x="3" y="5" fill="#200e19" opacity=".65"/>
+        <use href="#clock-cutout" fill="url(#clock-slate)" stroke="#aa906d" strokeWidth="1.5"/>
+        <path fill="#4a5050" d="M3 34L61 8H199L257 34ZM15 365H245L258 384H2Z"/>
+        <path fill="#17242b" d="M20 46H240V52H20ZM35 52H225V365H35Z"/>
+        <path fill="#987953" d="M3 34H257V39H3ZM2 384H258V389H2ZM30 52H35V365H30ZM225 52H230V365H225Z"/>
+        <g stroke="#532b21" strokeWidth="2">
+          <circle cx="133" cy="150" r="96" fill="#211421"/>
+          <circle cx="130" cy="145" r="95" fill="url(#brass)" stroke="#c6ab80"/>
+          <circle cx="130" cy="145" r="85" fill="url(#clock-amber)"/>
+          <circle cx="130" cy="145" r="79" fill="none" strokeDasharray="1 7.273"/>
+          <circle cx="130" cy="145" r="55" fill="none" stroke="#9f805b" strokeWidth="1"/>
+          <rect x="49" y="310" width="162" height="50" rx="23" fill="#180f19"/>
+          <rect x="66" y="241" width="136" height="74" rx="6" fill="#1f1218"/>
+          <rect x="62" y="237" width="136" height="74" rx="6" fill="url(#clock-amber)" stroke="#a28459" strokeWidth="4"/>
         </g>
+        <use href="#clock-cutout" fill="url(#clock-paper)" opacity=".23"/>
         <g textAnchor="middle" fontFamily="Georgia,serif" fontWeight="bold" fill="#382011">
           {['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'].map((number, i) => (
             <text key={number} x={130 + Math.round(66 * Math.sin(i * Math.PI / 6))}
@@ -90,9 +91,6 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
   useLayoutEffect(() => {
     const root = lane.current!;
     const street = world.current!;
-    const sky = root.querySelector<HTMLElement>(`.${styles.sky}`)!;
-    const threshold = new Image();
-    if (matchMedia('(max-width: 767px)').matches) threshold.src = '/assets/castle/threshold.webp';
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const renderer = createLaneRenderer(root, root.querySelector('canvas[data-projection]')!);
     const camera = { travel: 0, turn: 0 };
@@ -127,7 +125,7 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
     let lastLook = -1;
     cameraRef.current = ({ laneProgress: p, gateOpen, laneWalk, paperProgress, inkReveal }, width, hidden) => {
       const visible = p > 0 && !hidden;
-      // Keep the 3D street out of the compositor until the arch opens.
+      // Keep the hall out of the compositor until the arch opens.
       if (root.hidden === visible) root.hidden = !visible;
       if (visible && !reduced.matches && paperProgress < 0.45) {
         if (drive.paused) { drive.resume(); pinion.resume(); }
@@ -144,7 +142,6 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
       const tilt = reduced.matches ? Number(paperProgress > 0) : paperProgress;
       if (gateOpen < 1 || lastGate !== 1) {
         lastGate = gateOpen;
-        root.classList.toggle(styles.threshold, gateOpen < 1 && walk === 0 && threshold.naturalWidth > 0);
         root.style.opacity = String(clamp01(p / 0.06));
         const half = width / 2;
         const edge = `calc(50% - ${half}px - ${gateOpen * 75}vmax)`;
@@ -160,9 +157,7 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
       // 23 units across and 33 units back, at the height of its center.
       const t = camera.turn;
       const { pan, glide } = descent;
-      // Only the sky leaves the frame when the camera tilts toward the road.
-      sky.style.opacity = String(1 - easeInOutSine(pan * 1.8));
-      // Track the same point on the road as the camera moves directly above it.
+      // Follow the letter as the view tilts down to the carpet.
       const x = 12 * t - 9 * glide;
       const y = 10 * t - 9 * glide;
       const z = camera.travel + 63 * glide;
@@ -182,31 +177,20 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
   }, [cameraRef]);
 
   return (
-    <div ref={lane} hidden className={styles.lane} role="group" aria-label="Castle lane">
-      <div className={styles.sky} />
+    <div ref={lane} hidden className={styles.lane} role="group" aria-label="Castle great hall">
       <canvas data-projection aria-hidden="true" className="absolute inset-0 w-full h-full" />
       <div className={styles.world} ref={world}>
-        <NextImage src="/assets/castle/lane-ground.webp" alt="" unoptimized loading="eager"
-          width={650} height={3700} data-street="ground" className={styles.paving} />
-        {['left', 'right'].map((side) => (
-          <NextImage key={side} src={`/assets/castle/lane-${side}.webp`} alt="" unoptimized loading="eager"
-            width={2208} height={660} data-street={side} className={styles[side]} />
-        ))}
-        {['left', 'right'].map((side) => [0, 1, 2, 3].map((panel) => (
-          <NextImage key={side + panel} src={`/assets/castle/lane-${side}.webp`} alt="" unoptimized loading="eager"
-            width={2208} height={660} data-street={side} className={`${styles[side]} ${styles.near}`}
-            style={{
-              objectPosition: `${-276 - 23 * panel}svh center`,
-              transform: `translate3d(${side === 'left' ? -32 : 32}svh,0,${-80.5 + 23 * panel}svh) rotateY(-90deg)`,
-            }} />
-        )))}
-        <div className={styles.endWall} aria-hidden="true" />
+        <div data-street className={styles.floor} />
+        <div data-street className={styles.ceiling} />
+        <div data-street className={styles.left} />
+        <div data-street className={styles.right} />
+        <div data-street className={styles.endWall} />
         <FallenLetter writeRef={writeRef} />
         <div className={styles.sign} role="img" aria-label="A hanging clock reads January 15 at 10 AM">
           <svg className={styles.bracket} viewBox="0 0 460 200" fill="none" stroke="#201710" strokeWidth="10">
             <path d="M26 81H460M430 81V191Q402 82 290 82M66 80V201M194 80V201"/>
-            <path stroke="#c6924d" strokeWidth="3" d="M25 78H460M64 82V200M192 82V200M80 78Q134 -10 199 52C225 80 167 83 182 52M297 78Q354 -24 409 76"/>
-            <circle cx="25" cy="81" r="10" fill="#ddb466"/>
+            <path stroke="#95754f" strokeWidth="3" d="M25 78H460M64 82V200M192 82V200M80 78Q134 -10 199 52C225 80 167 83 182 52M297 78Q354 -24 409 76"/>
+            <circle cx="25" cy="81" r="10" fill="#b29971"/>
           </svg>
           <CalendarClock />
         </div>

@@ -3,21 +3,13 @@
   inset: 0;
   overflow: hidden;
   perspective: 85svh;
-  background: #041014;
+  background: #0b151c;
 }
-.sky {
-  position: absolute;
-  inset: 0;
-  background: #16343a url('/assets/castle/sky.webp') center / cover;
-}
-/* The GPU street shades its own edges. Keep the gradient behind the street
-   on the sky so it does not blend over the entire moving scene. */
-.lane:not([data-rendered])::after,
-.lane[data-rendered] .sky::after {
+.lane:not([data-rendered])::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, transparent 30%, #03181e55 72%, #020d16dc);
+  background: radial-gradient(ellipse at center, transparent 30%, #101d2555 72%, #071118dc);
 }
 .world {
   position: absolute;
@@ -25,46 +17,39 @@
   left: 50%;
   transform-style: preserve-3d;
 }
-/* Each side shares one pre-rendered 368svh facade. Split only the last
-   92svh so the near planes can pass the camera individually during the turn. */
-.left, .right {
+/* CSS fallback shares the WebGL room dimensions and repeating 64svh tiles. */
+.world [data-street] {
+  background-size: 64svh 64svh;
+}
+.left, .right, .endWall {
   position: absolute;
-  max-width: none;
-  width: 276svh;
-  height: 110svh;
-  top: -84svh;
-  left: -138svh;
-  object-fit: cover;
-  object-position: left center;
-  transform: translate3d(-32svh,0,-230svh) rotateY(-90deg);
+  width: 320svh;
+  height: 64svh;
+  top: -38svh;
+  left: -160svh;
+  background-image: url('/assets/castle/hall-wall.webp');
+  transform: translate3d(-32svh,0,-160svh) rotateY(-90deg);
 }
 .right {
-  transform: translate3d(32svh,0,-230svh) rotateY(-90deg);
+  transform: translate3d(32svh,0,-160svh) rotateY(-90deg);
 }
-.near {
-  width: calc(23svh + 1px);
-  transform-origin: 11.5svh center;
-  left: -11.5svh;
-}
-.paving {
-  position: absolute;
-  max-width: none;
-  width: 64svh;
-  height: 370svh;
-  left: -32svh;
-  top: -185svh;
-  transform: translate3d(0,26svh,-184svh) rotateX(90deg);
-}
-/* Center the taller gable and doorway, matching the scale of the side panels. */
 .endWall {
+  width: 64svh;
+  left: -32svh;
+  transform: translateZ(-320svh);
+}
+.floor, .ceiling {
   position: absolute;
-  width: 64.8svh;
-  height: 110.6svh;
-  left: -32.4svh;
-  top: -84svh;
-  transform: translateZ(-300svh);
-  background: url('/assets/castle/facade.svg') calc(50% + 23svh) top / 92svh 110svh repeat-x;
-  filter: brightness(.8);
+  width: 64svh;
+  height: 320svh;
+  left: -32svh;
+  top: -160svh;
+  background-image: url('/assets/castle/hall-floor.webp');
+  transform: translate3d(0,26svh,-160svh) rotateX(90deg);
+}
+.ceiling {
+  background-image: url('/assets/castle/hall-ceiling.webp');
+  transform: translate3d(0,-38svh,-160svh) rotateX(90deg);
 }
 .sign {
   position: absolute;
@@ -116,29 +101,12 @@
   inset: 0;
 }
 
-/* Walls and paving at zero travel, centered on the same perspective origin.
-   Keep the clock and letter live while the arch expands. */
-@media (max-width: 767px) and (orientation: portrait) {
-  .threshold:not([data-rendered]) .sky::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: url('/assets/castle/threshold.webp') center / 100svh 120svh no-repeat;
-  }
-  .threshold [data-street] {
-    visibility: hidden;
-  }
-}
-
 .lane:not([data-rendered]) [data-projection],
-.lane[data-rendered] [data-street],
-.lane[data-rendered] .endWall {
+.lane[data-rendered] [data-street] {
   display: none;
 }
 
-@media (max-width: 767px), (pointer: coarse) {
-  /* Cache the clock artwork independently of the moving camera and gears. */
-  .sign, .sign svg, .letter {
-    will-change: transform;
-  }
+/* Keep the dial and letter rasterized as the camera approaches them. */
+.sign, .case, .wheel, .pinion, .letter {
+  will-change: transform;
 }

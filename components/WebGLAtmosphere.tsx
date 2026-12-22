@@ -454,11 +454,16 @@ export default function WebGLAtmosphere({
       }
 
       const now = performance.now();
-      // Prioritize the camera on touch devices. Fog changes slowly enough to
-      // reuse its last frame between draws while the street is moving.
+      // Leave time for the camera and the 3D street during a scroll.
       const progress = stateRef.current.progress;
-      const moving = isMobile && progress >= 0.5 && progress < 0.68 && progress !== lastProgress;
-      const interval = moving ? 1000 / 12 : ambientInterval;
+      const moving = progress >= 0.5 && progress < 0.68 && progress !== lastProgress;
+      if (isSoftwareGl && moving && lastProgress >= 0 && !prefersReducedMotion) {
+        // Keep the last texture until the CPU is free to render fog again.
+        lastProgress = progress;
+        frameId = window.setTimeout(renderFrame, 80);
+        return;
+      }
+      const interval = moving ? 1000 / (isMobile ? 12 : 30) : ambientInterval;
       if (!isSoftwareGl && !prefersReducedMotion && now + 1 < nextDraw) {
         frameId = window.requestAnimationFrame(renderFrame);
         return;

@@ -12,11 +12,11 @@ export type ScrollChapterId =
 // Trimmed paper cutouts in paint order on a 1600 × 1000 artboard.
 export const CASTLE_PIECES = [
   { name: 'sky', x: 0, y: 0, width: 1600, height: 1000 },
-  { name: 'courtyard', x: 610, y: 218, width: 479, height: 582 },
-  { name: 'west', x: 376, y: 270, width: 410, height: 530 },
-  { name: 'east', x: 865, y: 262, width: 380, height: 538 },
-  { name: 'keep', x: 670, y: 57, width: 286, height: 743 },
-  { name: 'gate', x: 575, y: 416, width: 467, height: 418 },
+  { name: 'courtyard', x: 839, y: 337, width: 100, height: 383 },
+  { name: 'west', x: 376, y: 170, width: 410, height: 550 },
+  { name: 'east', x: 865, y: 212, width: 358, height: 508 },
+  { name: 'keep', x: 670, y: 57, width: 286, height: 663 },
+  { name: 'gate', x: 575, y: 416, width: 467, height: 304 },
   { name: 'hill', x: 0, y: 565, width: 1600, height: 435 },
 ] as const;
 export const CLUB_CREST_SRC = '/assets/webp/literary-club-crest.webp';

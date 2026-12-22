@@ -45,11 +45,9 @@ const PaperCastle = memo(function PaperCastle({
     }, 590);
     build.init();
 
-    // Mobile keeps a single artboard texture. The compositor moves it on
-    // scroll, so forward and reverse swipes never copy a viewport of pixels.
+    // Cache the assembled scene at its native resolution for both zoom directions.
     const canvas = root.querySelector('canvas')!;
     const context = canvas.getContext('2d');
-    let cachedArt = false;
     const art = root.querySelector<HTMLElement>('.paper-stage')!;
     const pieces = CASTLE_PIECES.map((part) => ({ ...part, image: piece(part.name) as HTMLImageElement }));
     let current: ScrollStageValues | undefined;
@@ -68,18 +66,9 @@ const PaperCastle = memo(function PaperCastle({
       const pan = scale - 1 + center * center * (3 - 2 * center);
       const x = width / 2 + pan * artWidth * 4.5 / 1600;
       const y = height / 2 - pan * (height * 0.05 + artHeight * 0.18);
-      if (cachedArt) {
-        const left = x - scale * artWidth / 2;
-        const top = y + scale * (height * 0.05 - artHeight / 2);
-        canvas.style.transform = `translate3d(${left}px, ${top}px, 0) scale(${scale})`;
-      } else {
-        context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-        context.clearRect(0, 0, width, height);
-        context.translate(x, y);
-        context.scale(scale, scale);
-        context.translate(-artWidth / 2, height * 0.05 - artHeight / 2);
-        drawCastle(context);
-      }
+      const left = x - scale * artWidth / 2;
+      const top = y + scale * (height * 0.05 - artHeight / 2);
+      canvas.style.transform = `translate3d(${left}px, ${top}px, 0) scale(${scale})`;
       art.style.visibility = 'hidden';
       canvas.hidden = false;
     };
@@ -109,28 +98,16 @@ const PaperCastle = memo(function PaperCastle({
     }
     const prepare = () => {
       if (!loaded || !context) return;
-      const mobile = phone.matches;
       width = root.clientWidth;
       height = root.clientHeight;
       artWidth = art.offsetWidth;
       artHeight = art.offsetHeight;
       if (!width || !height || !artWidth || !artHeight) return;
-      cachedArt = mobile;
-      if (mobile) {
-        canvas.width = sky.width;
-        canvas.height = sky.height;
-        canvas.style.width = artWidth + 'px';
-        canvas.style.height = artHeight + 'px';
-        context.setTransform(canvas.width / artWidth, 0, 0, canvas.height / artHeight, 0, 0);
-        drawCastle(context);
-      } else {
-        const ratio = Math.min(devicePixelRatio, 2, 2048 / Math.max(width, height));
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
-        canvas.style.width = '';
-        canvas.style.height = '';
-        canvas.style.transform = '';
-      }
+      canvas.style.width = artWidth + 'px';
+      canvas.style.height = artHeight + 'px';
+      context.setTransform(canvas.width / artWidth, 0, 0, canvas.height / artHeight, 0, 0);
+      context.clearRect(0, 0, artWidth, artHeight);
+      drawCastle(context);
       paint();
     };
     const observer = new ResizeObserver(prepare);
@@ -191,7 +168,8 @@ const PaperCastle = memo(function PaperCastle({
           ))}
         </div>
       </div>
-      <canvas hidden aria-hidden="true" className="paper-scene absolute left-0 top-0 h-full w-full max-w-none origin-top-left" />
+      <canvas hidden aria-hidden="true" width={sky.width} height={sky.height}
+        className="paper-scene absolute left-0 top-0 max-w-none origin-top-left" />
     </div>
   );
 });

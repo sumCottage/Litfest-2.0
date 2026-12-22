@@ -52,6 +52,8 @@ export default function ScrollExperience() {
   const { setCastleEntered, setCastleDucked } = useCastleAudio(introComplete);
   const [mapActive, setMapActive] = useState(false);
   const [showAtmosphere, setShowAtmosphere] = useState(false);
+  const [indoors, setIndoors] = useState(false);
+  const stormRef = useRef<HTMLDivElement>(null);
   const [isDesktop, setIsDesktop] = useState<boolean>(false);
   // Refs for GPU compositor-only DOM updates (zero React setState on scroll/60fps loop)
   const runwayRef = useRef<HTMLDivElement | null>(null);
@@ -133,6 +135,13 @@ export default function ScrollExperience() {
     // or leaving this interval, including jumps that skip the whole scene.
     if (refresh || (from < MAP_END && to >= 0.29 && (from < 0.65 || to >= MAP_END))) {
       const hidden = stage.castleOpacity <= 0.01;
+      // Leave the storm outside. Stop its render loop once the arch fills the view.
+      if (stormRef.current && (refresh || from < 0.533)) {
+        stormRef.current.style.opacity = String(1 - stage.gateOpen);
+        if (refresh || (previous < 0.533) !== (stage.progress < 0.533)) {
+          setIndoors(stage.progress >= 0.533);
+        }
+      }
       laneCamera.current?.(stage, gateWidth.current * stage.castleScale, hidden);
       if (castleLayerRef.current && (refresh || from < 0.41 || to >= 0.65)) {
         castleLayerRef.current.style.opacity = String(stage.castleOpacity);
@@ -161,6 +170,9 @@ export default function ScrollExperience() {
 
       // 5. Forged Harry-P "Elysium" title letter-by-letter emergence & graceful upward exit
       if (elysiumGroupRef.current) {
+        // Reuse the rasterized lettering and shadows as the wordmark scales.
+        elysiumGroupRef.current.style.willChange =
+          stage.elysiumGroupOpacity > 0.01 ? 'transform, opacity' : '';
         elysiumGroupRef.current.style.opacity = String(stage.elysiumGroupOpacity);
         elysiumGroupRef.current.style.visibility =
           stage.elysiumGroupOpacity <= 0.01 ? 'hidden' : 'visible';
@@ -356,7 +368,7 @@ export default function ScrollExperience() {
       !prefersReducedMotion && !isTouchOrMobile
         ? new Lenis({
             autoRaf: true,
-            lerp: 0.16,
+            lerp: 0.25,
             smoothWheel: true,
             wheelMultiplier: 0.95,
             syncTouch: false,
@@ -593,10 +605,12 @@ export default function ScrollExperience() {
           />
 
           {/* LAYER 4: Three.js WebGL Volumetric Storm Fog, Lightning & Silver Ash */}
-          {showAtmosphere && <WebGLAtmosphere
-            paused={mapActive || (!introComplete && introCovered) || activeChapter === 'events' || activeChapter === 'members'}
-            stateRef={atmosphereStateRef}
-          />}
+          <div ref={stormRef} className="pointer-events-none absolute inset-0 z-20">
+            {showAtmosphere && <WebGLAtmosphere
+              paused={indoors || mapActive || (!introComplete && introCovered) || activeChapter === 'events' || activeChapter === 'members'}
+              stateRef={atmosphereStateRef}
+            />}
+          </div>
 
           {/* LAYER 5: Forged Harry Potter "Elysium" Title */}
           <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-5 sm:gap-7 pt-16 pb-8 sm:pt-20 sm:pb-10 px-4 sm:px-8">
