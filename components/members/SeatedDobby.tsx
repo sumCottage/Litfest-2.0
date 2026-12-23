@@ -61,7 +61,7 @@ export default function SeatedDobby({ className }: { className: string }) {
         <path fill="#231510" opacity=".68" d="M77 431Q109 403 149 431Q100 417 77 442M149 384L184 423L186 440ZM196 417Q219 392 268 420Q218 407 206 422L185 431Z"/>
         <path fill="#d6b68c" opacity=".38" d="M78 412Q96 377 135 389Q102 387 78 412M197 389Q230 352 258 382Q230 367 197 389"/>
       </g>
-      <image href="/assets/dobby-reference.png" width="367" height="410" clipPath="url(#dobby-profile)" mask="url(#dobby-blend)" />
+      <image href="/assets/webp/dobby-reference.webp" width="367" height="410" clipPath="url(#dobby-profile)" mask="url(#dobby-blend)" />
     </svg>
   );
 }

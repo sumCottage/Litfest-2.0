@@ -1,9 +1,8 @@
 'use client';
 
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import styles from './Footer.module.css';
-import GlimmerLoader from '@/components/GlimmerLoader';
 import { CLUB_CREST_SRC, type ScrollChapterId } from '@/lib/scrollChoreography';
 
 interface FooterProps {
@@ -33,10 +32,6 @@ const MIST_PARTICLES = [
   { left: '93%', top: '50%', size: 2, dur: '17s', delay: '3.2s' },
 ];
 
-/**
- * Atmospheric Dark-Mark footer closing the Elysium scroll experience,
- * bridged seamlessly from the section above via layered volumetric Hogwarts mist.
- */
 function Footer({ onJumpToChapter }: FooterProps) {
   const envelope = useRef<HTMLDivElement>(null);
 
@@ -47,19 +42,6 @@ function Footer({ onJumpToChapter }: FooterProps) {
     }, { threshold: 0.4 });
     observer.observe(envelope.current!);
     return () => observer.disconnect();
-  }, []);
-
-  const [bgLoaded, setBgLoaded] = useState(false);
-  const bgImgRef = useRef<HTMLImageElement | null>(null);
-
-  useEffect(() => {
-    const rafId = window.requestAnimationFrame(() => {
-      const img = bgImgRef.current;
-      if (img && img.complete && img.naturalWidth > 0) {
-        setBgLoaded(true);
-      }
-    });
-    return () => window.cancelAnimationFrame(rafId);
   }, []);
 
   return (
@@ -120,7 +102,6 @@ function Footer({ onJumpToChapter }: FooterProps) {
         ))}
       </div>
 
-      {/* Feathered Dark Mark Backdrop Image (gradually emerges out of the mist with zero hard top edge) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
@@ -131,21 +112,6 @@ function Footer({ onJumpToChapter }: FooterProps) {
             'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.16) 10%, rgba(0,0,0,0.55) 24%, rgba(0,0,0,0.9) 40%, #000 54%)',
         }}
       >
-        {!bgLoaded && <GlimmerLoader tone="emerald" className="opacity-70" />}
-        <Image
-          ref={bgImgRef}
-          src="/assets/footer-dark-mark.png"
-          alt=""
-          fill
-          loading="lazy"
-          decoding="async"
-          sizes="100vw"
-          onLoad={() => setBgLoaded(true)}
-          onError={() => setBgLoaded(true)}
-          className={`object-cover object-center brightness-[0.82] contrast-[1.08] transition-opacity duration-500 ${
-            bgLoaded ? 'opacity-55' : 'opacity-0'
-          }`}
-        />
         <div
           className="absolute inset-0"
           style={{

@@ -43,7 +43,7 @@ function CalendarClock() {
             <stop offset="1" stopColor="#b18354"/>
           </radialGradient>
           <pattern id="clock-paper" width="90" height="90" patternUnits="userSpaceOnUse">
-            <image href="/assets/paper-grain.png" width="90" height="90"/>
+            <image href="/assets/webp/paper-grain.webp" width="90" height="90"/>
           </pattern>
           <path id="clock-cutout" d="M3 34L61 8H199L257 34V46H240V365H245L258 384V395H2V384L15 365H20V46H3Z"/>
         </defs>

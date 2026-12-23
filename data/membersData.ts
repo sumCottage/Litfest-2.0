@@ -544,7 +544,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     instagramUrl:''
   },
 
-  // Technical (1=card-2.png, 2=empty, 3=card-3.png)
+  // Technical
   {
     id: 'technical-1',
     team: 'technical',

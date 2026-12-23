@@ -233,7 +233,7 @@
   overflow: hidden;
   color: #1f1007;
   background:
-    url('/assets/paper-grain.png'),
+    url('/assets/webp/paper-grain.webp'),
     radial-gradient(
       ellipse 34% 28% at 14% 18%,
       rgba(136, 94, 46, 0.24) 0%,

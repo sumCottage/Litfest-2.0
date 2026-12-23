@@ -495,7 +495,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
                 <div className={styles.coverArtworkCrop}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/assets/aistudio/image_0858ab65.png"
+                    src="/assets/webp/diary-cover.webp"
                     alt="Tom Marvolo Riddle leather-bound diary"
                     referrerPolicy="no-referrer"
                     className={styles.coverArtworkImg}

@@ -56,7 +56,7 @@
   position: absolute;
   inset: 0 -7%;
   z-index: -1;
-  background: url('/assets/paper-grain.png'),
+  background: url('/assets/webp/paper-grain.webp'),
     linear-gradient(90deg, rgba(216, 181, 126, 0.72), rgba(241, 230, 207, 0.76) 23%, rgba(243, 229, 200, 0.76) 75%, rgba(216, 181, 126, 0.72)) center / 100vw 100% repeat-x,
     url('/assets/marauders-map-bg.jpg') center top / 100% auto repeat-y;
 }
@@ -71,7 +71,7 @@
   height: var(--edge-height);
   --edge: url('/assets/webp/parchment-edge.webp') center bottom / auto 100% repeat-x;
   mask: var(--edge);
-  background: var(--edge), url('/assets/paper-grain.png'),
+  background: var(--edge), url('/assets/webp/paper-grain.webp'),
     linear-gradient(90deg, rgba(216, 181, 126, 0.72), rgba(241, 230, 207, 0.76) 23%, rgba(243, 229, 200, 0.76) 75%, rgba(216, 181, 126, 0.72)) center / 100vw 100% repeat-x,
     url('/assets/marauders-map-bg.jpg') center top / 100% auto repeat-y;
   background-blend-mode: multiply, normal, normal, normal;

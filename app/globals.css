@@ -354,13 +354,6 @@ body.snitch-cursor-active * {
   }
 }
 
-/* Desktop-only SVG turbulence grain for AboutPlaque (skipped on mobile/coarse GPUs) */
-@media (min-width: 768px) and (pointer: fine) {
-  .about-plaque-grain {
-    filter: url(#emerald-patina-grain);
-  }
-}
-
 @keyframes memberFloat {
   0% {
     transform: translate3d(0, 0, 0);

@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="180" height="100">
- <defs>
-  <linearGradient id="stone" x2=".15" y2="1"><stop stop-color="#708380"/><stop offset=".1" stop-color="#475e60"/><stop offset="1" stop-color="#1b343b"/></linearGradient>
-  <pattern id="row" width="90" height="50" patternUnits="userSpaceOnUse">
-   <path fill="url(#stone)" d="M1 6Q3 1 10 1L47 2L50 22L4 24ZM51 2H88V21H53ZM-6 25L21 26L20 49H-6ZM24 26L67 24L72 47L23 49ZM70 24H91V49L74 47Z"/>
-  </pattern>
- </defs>
- <rect width="180" height="100" fill="#12252a"/><rect width="180" height="100" fill="url(#row)"/>
-</svg>

@@ -1,10 +1,3 @@
-export type EventSealMotif =
-  | 'quill'
-  | 'owl'
-  | 'chalice'
-  | 'astrolabe'
-  | 'phoenix';
-
 export interface ElysiumEventItem {
   id: string;
   number: string;
@@ -16,7 +9,6 @@ export interface ElysiumEventItem {
   rules: string;
   registrationLabel?: string;
   registrationUrl?: string;
-  sealMotif: EventSealMotif;
 }
 
 /**
@@ -36,7 +28,6 @@ export const ELYSIUM_EVENTS: ElysiumEventItem[] = [
     time: 'To be announced.',
     venue: 'To be announced.',
     rules: 'To be announced.',
-    sealMotif: 'quill',
   },
   {
     id: 'event-02',
@@ -51,7 +42,6 @@ export const ELYSIUM_EVENTS: ElysiumEventItem[] = [
     time: 'To be announced.',
     venue: 'To be announced.',
     rules: 'To be announced.',
-    sealMotif: 'owl',
   },
   {
     id: 'event-03',
@@ -66,7 +56,6 @@ export const ELYSIUM_EVENTS: ElysiumEventItem[] = [
     time: 'To be announced.',
     venue: 'To be announced.',
     rules: 'To be announced.',
-    sealMotif: 'chalice',
   },
   {
     id: 'event-04',
@@ -81,7 +70,6 @@ export const ELYSIUM_EVENTS: ElysiumEventItem[] = [
     time: 'To be announced.',
     venue: 'To be announced.',
     rules: 'To be announced.',
-    sealMotif: 'astrolabe',
   },
   {
     id: 'event-05',
@@ -96,7 +84,6 @@ export const ELYSIUM_EVENTS: ElysiumEventItem[] = [
     time: 'To be announced.',
     venue: 'To be announced.',
     rules: 'To be announced.',
-    sealMotif: 'phoenix',
   },
   {
     id: 'event-06',
@@ -111,6 +98,5 @@ export const ELYSIUM_EVENTS: ElysiumEventItem[] = [
     time: 'To be announced.',
     venue: 'To be announced.',
     rules: 'To be announced.',
-    sealMotif: 'quill',
   },
 ];

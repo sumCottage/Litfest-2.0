@@ -105,7 +105,7 @@ Litfest-2.0/
 ├── components/
 │   ├── events/                     # Interactive scroll archive & unrolling parchment modal
 │   ├── members/                    # Core Council & Guild MemberCard showcase
-│   ├── AboutPlaque.tsx             # Ink-seep About plaque & live countdown
+│   ├── FallenLetter.tsx            # About letter
 │   ├── AlohomoraTitle.tsx          # GSAP lettering and portal zoom
 │   ├── ElysiumTitle.tsx            # Elysium crest & animated title
 │   ├── Footer.tsx                  # Drifting mist footer & chapter jump links
@@ -115,7 +115,7 @@ Litfest-2.0/
 │   ├── SnitchCursor.tsx            # Animated Golden Snitch cursor
 │   ├── TopNavBar.tsx               # Top bar with chapter nav & intro replay
 │   ├── WebGLAtmosphere.tsx         # Three.js volumetric fog, lightning & ash
-│   └── WhoAreWeSection.tsx         # "Who Are We?" reel showcase
+│   └── ParchmentMap.tsx            # "Who Are We?" map
 ├── data/
 │   ├── eventsData.ts               # All 6 event scrolls
 │   └── membersData.ts              # Core Council + all Guild members
@@ -123,7 +123,7 @@ Litfest-2.0/
 ├── lib/
 │   ├── scrollChoreography.ts       # Scroll timeline & portal math
 │   ├── scrollChoreography.test.ts  # Choreography unit tests
-│   └── utils.ts                    # Utility helpers
+│   └── laneRenderer.ts             # Hall renderer
 └── public/assets/                  # Scroll textures, stadium & castle art, member cards
 ```
 
@@ -133,8 +133,8 @@ Litfest-2.0/
 
 - **Update Events, Venues & Registration Links** → `ELYSIUM_EVENTS` in `data/eventsData.ts`
 - **Add / Update Members & Designations** → `CORE_MEMBERS` & `ELYSIUM_MEMBERS` in `data/membersData.ts` *(designations auto-display for Office Bearers and domain Leads/Co-Leads)*
-- **Set Fest Countdown Target & About Copy** → `PROPHECY_TARGET_ISO` & `ABOUT_INK_LINES` in `components/AboutPlaque.tsx`
-- **Edit Club Intro Copy** → `WHO_ARE_WE_LINES` in `components/WhoAreWeSection.tsx`
+- **Edit About Copy** → `lines` in `components/FallenLetter.tsx`
+- **Edit Club Intro Copy** → `components/ParchmentMap.tsx`
 
 ---
 
