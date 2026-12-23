@@ -1,7 +1,9 @@
 'use client';
 
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createTimeline } from 'animejs';
 import { ArrowRight, ChevronDown, List, Mail, Pencil, User } from 'lucide-react';
+import { enquiryCategories } from '@/lib/diaryContact';
 import styles from './RiddleDiary.module.css';
 
 interface RiddleDiarySectionProps {
@@ -20,19 +22,13 @@ type DiaryPhase =
 
 type SubmitPhase = 'idle' | 'absorbing' | 'replied';
 
-type EnquiryCategory =
-  | 'Doubts and queries'
-  | 'Feedbacks and reviews'
-  | 'Authors and collaboration'
-  | 'Something else';
+type EnquiryCategory = (typeof enquiryCategories)[number];
 
 const WAIT_BEFORE_OPEN_MS = 2000;
 const WAIT_BEFORE_CLOSE_MS = 4000;
-const COVER_OPEN_MS = 720;
 const BLANK_PAUSE_MS = 450;
 const GREETING_SWEEP_MS = 3800;
-const INK_WRITE_MS = 2150;
-const CLOSE_BOOK_MS = 860;
+const INK_WRITE_MS = 2970;
 const INK_ABSORB_MS = 1950;
 
 function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
@@ -43,6 +39,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
   const phaseRef = useRef<DiaryPhase>('closed');
 
   const [phase, setPhase] = useState<DiaryPhase>('closed');
+  const [closingFrom, setClosingFrom] = useState<DiaryPhase>('closed');
   const [submitPhase, setSubmitPhase] = useState<SubmitPhase>('idle');
 
   const [name, setName] = useState('');
@@ -91,84 +88,134 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
     }
   }, []);
 
+  const coverRef = useRef<HTMLDivElement>(null);
+  const pagesRef = useRef<HTMLDivElement>(null);
+  const closing = phase === 'closing';
+  const bookRef = useRef<ReturnType<typeof createTimeline> | null>(null);
+
+  useLayoutEffect(() => {
+    const cover = coverRef.current;
+    const pages = pagesRef.current;
+    const stage = cover?.parentElement;
+    const leaf = pages?.querySelector('[data-leaf]');
+    if (!cover || !pages || !stage || !leaf) return;
+
+    const book = createTimeline({
+      id: 'Diary binding',
+      autoplay: false,
+      onComplete: () => {
+        if (phaseRef.current === 'closing') {
+          updatePhase('closed');
+        } else if (phaseRef.current === 'opening') {
+          updatePhase('blank');
+          schedule(() => updatePhase('greeting'), BLANK_PAUSE_MS);
+          schedule(() => updatePhase('writing'), BLANK_PAUSE_MS + GREETING_SWEEP_MS);
+          schedule(() => updatePhase('open'), BLANK_PAUSE_MS + GREETING_SWEEP_MS + INK_WRITE_MS);
+        }
+      },
+    });
+    if (closing) {
+      book.add(cover, {
+        id: 'Swing leather cover',
+        rotateY: { from: 0, to: 155 },
+        x: { from: '0%', to: '-50%' },
+        opacity: { from: 1, to: 0, delay: 300, duration: 220 },
+        duration: 880, ease: 'inOutSine',
+      }, 0);
+      book.add(pages, {
+        id: 'Unfold parchment',
+        rotateY: { from: -48, to: 0 },
+        scaleX: { from: 0.6, to: 1 },
+        scaleY: { from: 0.92, to: 1 },
+        opacity: { from: 0, to: 1, duration: 240 },
+        duration: 760, ease: 'out(3)',
+      }, 220);
+    } else {
+      // Move the entire book so the cover and paper share one hinge.
+      book.set(pages, { id: 'Fold right page', '--fold': '50%' }, 0);
+      book.add(stage, {
+        id: 'Center diary spread',
+        '--closed-amount': { from: 1, to: 0 },
+        duration: 1100, ease: 'inOutSine',
+      }, 0);
+      book.add(pages, {
+        id: 'Reveal bound pages',
+        opacity: { from: 0, to: 1 },
+        duration: 120, ease: 'linear',
+      }, 0);
+      book.add(cover, {
+        id: 'Lift diary cover',
+        rotateY: { from: 0, to: 90 },
+        opacity: { from: 1, to: 0, delay: 532, duration: 28 },
+        duration: 560, ease: 'in(2)',
+      }, 0);
+      book.add(leaf, {
+        id: 'Open right leaf',
+        rotateY: { from: -90, to: 0 },
+        opacity: { from: 0, to: 1, duration: 28 },
+        duration: 560, ease: 'out(2)',
+      }, 560);
+      book.set(pages, { id: 'Reveal resting spread', '--fold': '-40%' }, 1080);
+      book.add(leaf, {
+        id: 'Settle turned page', opacity: { from: 1, to: 0 }, duration: 100,
+      }, 1080);
+    }
+    book.init();
+    bookRef.current = book;
+    if (closing) book.seek(book.duration, true).reverse();
+    return () => {
+      book.revert();
+      bookRef.current = null;
+    };
+  }, [closing, schedule, updatePhase]);
+
   const beginOpenSequence = useCallback(
     (skipWait = false) => {
       clearCloseTimer();
       clearScheduledTimers();
-      const prefersReducedMotion =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      if (prefersReducedMotion) {
+      const book = bookRef.current;
+      if (!book) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        book.pause().seek(book.duration, true);
         updatePhase('open');
         return;
       }
-
-      if (skipWait) {
+      const open = () => {
+        const cover = coverRef.current;
+        const stage = cover?.parentElement;
+        if (!cover || !stage) return;
+        const widthRatio = cover.offsetWidth / stage.offsetWidth;
+        const heightRatio = cover.offsetHeight / stage.offsetHeight;
+        stage.style.setProperty('--cover-width', String(widthRatio));
+        stage.style.setProperty('--cover-height', String(heightRatio));
         updatePhase('opening');
-        schedule(() => updatePhase('blank'), COVER_OPEN_MS);
-        schedule(() => updatePhase('greeting'), COVER_OPEN_MS + BLANK_PAUSE_MS);
-        schedule(
-          () => updatePhase('writing'),
-          COVER_OPEN_MS + BLANK_PAUSE_MS + GREETING_SWEEP_MS,
-        );
-        schedule(
-          () => updatePhase('open'),
-          COVER_OPEN_MS + BLANK_PAUSE_MS + GREETING_SWEEP_MS + INK_WRITE_MS,
-        );
-        return;
+        book.play();
+      };
+      if (skipWait) {
+        open();
+      } else {
+        updatePhase('waiting');
+        schedule(open, WAIT_BEFORE_OPEN_MS);
       }
-
-      updatePhase('waiting');
-      schedule(() => updatePhase('opening'), WAIT_BEFORE_OPEN_MS);
-      schedule(() => updatePhase('blank'), WAIT_BEFORE_OPEN_MS + COVER_OPEN_MS);
-      schedule(
-        () => updatePhase('greeting'),
-        WAIT_BEFORE_OPEN_MS + COVER_OPEN_MS + BLANK_PAUSE_MS,
-      );
-      schedule(
-        () => updatePhase('writing'),
-        WAIT_BEFORE_OPEN_MS + COVER_OPEN_MS + BLANK_PAUSE_MS + GREETING_SWEEP_MS,
-      );
-      schedule(
-        () => updatePhase('open'),
-        WAIT_BEFORE_OPEN_MS +
-          COVER_OPEN_MS +
-          BLANK_PAUSE_MS +
-          GREETING_SWEEP_MS +
-          INK_WRITE_MS,
-      );
     },
-    [clearScheduledTimers, schedule, updatePhase],
+    [clearCloseTimer, clearScheduledTimers, schedule, updatePhase],
   );
 
   const beginCloseSequence = useCallback(() => {
+    const book = bookRef.current;
     const current = phaseRef.current;
-    if (current === 'closed' || current === 'closing') return;
-
+    if (!book || current === 'closed' || current === 'closing') return;
     clearScheduledTimers();
     setSubmitPhase('idle');
     setValidationNote(null);
-
-    if (current === 'waiting') {
+    if (current === 'waiting' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      book.pause().seek(0, true);
       updatePhase('closed');
       return;
     }
-
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReducedMotion) {
-      updatePhase('closed');
-      return;
-    }
-
+    setClosingFrom(current);
     updatePhase('closing');
-    schedule(() => {
-      updatePhase('closed');
-    }, CLOSE_BOOK_MS);
-  }, [clearScheduledTimers, schedule, updatePhase]);
+  }, [clearScheduledTimers, updatePhase]);
 
   useEffect(() => {
     const el = localRef.current;
@@ -204,8 +251,8 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
               ? 'none'
               : `translate3d(${tx.toFixed(2)}vw, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
           throwEl.style.opacity = String(Math.min(1, eased * 1.15));
-        } else if (rect.top < -vh * 0.18) {
-          const rawOut = Math.max(0, Math.min(1, (-vh * 0.18 - rect.top) / (vh * 0.56)));
+        } else if (rect.bottom < vh * 0.7) {
+          const rawOut = Math.max(0, Math.min(1, (vh * 0.7 - rect.bottom) / (vh * 0.56)));
           const easedOut = Math.pow(rawOut, 1.45);
           const arcLift = Math.sin(easedOut * Math.PI) * -26;
           const tx = easedOut * 55;
@@ -284,14 +331,6 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
         return;
       }
 
-      const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
-      if (!accessKey) {
-        setValidationNote(
-          'Diary delivery is not configured yet (missing Web3Forms access key).',
-        );
-        return;
-      }
-
       setValidationNote(null);
       setSubmittedSnapshot({
         name: trimmedName,
@@ -307,16 +346,13 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
 
       try {
         const [res] = await Promise.all([
-          fetch('https://api.web3forms.com/submit', {
+          fetch('/api/contact', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               Accept: 'application/json',
             },
             body: JSON.stringify({
-              access_key: accessKey,
-              subject: `[LitFest Diary] ${category} — ${trimmedName}`,
-              from_name: 'LitFest Tom Riddle Diary',
               name: trimmedName,
               email: trimmedEmail,
               category,
@@ -364,25 +400,13 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
     setValidationNote(null);
   }, []);
 
-  const isCoverVisible =
-    phase === 'closed' || phase === 'waiting' || phase === 'opening' || phase === 'closing';
-  const showPages =
-    phase === 'blank' ||
-    phase === 'greeting' ||
-    phase === 'writing' ||
-    phase === 'open' ||
-    phase === 'closing';
-
+  const canOpen = phase === 'closed' || phase === 'waiting';
+  const canClose = phase === 'blank' || phase === 'greeting' || phase === 'writing' || phase === 'open';
   const isFormRevealed = phase === 'writing' || phase === 'open';
 
-  const getInkClass = (isSettled: boolean) => {
-    if (phase === 'blank' || phase === 'greeting') return styles.inkHidden;
-    if (phase === 'writing') return styles.inkBleedIn;
-    if (phase === 'open' || phase === 'closing') {
-      return isSettled ? styles.inkStatic : styles.inkBleedIn;
-    }
-    return styles.inkHidden;
-  };
+  const pagePhase = phase === 'closing' ? closingFrom : phase;
+  const inkClass = pagePhase === 'writing' ? styles.inkBleedIn
+    : pagePhase === 'open' ? styles.inkStatic : styles.inkHidden;
 
   return (
     <section
@@ -437,10 +461,11 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
       </header>
 
       <div ref={throwContainerRef} className={styles.throwContainer}>
-        <div className={styles.stage}>
-          {/* EXACT TOM MARVOLO RIDDLE CLOSED DIARY (THROWN LEFT -> CENTER, OPENS BACKWARDS) */}
-          {isCoverVisible && (
+        <div className={styles.stage} data-opening={phase === 'opening'}>
+            {/* The cover and spread share a grid cell throughout the turn. */}
             <div
+              ref={coverRef}
+              inert={!canOpen}
               role="button"
               tabIndex={0}
               aria-label="Open Tom Riddle's diary"
@@ -459,8 +484,6 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
               }}
               className={`${styles.closedWrap} cursor-pointer ${
                 phase === 'waiting' ? styles.waitingCover : ''
-              } ${phase === 'opening' ? styles.openingCover : ''} ${
-                phase === 'closing' ? styles.closingCoverReveal : ''
               }`}
             >
               <div className={styles.diaryCoverFrame}>
@@ -475,11 +498,10 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
                 </div>
               </div>
             </div>
-          )}
 
-          {/* COMPACT OPEN TWO-PAGE TOM RIDDLE DIARY SPREAD */}
-          {showPages && (
             <div
+              ref={pagesRef}
+              inert={!canClose}
               onClick={(e) => {
                 const target = e.target as HTMLElement | null;
                 if (target?.closest('form, input, select, textarea, button, label, a')) {
@@ -487,9 +509,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
                 }
                 beginCloseSequence();
               }}
-              className={
-                phase === 'closing' ? styles.openBookWrapClosing : styles.openBookWrap
-              }
+              className={styles.openBookWrap}
             >
               <div className={styles.leatherBinding}>
                 <div className={styles.pageStack}>
@@ -497,7 +517,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
                     <div className={styles.spineGutter} aria-hidden="true" />
 
                     {/* ==================== CURSIVE DISTRESSED GREETING (APPEARS THEN FADES) ==================== */}
-                    {phase === 'greeting' && (
+                    {pagePhase === 'greeting' && (
                       <div
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-6 sm:px-10"
@@ -519,12 +539,10 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
                     <div className={styles.mobileSpineSeam} aria-hidden="true" />
 
                     {/* ==================== RIGHT PAGE (INK UNDERLINE FORM DIRECTLY ON PARCHMENT) ==================== */}
-                    <div className={styles.rightPage}>
+                    <div className={styles.rightPage} inert={!isFormRevealed}>
                       <div
                         style={{ '--ink-delay': '320ms' } as React.CSSProperties}
-                        className={`relative z-10 ${getInkClass(
-                          phase === 'open' || phase === 'closing',
-                        )}`}
+                        className={`relative z-10 ${inkClass}`}
                       >
                         {submitPhase !== 'replied' ? (
                           <form
@@ -536,7 +554,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
                           >
                             <div
                               style={{ '--ink-delay': '540ms' } as React.CSSProperties}
-                              className={isFormRevealed && phase === 'writing' ? styles.inkBleedIn : ''}
+                              className={pagePhase === 'writing' ? styles.inkBleedIn : ''}
                             >
                               <label htmlFor="diary-name" className={styles.inkLabel}>
                                 Name
@@ -563,7 +581,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
 
                             <div
                               style={{ '--ink-delay': '780ms' } as React.CSSProperties}
-                              className={isFormRevealed && phase === 'writing' ? styles.inkBleedIn : ''}
+                              className={pagePhase === 'writing' ? styles.inkBleedIn : ''}
                             >
                               <label htmlFor="diary-email" className={styles.inkLabel}>
                                 Email address
@@ -590,7 +608,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
 
                             <div
                               style={{ '--ink-delay': '1020ms' } as React.CSSProperties}
-                              className={isFormRevealed && phase === 'writing' ? styles.inkBleedIn : ''}
+                              className={pagePhase === 'writing' ? styles.inkBleedIn : ''}
                             >
                               <label htmlFor="diary-category" className={styles.inkLabel}>
                                 What is this about?
@@ -611,10 +629,9 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
                                   className={styles.parchmentSelect}
                                 >
                                   <option value="">Select a category</option>
-                                  <option value="Doubts and queries">Doubts and queries</option>
-                                  <option value="Feedbacks and reviews">Feedbacks and reviews</option>
-                                  <option value="Authors and collaboration">Authors and collaboration</option>
-                                  <option value="Something else">Something else</option>
+                                  {enquiryCategories.map((topic) => (
+                                    <option key={topic} value={topic}>{topic}</option>
+                                  ))}
                                 </select>
                                 <ChevronDown
                                   className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 h-4 w-4 text-[#4a2b16]"
@@ -625,7 +642,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
 
                             <div
                               style={{ '--ink-delay': '1260ms' } as React.CSSProperties}
-                              className={isFormRevealed && phase === 'writing' ? styles.inkBleedIn : ''}
+                              className={pagePhase === 'writing' ? styles.inkBleedIn : ''}
                             >
                               <label htmlFor="diary-message" className={styles.inkLabel}>
                                 Your message
@@ -662,7 +679,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
                             <div
                               style={{ '--ink-delay': '1520ms' } as React.CSSProperties}
                               className={`pt-1 ${
-                                isFormRevealed && phase === 'writing' ? styles.inkBleedIn : ''
+                                pagePhase === 'writing' ? styles.inkBleedIn : ''
                               }`}
                             >
                               <button
@@ -722,8 +739,8 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
                   </div>
                 </div>
               </div>
+              <div data-leaf="" aria-hidden="true" className={`${styles.parchmentSpread} ${styles.turningLeaf}`} />
             </div>
-          )}
         </div>
       </div>
     </section>

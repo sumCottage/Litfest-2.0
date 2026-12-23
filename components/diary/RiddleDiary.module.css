@@ -108,10 +108,16 @@
   width: 100%;
   max-width: 840px;
   margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
   perspective: 2200px;
+}
+
+.closedWrap,
+.openBookWrap {
+  perspective: 1800px;
+  grid-area: 1 / 1;
 }
 
 /* ==========================================================================
@@ -123,9 +129,7 @@
   aspect-ratio: 366 / 532;
   transform-style: preserve-3d;
   transform-origin: right center;
-  transition:
-    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.55s ease;
+  z-index: 1;
 }
 
 .diaryCoverFrame {
@@ -183,75 +187,13 @@
   }
 }
 
-/* Backwards Opening: front cover hinges on the RIGHT spine and swings left -> right */
-.openingCover {
-  transform: rotateY(172deg) scale(0.98);
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Closing backwards when scrolling back up */
-.closingCoverReveal {
-  animation: coverSwingShut 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes coverSwingShut {
-  0% {
-    opacity: 0;
-    transform: rotateY(168deg) scale(0.96);
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: rotateY(0deg) scale(1);
-  }
-}
-
-/* ==========================================================================
-   Compact Open Two-Page Tom Riddle Diary Spread
-   ========================================================================== */
 .openBookWrap {
+  perspective: 1800px;
   position: relative;
   width: 100%;
   max-width: min(840px, 94vw);
-  transform-origin: right center;
-  animation: bookOpenBackwards 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.openBookWrapClosing {
-  position: relative;
-  width: 100%;
-  max-width: min(840px, 94vw);
-  transform-origin: right center;
-  animation: bookFoldBackwards 0.85s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-  pointer-events: none;
-}
-
-@keyframes bookOpenBackwards {
-  0% {
-    opacity: 0;
-    transform: perspective(2000px) rotateY(-68deg) scaleX(0.48) scaleY(0.94);
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: perspective(2000px) rotateY(0deg) scaleX(1) scaleY(1);
-  }
-}
-
-@keyframes bookFoldBackwards {
-  0% {
-    opacity: 1;
-    transform: perspective(2000px) rotateY(0deg) scaleX(1) scaleY(1);
-  }
-  100% {
-    opacity: 0;
-    transform: perspective(2000px) rotateY(-74deg) scaleX(0.42) scaleY(0.92);
-  }
+  opacity: 0;
+  transform-origin: center;
 }
 
 /* Outer black pebbled leather binding rim peeking around the aged pages */
@@ -328,6 +270,52 @@
     grid-template-columns: 1fr 1fr;
     min-height: 416px;
   }
+}
+
+/* The compact cover and the spread start at the same rendered size. */
+.stage[data-opening="true"] {
+  --page-count: 1;
+  --hinge-offset: 0%;
+  transform:
+    scale(
+      calc(1 + (var(--cover-width) * var(--page-count) - 1) * var(--closed-amount)),
+      calc(1 + (var(--cover-height) - 1) * var(--closed-amount))
+    )
+    translateX(calc(var(--hinge-offset) * var(--closed-amount)));
+}
+
+.stage[data-opening="true"] .closedWrap {
+  width: calc(100% / var(--page-count));
+  justify-self: start;
+  align-self: stretch;
+  aspect-ratio: auto;
+  backface-visibility: hidden;
+}
+
+@media (min-width: 820px) {
+  .stage[data-opening="true"] {
+    --page-count: 2;
+    --hinge-offset: 25%;
+  }
+
+  .stage[data-opening="true"] .leatherBinding {
+    clip-path: inset(-40% var(--fold, 50%) -40% -40%);
+  }
+}
+
+@media (max-width: 819px) {
+  .turningLeaf { display: none; }
+}
+
+.turningLeaf {
+  position: absolute;
+  inset: 0 0 0 50%;
+  min-height: 0;
+  border: clamp(6px, 1vw, 10px) solid #171413;
+  border-left: 0;
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Deep realistic open-book center binding gutter & curl highlight */
@@ -760,9 +748,6 @@
   }
 
   .waitingCover .diaryCoverFrame,
-  .openBookWrap,
-  .openBookWrapClosing,
-  .closingCoverReveal,
   .riddleGreetingFade,
   .inkBleedIn,
   .inkAbsorbing,

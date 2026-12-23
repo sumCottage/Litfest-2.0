@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
 import { MedievalSharp, Cormorant_Garamond, La_Belle_Aurore } from 'next/font/google';
 import './globals.css';
@@ -79,6 +80,7 @@ export default function RootLayout({
         className="min-h-dvh bg-[#040d0e] text-[#e2eceb] antialiased selection:bg-[#2a5c5c]/60 selection:text-[#f0f7f6] overflow-x-clip font-[family-name:var(--font-literary)]"
       >
         {children}
+        <Analytics />
       </body>
     </html>
   );

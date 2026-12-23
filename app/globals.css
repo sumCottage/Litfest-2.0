@@ -530,6 +530,13 @@ canvas.paper-scene {
   will-change: transform;
 }
 
+@media (max-width: 767px) and (orientation: portrait) {
+  .paper-stage {
+    height: 90lvh;
+    width: 144lvh;
+  }
+}
+
 @media (max-width: 767px), (pointer: coarse) {
   .paper-stage [data-paper="sky"] {
     mask-image: linear-gradient(transparent, black 8%);
@@ -561,18 +568,6 @@ canvas.paper-scene {
   background: radial-gradient(ellipse at center, transparent 20%, #0000004d 60%, #000000c9 100%);
 }
 
-.gilded-light {
-  position: absolute;
-  inset: -20%;
-  background: radial-gradient(
-    ellipse,
-    color-mix(in srgb, currentColor 4%, transparent) 15%,
-    color-mix(in srgb, currentColor 26%, transparent) 37%,
-    color-mix(in srgb, currentColor 53%, transparent) 42%,
-    color-mix(in srgb, currentColor 14%, transparent) 48%,
-    transparent 58%
-  );
-}
 
 .prologue-credit {
   will-change: opacity;

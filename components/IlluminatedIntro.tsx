@@ -114,10 +114,7 @@ function IlluminatedIntro({ onOpen, onTravel, onFinish, onCovered }: IntroProps)
     const prompt = scene.querySelector<HTMLButtonElement>('.weave-prompt')!;
     let opened = false;
     let progress = 0;
-    let readyAt = Infinity;
-    let lastWheel = -Infinity;
     let touchY = 0;
-    let freshSwipe = false;
 
     const play = () => {
       if (!opened || !opening.paused || opening.ended) return;
@@ -142,11 +139,6 @@ function IlluminatedIntro({ onOpen, onTravel, onFinish, onCovered }: IntroProps)
     engraving.add(find('.ink-stars, #folio-ring [stroke-dasharray]'), {
       id: 'Light the stars', opacity: { from: 0, to: 1 }, duration: 600,
     }, 820);
-    engraving.add(find('.gilded-light'), {
-      id: 'Gold rush', scale: { from: 0.08, to: 1.75 },
-      opacity: [{ from: 0, to: 1, duration: 700 }, { to: 0, duration: 950 }],
-      duration: 1650, ease: 'inOutSine',
-    }, 420);
     engraving.init();
 
     const travel = () => onTravel(camera.progress);
@@ -192,45 +184,36 @@ function IlluminatedIntro({ onOpen, onTravel, onFinish, onCovered }: IntroProps)
       duration: 1770, ease: 'inOutSine', onUpdate: travel,
     }, 5190);
     intro.init();
-    const advance = (amount: number, fresh: boolean) => {
+    const advance = (amount: number) => {
       if (opened) return;
-      if (progress === 1 && amount > 0) {
-        if (!fresh || performance.now() < readyAt) return;
-        opened = true;
-        prompt.hidden = true;
-        onOpen();
-        onCovered(false);
-        intro.play();
-        play();
-        return;
-      }
       progress = Math.max(0, Math.min(1, progress + amount));
       engraving.seek(progress * engraving.duration);
-      if (progress === 1) readyAt = performance.now() + 350;
-      prompt.textContent = progress === 1 ? 'Scroll to open ↓' : 'Scroll to draw ↓';
+      if (progress < 1) return;
+
+      opened = true;
+      prompt.hidden = true;
+      onOpen();
+      onCovered(false);
+      intro.play();
+      play();
     };
-    const tap = () => advance(0.25, true);
+    const tap = () => advance(0.25);
     const wheel = (event: WheelEvent) => {
       if (event.ctrlKey || !event.deltaY) return;
       event.preventDefault();
-      const now = performance.now();
-      const fresh = now - lastWheel > 180;
-      lastWheel = now;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
-      advance(event.deltaY * unit / 750, fresh);
+      advance(event.deltaY * unit / 750);
     };
     const startSwipe = (event: TouchEvent) => {
       touchY = event.touches[0].clientY;
-      freshSwipe = progress === 1;
     };
     const swipe = (event: TouchEvent) => {
       if (event.touches.length !== 1) return;
       const y = event.touches[0].clientY;
       const delta = touchY - y;
-      if (Math.abs(delta) < (freshSwipe ? 18 : 1)) return;
+      if (Math.abs(delta) < 1) return;
       touchY = y;
-      advance(delta / (innerHeight * 0.6), freshSwipe);
-      freshSwipe = false;
+      advance(delta / (innerHeight * 0.6));
     };
     const key = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement) return;
@@ -239,7 +222,7 @@ function IlluminatedIntro({ onOpen, onTravel, onFinish, onCovered }: IntroProps)
       if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) {
         event.preventDefault();
         const up = ['ArrowUp', 'PageUp', 'Home'].includes(event.key);
-        advance(up ? -0.25 : 0.25, !event.repeat);
+        advance(up ? -0.25 : 0.25);
       }
     };
     function skipIntro() {
@@ -277,11 +260,9 @@ function IlluminatedIntro({ onOpen, onTravel, onFinish, onCovered }: IntroProps)
       {/* Clip matching full-size views so the seal splits exactly at its center. */}
       <div className="gilded-page gilded-top absolute inset-0" style={{ clipPath: 'inset(0 0 50% 0)' }}>
         <GildedTapestry definePattern />
-        <div className="gilded-light" />
       </div>
       <div className="gilded-page gilded-bottom absolute inset-0" style={{ clipPath: 'inset(50% 0 0 0)' }}>
         <GildedTapestry />
-        <div className="gilded-light" />
       </div>
       <div className="prologue-credit absolute inset-0 flex flex-col items-center justify-center opacity-0">
         <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice">
