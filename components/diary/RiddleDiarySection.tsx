@@ -346,13 +346,17 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
 
       try {
         const [res] = await Promise.all([
-          fetch('/api/contact', {
+          fetch('https://api.web3forms.com/submit', {
             method: 'POST',
+            signal: AbortSignal.timeout(15000),
             headers: {
               'Content-Type': 'application/json',
               Accept: 'application/json',
             },
             body: JSON.stringify({
+              access_key: 'REDACTED',
+              subject: `[LitFest Diary] ${category} — ${trimmedName}`,
+              from_name: 'LitFest Tom Riddle Diary',
               name: trimmedName,
               email: trimmedEmail,
               category,
@@ -368,12 +372,13 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
           | { success?: boolean; message?: string }
           | null;
 
-        if (!res.ok || !data?.success) {
+        if (!res.ok || data?.success !== true) {
           setSubmitPhase('idle');
           setSubmittedSnapshot(null);
           setValidationNote(
-            data?.message ||
-              'The Chamber’s ink could not be sealed right now. Please try again shortly.',
+            typeof data?.message === 'string' && data.message.trim()
+              ? data.message
+              : `Web3Forms could not accept your message (HTTP ${res.status}). Please try again.`,
           );
           return;
         }
