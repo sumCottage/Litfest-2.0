@@ -2,7 +2,6 @@
 
 import { memo, type RefObject } from 'react';
 import FootstepTrail from './FootstepTrail';
-import { SnitchArtwork } from './SnitchCursor';
 import styles from './ParchmentMap.module.css';
 import eventMap from './events/EventMap.module.css';
 
@@ -11,8 +10,15 @@ export default memo(function ParchmentMap({ sectionRef }: {
 }) {
   return (
     <section ref={sectionRef} id="who-are-we" aria-label="Who Are We?" className={styles.sheet}>
-      <div className={styles.lifter} aria-hidden="true">
-        <SnitchArtwork />
+      <div className={styles.pullRopes} aria-hidden="true">
+        <div className={`${styles.pullRope} ${styles.pullRopeLeft}`}>
+          <div className={styles.ropeStrand} />
+          <div className={styles.parchmentClasp} />
+        </div>
+        <div className={`${styles.pullRope} ${styles.pullRopeRight}`}>
+          <div className={styles.ropeStrand} />
+          <div className={styles.parchmentClasp} />
+        </div>
       </div>
       <div className={styles.route} aria-hidden="true">
         <FootstepTrail route="castle" />

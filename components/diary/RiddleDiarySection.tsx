@@ -27,6 +27,7 @@ type EnquiryCategory =
   | 'Something else';
 
 const WAIT_BEFORE_OPEN_MS = 2000;
+const WAIT_BEFORE_CLOSE_MS = 4000;
 const COVER_OPEN_MS = 720;
 const BLANK_PAUSE_MS = 450;
 const GREETING_SWEEP_MS = 3800;
@@ -38,6 +39,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
   const localRef = useRef<HTMLElement | null>(null);
   const throwContainerRef = useRef<HTMLDivElement | null>(null);
   const timersRef = useRef<number[]>([]);
+  const closeTimerRef = useRef<number | null>(null);
   const phaseRef = useRef<DiaryPhase>('closed');
 
   const [phase, setPhase] = useState<DiaryPhase>('closed');
@@ -82,8 +84,16 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
     return id;
   }, []);
 
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
   const beginOpenSequence = useCallback(
     (skipWait = false) => {
+      clearCloseTimer();
       clearScheduledTimers();
       const prefersReducedMotion =
         typeof window !== 'undefined' &&
@@ -181,27 +191,27 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
         if (prefersReducedMotion) {
           throwEl.style.transform = 'none';
           throwEl.style.opacity = '1';
-        } else if (rect.top > vh * 0.32) {
-          const rawIn = Math.max(0, Math.min(1, (vh * 0.96 - rect.top) / (vh * 0.64)));
-          const eased = 1 - Math.pow(1 - rawIn, 2.7);
-          const arcLift = Math.sin(eased * Math.PI) * -32 * (1 - eased);
-          const tx = (1 - eased) * -38;
-          const ty = (1 - eased) * -22 + arcLift;
-          const scale = 0.28 + eased * 0.72;
-          const rot = (1 - eased) * -26;
+        } else if (rect.top > vh * 0.12) {
+          const rawIn = Math.max(0, Math.min(1, (vh * 0.85 - rect.top) / (vh * 0.73)));
+          const eased = 1 - Math.pow(1 - rawIn, 2.4);
+          const arcLift = Math.sin(eased * Math.PI) * -28 * (1 - eased);
+          const tx = (1 - eased) * -58;
+          const ty = (1 - eased) * -18 + arcLift;
+          const scale = 0.36 + eased * 0.64;
+          const rot = (1 - eased) * -22;
           throwEl.style.transform =
             eased >= 0.998
               ? 'none'
               : `translate3d(${tx.toFixed(2)}vw, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
-          throwEl.style.opacity = String(0.12 + eased * 0.88);
+          throwEl.style.opacity = String(Math.min(1, eased * 1.15));
         } else if (rect.top < -vh * 0.18) {
           const rawOut = Math.max(0, Math.min(1, (-vh * 0.18 - rect.top) / (vh * 0.56)));
           const easedOut = Math.pow(rawOut, 1.45);
           const arcLift = Math.sin(easedOut * Math.PI) * -26;
-          const tx = easedOut * 38;
+          const tx = easedOut * 55;
           const ty = easedOut * 18 + arcLift;
-          const scale = 1 - easedOut * 0.72;
-          const rot = easedOut * 26;
+          const scale = 1 - easedOut * 0.64;
+          const rot = easedOut * 22;
           throwEl.style.transform = `translate3d(${tx.toFixed(2)}vw, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
           throwEl.style.opacity = String(1 - easedOut * 0.88);
         } else {
@@ -210,17 +220,25 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
         }
       }
 
-      const landedInView = rect.top <= vh * 0.28 && rect.top >= -vh * 0.14;
-      const scrolledAway = rect.top > vh * 0.34 || rect.top < -vh * 0.16;
+      const landedInView = rect.top <= vh * 0.55 && rect.bottom >= vh * 0.35;
+      const scrolledAway = rect.top > vh * 0.68 || rect.bottom < vh * 0.22;
+
+      if (!scrolledAway) {
+        clearCloseTimer();
+      }
 
       if (landedInView && phaseRef.current === 'closed') {
         beginOpenSequence(false);
       } else if (
         scrolledAway &&
         phaseRef.current !== 'closed' &&
-        phaseRef.current !== 'closing'
+        phaseRef.current !== 'closing' &&
+        closeTimerRef.current === null
       ) {
-        beginCloseSequence();
+        closeTimerRef.current = window.setTimeout(() => {
+          closeTimerRef.current = null;
+          beginCloseSequence();
+        }, WAIT_BEFORE_CLOSE_MS);
       }
     };
 
@@ -240,12 +258,13 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
       observer.disconnect();
       window.removeEventListener('scroll', updateScrollAndThrow);
       window.removeEventListener('resize', updateScrollAndThrow);
+      clearCloseTimer();
       clearScheduledTimers();
     };
-  }, [beginCloseSequence, beginOpenSequence, clearScheduledTimers]);
+  }, [beginCloseSequence, beginOpenSequence, clearCloseTimer, clearScheduledTimers]);
 
   const handleSubmit = useCallback(
-    (e: React.FormEvent) => {
+    async (e: React.FormEvent) => {
       e.preventDefault();
       if (submitPhase !== 'idle') return;
 
@@ -265,6 +284,14 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
         return;
       }
 
+      const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
+      if (!accessKey) {
+        setValidationNote(
+          'Diary delivery is not configured yet (missing Web3Forms access key).',
+        );
+        return;
+      }
+
       setValidationNote(null);
       setSubmittedSnapshot({
         name: trimmedName,
@@ -276,14 +303,57 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
       const prefersReducedMotion =
         typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const absorbDelay = prefersReducedMotion ? 50 : INK_ABSORB_MS;
 
-      schedule(() => {
+      try {
+        const [res] = await Promise.all([
+          fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              access_key: accessKey,
+              subject: `[LitFest Diary] ${category} — ${trimmedName}`,
+              from_name: 'LitFest Tom Riddle Diary',
+              name: trimmedName,
+              email: trimmedEmail,
+              category,
+              message: trimmedMessage,
+            }),
+          }),
+          new Promise<void>((resolve) => {
+            schedule(() => resolve(), absorbDelay);
+          }),
+        ]);
+
+        const data = (await res.json().catch(() => null)) as
+          | { success?: boolean; message?: string }
+          | null;
+
+        if (!res.ok || !data?.success) {
+          setSubmitPhase('idle');
+          setSubmittedSnapshot(null);
+          setValidationNote(
+            data?.message ||
+              'The Chamber’s ink could not be sealed right now. Please try again shortly.',
+          );
+          return;
+        }
+
         setSubmitPhase('replied');
         setName('');
         setEmail('');
         setCategory('');
         setMessage('');
-      }, prefersReducedMotion ? 50 : INK_ABSORB_MS);
+      } catch {
+        setSubmitPhase('idle');
+        setSubmittedSnapshot(null);
+        setValidationNote(
+          'Could not reach the owl post (network error). Please check your connection and try again.',
+        );
+      }
     },
     [category, email, message, name, schedule, submitPhase],
   );
@@ -371,7 +441,23 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
           {/* EXACT TOM MARVOLO RIDDLE CLOSED DIARY (THROWN LEFT -> CENTER, OPENS BACKWARDS) */}
           {isCoverVisible && (
             <div
-              className={`${styles.closedWrap} ${
+              role="button"
+              tabIndex={0}
+              aria-label="Open Tom Riddle's diary"
+              onClick={() => {
+                if (phaseRef.current === 'closed' || phaseRef.current === 'waiting') {
+                  beginOpenSequence(true);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (phaseRef.current === 'closed' || phaseRef.current === 'waiting') {
+                    beginOpenSequence(true);
+                  }
+                }
+              }}
+              className={`${styles.closedWrap} cursor-pointer ${
                 phase === 'waiting' ? styles.waitingCover : ''
               } ${phase === 'opening' ? styles.openingCover : ''} ${
                 phase === 'closing' ? styles.closingCoverReveal : ''
@@ -394,6 +480,13 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
           {/* COMPACT OPEN TWO-PAGE TOM RIDDLE DIARY SPREAD */}
           {showPages && (
             <div
+              onClick={(e) => {
+                const target = e.target as HTMLElement | null;
+                if (target?.closest('form, input, select, textarea, button, label, a')) {
+                  return;
+                }
+                beginCloseSequence();
+              }}
               className={
                 phase === 'closing' ? styles.openBookWrapClosing : styles.openBookWrap
               }

@@ -19,19 +19,57 @@
     62% 45%, 70% 32%, 83% 65%, 94% 24%, 100% 48%, 100% 100%, 0 100%);
 }
 
-.lifter {
+.pullRopes {
   position: absolute;
-  left: 52%;
-  top: -16px;
-  width: clamp(60px, 10vmin, 98px);
-  aspect-ratio: 68 / 74;
-  translate: -23% -78%;
-  transform-origin: 23% 78%;
+  inset: -100svh 0 auto;
+  height: 100svh;
   pointer-events: none;
+  z-index: 6;
+}
+
+.pullRope {
+  position: absolute;
+  top: 0;
+  bottom: -6px;
+  width: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pullRopeLeft {
+  left: clamp(14px, 3vw, 44px);
+}
+
+.pullRopeRight {
+  right: clamp(14px, 3vw, 44px);
+}
+
+.ropeStrand {
+  flex: 1;
+  width: 7px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #cc9852 0px,
+    #cc9852 6px,
+    #6b4517 6px,
+    #6b4517 11px
+  );
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+}
+
+.parchmentClasp {
+  width: 24px;
+  height: 26px;
+  border-radius: 4px 4px 6px 6px;
+  background: linear-gradient(135deg, #e0bc75, #8a6024);
+  border: 1px solid #3c250b;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lifter { display: none; }
+  .pullRopes { display: none; }
 }
 
 @supports (view-timeline-name: --paper) and (animation-range: cover 0px cover 80svh) {
@@ -40,23 +78,20 @@
     view-timeline-inset: 0 -22svh;
   }
 
-  .lifter {
-    animation-name: liftPaper;
+  .pullRopes {
+    animation-name: ropesFade;
     animation-duration: auto;
-    animation-timing-function: ease-in-out;
+    animation-timing-function: linear;
     animation-fill-mode: both;
     animation-timeline: --paper;
-    animation-range: cover 0px cover 80svh;
+    animation-range: cover 0px cover 100svh;
   }
 }
 
-/* Dive during the 22svh approach, grip the edge, then fly clear of the cursor. */
-@keyframes liftPaper {
-  0% { opacity: 0; transform: translate(28vw, -82svh) rotate(-32deg); }
-  10% { opacity: 1; }
-  19% { transform: translate(-8vw, -21svh) rotate(24deg); }
-  27.5%, 70% { opacity: 1; transform: translate(0, 0) rotate(-10deg); }
-  100% { opacity: 0; transform: translate(19vw, -50svh) rotate(30deg); }
+@keyframes ropesFade {
+  0% { opacity: 0; }
+  6%, 94% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 .route {

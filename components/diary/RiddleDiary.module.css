@@ -434,7 +434,7 @@
    Tom Riddle Distressed Cursive Greeting (Appears on Blank Page, Then Fades)
    ========================================================================== */
 .riddleGreetingFade {
-  font-family: var(--font-riddle-cursive), var(--font-literary), cursive;
+  font-family: 'La Belle Aurore', 'Segoe Script', 'Brush Script MT', var(--font-riddle-cursive), cursive;
   color: #1f1007;
   mix-blend-mode: multiply;
   text-shadow: 0 0 0.8px rgba(32, 16, 6, 0.45);
@@ -602,7 +602,7 @@
 .riddleReplyInk {
   opacity: 0;
   mix-blend-mode: multiply;
-  font-family: var(--font-riddle-cursive), var(--font-literary), cursive;
+  font-family: 'La Belle Aurore', 'Segoe Script', 'Brush Script MT', var(--font-riddle-cursive), cursive;
   filter: url(#riddle-ink-bleed);
   animation: riddleReplyAppear 1.9s cubic-bezier(0.22, 0.68, 0.32, 1) forwards;
   animation-delay: var(--reply-delay, 0ms);

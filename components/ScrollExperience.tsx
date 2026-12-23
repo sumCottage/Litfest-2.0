@@ -699,7 +699,7 @@ export default function ScrollExperience() {
                 <SeatedDobby className={desk.dobby} />
               </div>
               <a
-                href="https://cgumun-2.vercel.app/"
+                href="https://cgumun.tech"
                 className={desk.mun}
                 target="_blank"
                 rel="noopener noreferrer"

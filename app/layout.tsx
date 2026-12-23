@@ -68,6 +68,12 @@ export default function RootLayout({
       lang="en"
       className={`${medievalSharp.variable} ${cormorantGaramond.variable} ${laBelleAurore.variable} bg-[#040d0e] text-[#e2eceb]`}
     >
+      <head>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=La+Belle+Aurore&family=MedievalSharp&display=swap"
+        />
+      </head>
       <body
         suppressHydrationWarning
         className="min-h-dvh bg-[#040d0e] text-[#e2eceb] antialiased selection:bg-[#2a5c5c]/60 selection:text-[#f0f7f6] overflow-x-clip font-[family-name:var(--font-literary)]"
