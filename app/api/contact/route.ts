@@ -21,8 +21,8 @@ export async function POST(request: Request) {
     return failure(400, 'Please check your name, email, topic and message.');
   }
 
-  const accessKey = process.env.WEB3FORMS_ACCESS_KEY;
-  if (!accessKey) return failure(503, 'Diary delivery is not configured yet.');
+  // Web3Forms provides a public form key. Deployments can override the destination.
+  const accessKey = process.env.WEB3FORMS_ACCESS_KEY?.trim() || 'REDACTED';
 
   try {
     const response = await fetch('https://api.web3forms.com/submit', {
