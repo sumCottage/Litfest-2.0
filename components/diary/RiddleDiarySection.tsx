@@ -346,17 +346,14 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
 
       try {
         const [res] = await Promise.all([
-          fetch('https://api.web3forms.com/submit', {
+          fetch('/api/contact', {
             method: 'POST',
-            signal: AbortSignal.timeout(15000),
+            signal: AbortSignal.timeout(20000),
             headers: {
               'Content-Type': 'application/json',
               Accept: 'application/json',
             },
             body: JSON.stringify({
-              access_key: 'REDACTED',
-              subject: `[LitFest Diary] ${category} — ${trimmedName}`,
-              from_name: 'LitFest Tom Riddle Diary',
               name: trimmedName,
               email: trimmedEmail,
               category,
@@ -378,7 +375,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
           setValidationNote(
             typeof data?.message === 'string' && data.message.trim()
               ? data.message
-              : `Web3Forms could not accept your message (HTTP ${res.status}). Please try again.`,
+              : `Could not send your message (HTTP ${res.status}). Please try again.`,
           );
           return;
         }
