@@ -331,6 +331,21 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
         return;
       }
 
+      const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY?.trim();
+      if (!accessKey) {
+        setValidationNote('Diary delivery is not configured yet.');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.set('access_key', accessKey);
+      formData.set('subject', `[LitFest Diary] ${category} — ${trimmedName}`);
+      formData.set('from_name', 'LitFest Tom Riddle Diary');
+      formData.set('name', trimmedName);
+      formData.set('email', trimmedEmail);
+      formData.set('category', category);
+      formData.set('message', trimmedMessage);
+
       setValidationNote(null);
       setSubmittedSnapshot({
         name: trimmedName,
@@ -346,19 +361,11 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
 
       try {
         const [res] = await Promise.all([
-          fetch('/api/contact', {
+          fetch('https://api.web3forms.com/submit', {
             method: 'POST',
             signal: AbortSignal.timeout(20000),
-            headers: {
-              'Content-Type': 'application/json',
-              Accept: 'application/json',
-            },
-            body: JSON.stringify({
-              name: trimmedName,
-              email: trimmedEmail,
-              category,
-              message: trimmedMessage,
-            }),
+            headers: { Accept: 'application/json' },
+            body: formData,
           }),
           new Promise<void>((resolve) => {
             schedule(() => resolve(), absorbDelay);
