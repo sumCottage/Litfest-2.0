@@ -8,11 +8,8 @@ import desk from './members/Desk.module.css';
 import { useSearchParams } from 'next/navigation';
 import gsap from 'gsap';
 import { engine } from 'animejs';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 
-gsap.registerPlugin(ScrollTrigger);
-ScrollTrigger.config({ ignoreMobileResize: true });
 import { isCoarsePointerOrMobile } from '@/hooks/use-mobile';
 import { useCastleAudio } from '@/hooks/useCastleAudio';
 import type { AtmosphereRuntimeState } from '@/components/WebGLAtmosphere';
@@ -46,6 +43,7 @@ export default function ScrollExperience() {
   const searchParams = useSearchParams();
   const autostart = searchParams.get('autostart') === '1';
 
+  const [footerVisible, setFooterVisible] = useState(false);
   const [activeChapter, setActiveChapter] =
     useState<ScrollChapterId>('alohomora');
   const [intro, setIntro] = useState<'loading' | 'playing' | 'opening' | 'done'>(autostart ? 'done' : 'loading');
@@ -443,39 +441,6 @@ export default function ScrollExperience() {
     };
   }, [applyScrollProgress, syncScrollFromViewport]);
 
-  useEffect(() => {
-    const membersEl = membersSectionRef.current;
-    if (!membersEl) return;
-
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
-
-    if (isDesktop) {
-      if (prefersReducedMotion) return;
-
-      const ctx = gsap.context(() => {
-        gsap.fromTo(
-          membersEl,
-          { opacity: 0, y: 28 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.75,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: membersEl,
-              start: 'top 85%',
-              once: true,
-              invalidateOnRefresh: true,
-            },
-          },
-        );
-      });
-      return () => ctx.revert();
-    }
-  }, [isDesktop]);
-
   const handleJumpToChapter = useCallback(
     (chapter: ScrollChapterId) => {
       // Land on the castle and caption regardless of the length of the trail.
@@ -560,6 +525,7 @@ export default function ScrollExperience() {
       />
       {introComplete && (
         <TopNavBar
+          hideChapters={footerVisible}
           activeChapter={activeChapter}
           soundEnabled={soundEnabled}
           onToggleSound={toggleSound}
@@ -711,9 +677,9 @@ export default function ScrollExperience() {
             </div>
             <MeetOurMembersSection sectionRef={membersSectionRef} />
           </div>
-          <div className="relative bg-[#020809]">
+          <div className="relative isolate bg-[#020809]">
             <RiddleDiarySection sectionRef={diarySectionRef} />
-            <Footer onJumpToChapter={handleJumpToChapter} />
+            <Footer onVisibilityChange={setFooterVisible} onJumpToChapter={handleJumpToChapter} />
           </div>
         </div>
       </div>

@@ -10,6 +10,9 @@ import {
 } from '@/data/membersData';
 import MemberCard from '@/components/members/MemberCard';
 
+const teamButtonStyle =
+  'bg-[#341116] text-[#f6dfb8] border border-[#b88a4e]/70 hover:bg-[#602328] hover:border-[#ecc977]';
+
 interface MeetOurMembersSectionProps {
   sectionRef?: React.RefObject<HTMLElement | null>;
 }
@@ -48,9 +51,6 @@ function MeetOurMembersSection({
         >
           Meet Our Members
         </h2>
-        <p className="mt-1 font-[family-name:var(--font-manuscript)] text-[10px] sm:text-xs tracking-[0.28em] uppercase text-[#d8b878]/85">
-          {showDomains ? 'Guild Domains' : 'Office Bearers'}
-        </p>
       </header>
 
       {/* CORE VIEW: 4 Core Cards + "Tap to See More" */}
@@ -65,7 +65,7 @@ function MeetOurMembersSection({
           <button
             type="button"
             onClick={() => setShowDomains(true)}
-            className="mt-8 sm:mt-10 inline-flex items-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-transparent border border-[#c9a460]/75 hover:border-[#ecc977] text-[#f5e6c4] hover:text-white font-[family-name:var(--font-medieval)] text-xs sm:text-sm tracking-[0.12em] uppercase transition-all duration-200 shadow-[0_0_20px_rgba(201,164,96,0.18)] hover:shadow-[0_0_26px_rgba(201,164,96,0.34)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a460]"
+            className={`mt-8 sm:mt-10 inline-flex items-center justify-center gap-2 min-h-[44px] w-full max-w-[15rem] px-4 py-2 rounded-lg font-[family-name:var(--font-medieval)] text-xs md:text-sm tracking-[0.05em] md:tracking-[0.08em] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a460] ${teamButtonStyle}`}
           >
             <span>Tap to See More</span>
             <ChevronDown className="h-4 w-4 text-[#d8b878]" aria-hidden="true" />
@@ -108,7 +108,7 @@ function MeetOurMembersSection({
                     className={`w-auto md:w-full text-center md:text-left whitespace-nowrap min-h-[30px] md:min-h-[44px] px-2.5 md:px-4 py-1 md:py-2 rounded-lg font-[family-name:var(--font-medieval)] text-[11px] sm:text-xs md:text-sm tracking-[0.05em] md:tracking-[0.08em] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a460] ${
                       isActive
                         ? 'bg-[#deb874] text-[#331310] border border-[#ffe1a1] shadow-[0_2px_12px_#17050688]'
-                        : 'bg-[#341116] text-[#f6dfb8] border border-[#b88a4e]/70 hover:bg-[#602328] hover:border-[#ecc977]'
+                        : teamButtonStyle
                     }`}
                   >
                     {team.label}

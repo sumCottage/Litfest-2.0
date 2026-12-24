@@ -6,6 +6,7 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { CLUB_CREST_SRC, type ScrollChapterId } from '@/lib/scrollChoreography';
 
 interface TopNavBarProps {
+  hideChapters: boolean;
   activeChapter: ScrollChapterId;
   soundEnabled: boolean;
   onToggleSound: () => void;
@@ -21,6 +22,7 @@ const NAV_CHAPTERS: { id: ScrollChapterId; label: string }[] = [
 ];
 
 const TopNavBar = memo(function TopNavBar({
+  hideChapters,
   activeChapter,
   soundEnabled,
   onToggleSound,
@@ -60,7 +62,7 @@ const TopNavBar = memo(function TopNavBar({
       {/* Zone 2: Clean Typography Chapter Navigation (Desktop) */}
       <nav
         aria-label="Story chapters"
-        className="hidden md:flex items-center gap-7"
+        className={hideChapters ? 'hidden' : 'hidden md:flex items-center gap-7'}
       >
         {NAV_CHAPTERS.map((item) => {
           const isActive = activeChapter === item.id;

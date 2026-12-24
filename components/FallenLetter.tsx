@@ -38,26 +38,6 @@ function paintSheets(ctx: CanvasRenderingContext2D, sheet: HTMLImageElement) {
   ctx.fillStyle = 'rgba(236, 218, 181, 0.34)';
   ctx.fillRect(0, 0, 720, 940);
   ctx.restore();
-
-  // Two fine rules with a compass star cut into the center of each.
-  ctx.strokeStyle = '#79431e';
-  ctx.lineWidth = 1.5;
-  for (const y of [144, 786]) {
-    ctx.save();
-    ctx.translate(360, y);
-    ctx.beginPath();
-    ctx.moveTo(-241, 0);
-    ctx.lineTo(-32, 0);
-    ctx.moveTo(32, 0);
-    ctx.lineTo(241, 0);
-    ctx.moveTo(0, -19);
-    for (let i = 1; i <= 8; i++) {
-      const radius = i % 2 ? 5 : 19;
-      ctx.lineTo(radius * Math.sin(i * Math.PI / 4), -radius * Math.cos(i * Math.PI / 4));
-    }
-    ctx.stroke();
-    ctx.restore();
-  }
 }
 
 const FallenLetter = memo(function FallenLetter({ writeRef }: { writeRef: RefObject<WriteLetter | null> }) {

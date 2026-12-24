@@ -25,17 +25,13 @@ type SubmitPhase = 'idle' | 'absorbing' | 'replied';
 type EnquiryCategory = (typeof enquiryCategories)[number];
 
 const WAIT_BEFORE_OPEN_MS = 2000;
-const WAIT_BEFORE_CLOSE_MS = 4000;
 const BLANK_PAUSE_MS = 450;
 const GREETING_SWEEP_MS = 3800;
 const INK_WRITE_MS = 2970;
 const INK_ABSORB_MS = 1950;
 
 function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
-  const localRef = useRef<HTMLElement | null>(null);
-  const throwContainerRef = useRef<HTMLDivElement | null>(null);
   const timersRef = useRef<number[]>([]);
-  const closeTimerRef = useRef<number | null>(null);
   const phaseRef = useRef<DiaryPhase>('closed');
 
   const [phase, setPhase] = useState<DiaryPhase>('closed');
@@ -58,15 +54,6 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
     setPhase(next);
   }, []);
 
-  const setCombinedRef = useCallback(
-    (node: HTMLElement | null) => {
-      localRef.current = node;
-      if (sectionRef) {
-        sectionRef.current = node;
-      }
-    },
-    [sectionRef],
-  );
 
   const clearScheduledTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -79,13 +66,6 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
     const id = window.setTimeout(fn, ms);
     timersRef.current.push(id);
     return id;
-  }, []);
-
-  const clearCloseTimer = useCallback(() => {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
   }, []);
 
   const coverRef = useRef<HTMLDivElement>(null);
@@ -171,7 +151,6 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
 
   const beginOpenSequence = useCallback(
     (skipWait = false) => {
-      clearCloseTimer();
       clearScheduledTimers();
       const book = bookRef.current;
       if (!book) return;
@@ -198,7 +177,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
         schedule(open, WAIT_BEFORE_OPEN_MS);
       }
     },
-    [clearCloseTimer, clearScheduledTimers, schedule, updatePhase],
+    [clearScheduledTimers, schedule, updatePhase],
   );
 
   const beginCloseSequence = useCallback(() => {
@@ -218,97 +197,21 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
   }, [clearScheduledTimers, updatePhase]);
 
   useEffect(() => {
-    const el = localRef.current;
-    if (!el) return;
+    const book = coverRef.current?.parentElement;
+    if (!book) return;
 
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      if (phaseRef.current === 'closed') beginOpenSequence();
+    }, { rootMargin: '0px 0px -20% 0px' });
 
-    const updateScrollAndThrow = () => {
-      const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight || 800;
-
-      // Scroll-driven throw trajectory:
-      // Scrolling into diary -> flies in from small on left to full-size center
-      // Scrolling past downward -> closes & flies from center out toward right end
-      // Scrolling back up -> flies from center back out toward left end (or returns from right)
-      const throwEl = throwContainerRef.current;
-      if (throwEl) {
-        if (prefersReducedMotion) {
-          throwEl.style.transform = 'none';
-          throwEl.style.opacity = '1';
-        } else if (rect.top > vh * 0.12) {
-          const rawIn = Math.max(0, Math.min(1, (vh * 0.85 - rect.top) / (vh * 0.73)));
-          const eased = 1 - Math.pow(1 - rawIn, 2.4);
-          const arcLift = Math.sin(eased * Math.PI) * -28 * (1 - eased);
-          const tx = (1 - eased) * -58;
-          const ty = (1 - eased) * -18 + arcLift;
-          const scale = 0.36 + eased * 0.64;
-          const rot = (1 - eased) * -22;
-          throwEl.style.transform =
-            eased >= 0.998
-              ? 'none'
-              : `translate3d(${tx.toFixed(2)}vw, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
-          throwEl.style.opacity = String(Math.min(1, eased * 1.15));
-        } else if (rect.bottom < vh * 0.7) {
-          const rawOut = Math.max(0, Math.min(1, (vh * 0.7 - rect.bottom) / (vh * 0.56)));
-          const easedOut = Math.pow(rawOut, 1.45);
-          const arcLift = Math.sin(easedOut * Math.PI) * -26;
-          const tx = easedOut * 55;
-          const ty = easedOut * 18 + arcLift;
-          const scale = 1 - easedOut * 0.64;
-          const rot = easedOut * 22;
-          throwEl.style.transform = `translate3d(${tx.toFixed(2)}vw, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
-          throwEl.style.opacity = String(1 - easedOut * 0.88);
-        } else {
-          throwEl.style.transform = 'none';
-          throwEl.style.opacity = '1';
-        }
-      }
-
-      const landedInView = rect.top <= vh * 0.55 && rect.bottom >= vh * 0.35;
-      const scrolledAway = rect.top > vh * 0.68 || rect.bottom < vh * 0.22;
-
-      if (!scrolledAway) {
-        clearCloseTimer();
-      }
-
-      if (landedInView && phaseRef.current === 'closed') {
-        beginOpenSequence(false);
-      } else if (
-        scrolledAway &&
-        phaseRef.current !== 'closed' &&
-        phaseRef.current !== 'closing' &&
-        closeTimerRef.current === null
-      ) {
-        closeTimerRef.current = window.setTimeout(() => {
-          closeTimerRef.current = null;
-          beginCloseSequence();
-        }, WAIT_BEFORE_CLOSE_MS);
-      }
-    };
-
-    const observer = new IntersectionObserver(
-      () => {
-        updateScrollAndThrow();
-      },
-      { threshold: [0, 0.1, 0.25, 0.5, 0.75] },
-    );
-
-    observer.observe(el);
-    window.addEventListener('scroll', updateScrollAndThrow, { passive: true });
-    window.addEventListener('resize', updateScrollAndThrow, { passive: true });
-    updateScrollAndThrow();
-
+    observer.observe(book);
     return () => {
       observer.disconnect();
-      window.removeEventListener('scroll', updateScrollAndThrow);
-      window.removeEventListener('resize', updateScrollAndThrow);
-      clearCloseTimer();
       clearScheduledTimers();
     };
-  }, [beginCloseSequence, beginOpenSequence, clearCloseTimer, clearScheduledTimers]);
+  }, [beginOpenSequence, clearScheduledTimers]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -420,7 +323,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
   return (
     <section
       id="diary"
-      ref={setCombinedRef}
+      ref={sectionRef}
       aria-labelledby="diary-section-heading"
       className={styles.section}
     >
@@ -469,7 +372,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
         </p>
       </header>
 
-      <div ref={throwContainerRef} className={styles.throwContainer}>
+      <div className={styles.bookContainer}>
         <div className={styles.stage} data-opening={phase === 'opening'}>
             {/* The cover and spread share a grid cell throughout the turn. */}
             <div

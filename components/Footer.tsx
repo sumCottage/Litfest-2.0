@@ -6,6 +6,7 @@ import styles from './Footer.module.css';
 import { CLUB_CREST_SRC, type ScrollChapterId } from '@/lib/scrollChoreography';
 
 interface FooterProps {
+  onVisibilityChange: (visible: boolean) => void;
   onJumpToChapter: (chapter: ScrollChapterId) => void;
 }
 
@@ -32,7 +33,17 @@ const MIST_PARTICLES = [
   { left: '93%', top: '50%', size: 2, dur: '17s', delay: '3.2s' },
 ];
 
-function Footer({ onJumpToChapter }: FooterProps) {
+function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
+  const footer = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      onVisibilityChange(entry.isIntersecting);
+    });
+    observer.observe(footer.current!);
+    return () => observer.disconnect();
+  }, [onVisibilityChange]);
+
   const envelope = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -46,6 +57,7 @@ function Footer({ onJumpToChapter }: FooterProps) {
 
   return (
     <footer
+      ref={footer}
       aria-label="Site footer"
       className="relative z-20 w-full overflow-x-clip bg-transparent -mt-20 sm:-mt-28 pt-28 sm:pt-36"
     >
