@@ -41,12 +41,12 @@ Tap any scroll in the archive (`data/eventsData.ts`) and watch its carved roller
 
 | Scroll | Event | Vibe |
 | :---: | :--- | :--- |
-| **01** | **Kabhi Quiz Kabhi Fun** | Fast, chaotic teams quiz blending literature, pop culture & trick questions |
-| **02** | **Unfiltered — Open Mic** | Poetry, shayari, singing & unscripted storytelling with live dares |
-| **03** | **Sansad Unplugged — Open Debate** | Surprise motion, two fiery camps, rapid crossfire |
-| **04** | **Plot Twist — Story Writing** | Everyone starts with the same opening line — then the genre flips mid-way |
-| **05** | **Murder Mystery** | Live whodunit packed with suspects, clues & interrogations |
-| **06** | **Literary Cosplay & Character Parade** | Books, mythology & graphic novels brought to the runway |
+| **01** | **Kabhi Quiz Kabhi Fun** | Team up to answer questions on literature and pop culture, solve riddles and spot the wordplay. |
+| **02** | **Oye Hoye Kya Scene Hai** | Share a story, perform a poem, sing a song or recite a few lines of shayari on stage. |
+| **03** | **Sansani** | Follow the clues and use your imagination to tell a suspenseful story. What twist will change how the clues fit together? |
+| **04** | **Tales in Texture** | Use words and art to tell a story. Explore how different textures can bring a memory or an emotion to life. |
+| **05** | **Sansad Unplugged** | Debate current affairs and social issues. Defend your position and respond to arguments from the other side. |
+| **06** | **Kahani Shabd Shabd Ki** | Start with a single line and turn a surprise prompt into a story before time runs out. Experiment with genre and point of view. |
 
 ---
 

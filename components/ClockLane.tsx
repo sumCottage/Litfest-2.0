@@ -68,13 +68,13 @@ function CalendarClock() {
             <text key={number} x={130 + Math.round(66 * Math.sin(i * Math.PI / 6))}
               y={151 - Math.round(66 * Math.cos(i * Math.PI / 6))} fontSize="17">{number}</text>
           ))}
-          <text x="130" y="181" fontSize="13" letterSpacing="2">10 AM</text>
+          <text x="142" y="124" fontSize="13" letterSpacing="1">10:30 AM</text>
           <text x="130" y="258" fontSize="15" letterSpacing="2">JANUARY</text>
           <text x="130" y="300" fontSize="46">15</text>
         </g>
         <g fill="#25180e">
-          <path d="M130 78L135 94L132 99L133 158H127L128 99L125 94Z"/>
-          <path transform="rotate(-60 130 145)" d="M130 93L138 111L134 117L133 155H127L126 117L122 111Z"/>
+          <path transform="rotate(180 130 145)" d="M130 78L135 94L132 99L133 158H127L128 99L125 94Z"/>
+          <path transform="rotate(-45 130 145)" d="M130 93L138 111L134 117L133 155H127L126 117L122 111Z"/>
           <circle cx="130" cy="145" r="7" fill="url(#brass)" stroke="#32190a" strokeWidth="3"/>
         </g>
       </svg>
@@ -186,7 +186,7 @@ export default memo(function ClockLane({ cameraRef }: { cameraRef: RefObject<Lan
         <div data-street className={styles.right} />
         <div data-street className={styles.endWall} />
         <FallenLetter writeRef={writeRef} />
-        <div className={styles.sign} role="img" aria-label="A hanging clock reads January 15 at 10 AM">
+        <div className={styles.sign} role="img" aria-label="A hanging clock reads January 15 at 10:30 AM">
           <svg className={styles.bracket} viewBox="0 0 460 200" fill="none" stroke="#201710" strokeWidth="10">
             <path d="M26 81H460M430 81V191Q402 82 290 82M66 80V201M194 80V201"/>
             <path stroke="#95754f" strokeWidth="3" d="M25 78H460M64 82V200M192 82V200M80 78Q134 -10 199 52C225 80 167 83 182 52M297 78Q354 -24 409 76"/>

@@ -48,7 +48,7 @@ export default function EventScroll({
       type="button"
       disabled={disabled}
       onClick={(e) => onSelect(event, e.currentTarget)}
-      aria-label={`Open ${event.title} scroll (Chronicle ${event.number})`}
+      aria-label={`Open ${event.title} scroll`}
       className={`group relative text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-md disabled:pointer-events-none enabled:hover:-translate-y-1 transition-transform duration-200 ease-out [-webkit-tap-highlight-color:transparent] w-full ${isHiddenSlot ? 'invisible' : ''}`}
     >
       {/* Soft emerald hover aura */}

@@ -2,13 +2,11 @@ export interface ElysiumEventItem {
   id: string;
   number: string;
   title: string;
-  description: [string, string, string];
+  description: string;
   date: string;
   time: string;
   venue: string;
-  rules: string;
-  registrationLabel?: string;
-  registrationUrl?: string;
+  registrationUrl: string;
 }
 
 /**
@@ -19,84 +17,60 @@ export const ELYSIUM_EVENTS: ElysiumEventItem[] = [
     id: 'event-01',
     number: '01',
     title: 'Kabhi Quiz Kabhi Fun',
-    description: [
-      'A fast, chaotic quiz full of literature, pop culture,',
-      'and trick questions. Play in teams, think on your feet,',
-      'and expect the unexpected.',
-    ],
-    date: 'To be announced.',
-    time: 'To be announced.',
+    description: 'Team up to answer questions on literature and pop culture, solve riddles and spot the wordplay.',
+    date: 'Saturday, 16 January',
+    time: '3:30 PM',
     venue: 'To be announced.',
-    rules: 'To be announced.',
+    registrationUrl: 'https://forms.gle/sJQj12csXVvPavz27',
   },
   {
     id: 'event-02',
     number: '02',
-    title: 'Unfiltered — Open Mic',
-    description: [
-      'Poetry, shayari, singing, and storytelling on an open stage',
-      'with a witty panel, live dares, and self-rating twists.',
-      'Raw, real, and completely unscripted.',
-    ],
-    date: 'To be announced.',
-    time: 'To be announced.',
+    title: 'Oye Hoye Kya Scene Hai',
+    description: 'Share a story, perform a poem, sing a song or recite a few lines of shayari on stage.',
+    date: 'Saturday, 16 January',
+    time: '10:30 AM',
     venue: 'To be announced.',
-    rules: 'To be announced.',
+    registrationUrl: 'https://forms.gle/xiL7q5UUqEXti5kr8',
   },
   {
     id: 'event-03',
     number: '03',
-    title: 'Sansad Unplugged — Open Debate',
-    description: [
-      'A high-energy open-floor debate with a surprise motion,',
-      'two fiery camps, and rapid crossfire.',
-      'Attack the argument, never the person.',
-    ],
-    date: 'To be announced.',
-    time: 'To be announced.',
+    title: 'Sansani',
+    description: 'Follow the clues and use your imagination to tell a suspenseful story. What twist will change how the clues fit together?',
+    date: 'Friday, 15 January',
+    time: '10:30 AM',
     venue: 'To be announced.',
-    rules: 'To be announced.',
+    registrationUrl: 'https://forms.gle/rAyHEsFcakad7EiNA',
   },
   {
     id: 'event-04',
     number: '04',
-    title: 'Plot Twist — Story Writing',
-    description: [
-      'Everyone starts with the same opening line, then the genre',
-      'changes mid-way. A timed writing challenge where',
-      'your story can flip in a second.',
-    ],
-    date: 'To be announced.',
-    time: 'To be announced.',
+    title: 'Tales in Texture',
+    description: 'Use words and art to tell a story. Explore how different textures can bring a memory or an emotion to life.',
+    date: 'Saturday, 16 January',
+    time: 'Before lunch',
     venue: 'To be announced.',
-    rules: 'To be announced.',
+    registrationUrl: 'https://forms.gle/2RopaziNSryfW5X3A',
   },
   {
     id: 'event-05',
     number: '05',
-    title: 'Murder Mystery',
-    description: [
-      'A live whodunit with suspects, clues, and interrogations.',
-      'Follow the trail, question everyone,',
-      'and solve the case before time runs out.',
-    ],
-    date: 'To be announced.',
-    time: 'To be announced.',
+    title: 'Sansad Unplugged',
+    description: 'Debate current affairs and social issues. Defend your position and respond to arguments from the other side.',
+    date: 'Friday, 15 January',
+    time: 'Evening',
     venue: 'To be announced.',
-    rules: 'To be announced.',
+    registrationUrl: 'https://forms.gle/qkVnEQASsmeHtjEn8',
   },
   {
     id: 'event-06',
     number: '06',
-    title: 'Literary Cosplay & Character Parade',
-    description: [
-      'Walk the runway as your favourite character from books,',
-      'mythology, or graphic novels.',
-      'One iconic quote, one unforgettable entrance.',
-    ],
-    date: 'To be announced.',
-    time: 'To be announced.',
+    title: 'Kahani Shabd Shabd Ki',
+    description: 'Start with a single line and turn a surprise prompt into a story before time runs out. Experiment with genre and point of view.',
+    date: 'Friday, 15 January',
+    time: 'Before lunch',
     venue: 'To be announced.',
-    rules: 'To be announced.',
+    registrationUrl: 'https://forms.gle/AD7UmED7Zx99nmXQ9',
   },
 ];
