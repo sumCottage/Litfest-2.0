@@ -68,6 +68,8 @@ test('Scroll choreography progresses smoothly through Alohomora -> O Zoom -> Ely
   assert.ok(midZoom.mistVortex > 0.5);
 
   // O -> Castle Handoff
+  assert.equal(evaluateScrollChoreography(0.289).alohomoraOpacity, 0);
+  assert.equal(handoff.alohomoraOpacity, 0);
   assert.ok(handoff.portalFlashIntensity > 0.85);
   assert.ok(handoff.castleOpacity > 0.1);
 

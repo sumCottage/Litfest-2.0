@@ -191,7 +191,8 @@ export function evaluateScrollChoreography(
       ? subtlePreZoom
       : 1.08 + easeInExpoLike(diveT) * (maxZoomScale - 1.08);
 
-  const alohomoraOpacity = 1 - easeInOutSine(remap(progress, 0.26, 0.34, 0, 1));
+  // The camera holds at 0.289 during the credit. Finish fading before it resumes.
+  const alohomoraOpacity = 1 - easeInOutSine(remap(progress, 0.26, 0.289, 0, 1));
 
   // Keyhole tunnel shadow peaks during O plunge
   const keyholeIn = easeInOutSine(remap(progress, 0.10, 0.27, 0, 1));

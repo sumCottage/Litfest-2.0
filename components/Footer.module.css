@@ -146,3 +146,46 @@
   }
   .letter:focus-within { animation: none; transform: none; }
 }
+
+.winter {
+  position: absolute;
+  inset: 0;
+  z-index: 21;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, black 46px);
+}
+
+.winter [data-snow] {
+  position: absolute;
+  inset: -240px -18px 0;
+  background-image:
+    radial-gradient(circle at 18% 54%, white 1.5px, #94acc477 2px, transparent 3px),
+    radial-gradient(circle at 61% 81%, white 2px, #94acc477 2.5px, transparent 3.5px),
+    radial-gradient(circle at 82% 24%, white 1px, transparent 2px),
+    radial-gradient(circle at 12% 20%, white 1px, transparent 2px),
+    radial-gradient(circle at 32% 72%, white 2px, transparent 3px),
+    radial-gradient(circle at 55% 9%, white 1px, transparent 2px),
+    radial-gradient(circle at 72% 46%, white 1.5px, transparent 3px),
+    radial-gradient(circle at 92% 89%, white 1px, transparent 2px);
+  background-size: 253px 240px;
+  opacity: .82;
+}
+
+.winter [data-snow="far"] {
+  background-size: 187px 240px;
+  background-position: 40px 70px;
+  opacity: .52;
+}
+
+.winter [data-snowbank] {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: clamp(24px, 4vw, 32px);
+  transform-origin: center bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter [data-snowbank] { transform: none !important; }
+}

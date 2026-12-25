@@ -111,10 +111,7 @@ function IlluminatedIntro({ onOpen, onTravel, onFinish, onCovered }: IntroProps)
     const dust = createSpellParticles(scene.querySelector('canvas')!);
     const spell = { phase: 0 };
     const opening = scene.querySelector<HTMLAudioElement>('#opening-effects')!;
-    const prompt = scene.querySelector<HTMLButtonElement>('.weave-prompt')!;
     let opened = false;
-    let progress = 0;
-    let touchY = 0;
 
     const play = () => {
       if (!opened || !opening.paused || opening.ended) return;
@@ -124,7 +121,16 @@ function IlluminatedIntro({ onOpen, onTravel, onFinish, onCovered }: IntroProps)
       });
     };
 
-    const engraving = createTimeline({ id: 'Engrave the cover', autoplay: false });
+    const engraving = createTimeline({
+      id: 'Engrave the cover', autoplay: false,
+      onComplete: () => {
+        opened = true;
+        onOpen();
+        onCovered(false);
+        intro.play();
+        play();
+      },
+    });
     engraving.add(find('.gilded-page > svg'), {
       id: 'Lift the ink', opacity: { from: 0, to: 1 }, duration: 480,
     }, 0);
@@ -153,9 +159,10 @@ function IlluminatedIntro({ onOpen, onTravel, onFinish, onCovered }: IntroProps)
       id: 'Lower the bottom cover', y: { from: '0%', to: '50%' },
       duration: 590, ease: 'inOut(3)',
     }, 110);
+    // Stay below the castle reveal at 0.29 until the credit fades out.
     intro.add(camera, {
-      id: 'Enter the seal', progress: { from: 0, to: 0.30 },
-      duration: 1900, ease: 'inOutSine', onUpdate: travel,
+      id: 'Enter the seal', progress: { from: 0, to: 0.289 },
+      duration: 1680, ease: 'inOutSine', onUpdate: travel,
     }, 1790);
     intro.add(find('.prologue-credit'), {
       id: 'Gather starlight', onComplete: () => onCovered(true), opacity: { from: 0, to: 1 }, duration: 530, ease: 'inOutSine',
@@ -166,63 +173,35 @@ function IlluminatedIntro({ onOpen, onTravel, onFinish, onCovered }: IntroProps)
     }, 3220);
     intro.add(find('.prologue-words'), {
       id: 'Inscribe the credit', opacity: { from: 0, to: 1 },
-      y: { from: 14, to: 0 }, scale: { from: 0.82, to: 1 }, duration: 940, ease: 'out(3)',
-    }, 3380);
+      y: { from: 14, to: 0 }, scale: { from: 0.94, to: 1 }, duration: 940, ease: 'out(3)',
+    }, 3540);
     intro.add(find('.prologue-rule'), {
       id: 'Extend gold filaments', scaleX: { from: 0, to: 1 }, duration: 880, ease: 'out(3)',
-    }, 3680);
+    }, 3840);
     intro.add(find('.prologue-presents'), {
       id: 'Reveal presents', opacity: { from: 0, to: 1 },
       y: { from: 8, to: 0 }, duration: 650, ease: 'out(2)',
-    }, 3860);
+    }, 4020);
     intro.add(find('.prologue-credit'), {
       id: 'Pass into moonlight', onBegin: () => onCovered(false), opacity: { from: 1, to: 0 },
       duration: 820, ease: 'inOutSine',
     }, 5090);
     intro.add(camera, {
-      id: 'Arrive at Elysium', progress: { from: 0.30, to: 0.5 },
+      id: 'Arrive at Elysium', progress: { from: 0.289, to: 0.5 },
       duration: 1770, ease: 'inOutSine', onUpdate: travel,
     }, 5190);
     intro.init();
-    const advance = (amount: number) => {
-      if (opened) return;
-      progress = Math.max(0, Math.min(1, progress + amount));
-      engraving.seek(progress * engraving.duration);
-      if (progress < 1) return;
+    engraving.play();
 
-      opened = true;
-      prompt.hidden = true;
-      onOpen();
-      onCovered(false);
-      intro.play();
-      play();
-    };
-    const tap = () => advance(0.25);
+    // Keep the page at its starting position until the camera hands off.
     const wheel = (event: WheelEvent) => {
-      if (event.ctrlKey || !event.deltaY) return;
-      event.preventDefault();
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
-      advance(event.deltaY * unit / 750);
-    };
-    const startSwipe = (event: TouchEvent) => {
-      touchY = event.touches[0].clientY;
-    };
-    const swipe = (event: TouchEvent) => {
-      if (event.touches.length !== 1) return;
-      const y = event.touches[0].clientY;
-      const delta = touchY - y;
-      if (Math.abs(delta) < 1) return;
-      touchY = y;
-      advance(delta / (innerHeight * 0.6));
+      if (!event.ctrlKey) event.preventDefault();
     };
     const key = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLInputElement) return;
       if (event.key === 'Escape') return skipIntro();
       if (event.target instanceof HTMLButtonElement && event.key === ' ') return;
       if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) {
         event.preventDefault();
-        const up = ['ArrowUp', 'PageUp', 'Home'].includes(event.key);
-        advance(up ? -0.25 : 0.25);
       }
     };
     function skipIntro() {
@@ -230,21 +209,15 @@ function IlluminatedIntro({ onOpen, onTravel, onFinish, onCovered }: IntroProps)
       onFinish();
     }
 
-    prompt.addEventListener('click', tap);
     window.addEventListener('pointerdown', play);
     window.addEventListener('touchend', play);
     window.addEventListener('wheel', wheel, { passive: false, capture: true });
-    scene.addEventListener('touchstart', startSwipe, { passive: true });
-    scene.addEventListener('touchmove', swipe, { passive: true });
     window.addEventListener('keydown', key);
     motion.addEventListener('change', skipIntro);
     return () => {
-      prompt.removeEventListener('click', tap);
       window.removeEventListener('pointerdown', play);
       window.removeEventListener('touchend', play);
       window.removeEventListener('wheel', wheel, true);
-      scene.removeEventListener('touchstart', startSwipe);
-      scene.removeEventListener('touchmove', swipe);
       window.removeEventListener('keydown', key);
       motion.removeEventListener('change', skipIntro);
       opening.pause();
@@ -283,9 +256,6 @@ function IlluminatedIntro({ onOpen, onTravel, onFinish, onCovered }: IntroProps)
         <p className="prologue-presents">presents</p>
         <canvas className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true" />
       </div>
-      <button type="button" className="weave-prompt absolute left-1/2 -translate-x-1/2 bottom-20 sm:bottom-6 rounded-full border border-[#be9b5a80] bg-[#101e1b] px-6 py-3 whitespace-nowrap text-xs uppercase tracking-[0.2em] text-[#ffedbd]">
-        Scroll to draw ↓
-      </button>
       <button type="button" onClick={skip} className="absolute bottom-6 right-5 sm:right-10 px-4 py-3 text-sm tracking-widest text-[#ffedbd] hover:text-white focus-visible:outline-[#ffedbd]">
         Skip intro &nbsp;›
       </button>

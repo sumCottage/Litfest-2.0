@@ -627,6 +627,10 @@ canvas.paper-scene {
   display: flex;
 }
 
+@media (max-width: 767px) {
+  .spell-wing { opacity: var(--wing-opacity, 1); }
+}
+
 .spell-wing:first-child {
   justify-content: flex-end;
 }

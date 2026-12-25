@@ -33,6 +33,8 @@ const AlohomoraTitle = memo(forwardRef<AlohomoraTitleHandle, { playing: boolean 
         if (opacity <= 0.01) return;
         const zoom = spellZoom(scale);
         word.current.style.transform = `scale(${zoom.word})`;
+        // The word stops at 8x while the O keeps growing. Clear its neighbors first.
+        word.current.style.setProperty('--wing-opacity', String(Math.min(1, (8 - zoom.word) / 4)));
         aperture.current.style.transform = `scale(${zoom.aperture})`;
         halo.current.style.opacity = String(zoom.halo);
       },

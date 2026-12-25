@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useEffect, useRef } from 'react';
+import { waapi } from 'animejs';
 import Image from 'next/image';
 import styles from './Footer.module.css';
 import { CLUB_CREST_SRC, type ScrollChapterId } from '@/lib/scrollChoreography';
@@ -18,30 +19,49 @@ const FOOTER_LINKS: { id: ScrollChapterId; label: string }[] = [
   { id: 'diary', label: 'Contact' },
 ];
 
-const MIST_PARTICLES = [
-  { left: '8%', top: '26%', size: 2, dur: '13s', delay: '0s' },
-  { left: '16%', top: '44%', size: 1.5, dur: '17s', delay: '2.1s' },
-  { left: '24%', top: '32%', size: 2, dur: '15s', delay: '4.4s' },
-  { left: '33%', top: '52%', size: 1.5, dur: '19s', delay: '1.2s' },
-  { left: '41%', top: '28%', size: 2.5, dur: '14s', delay: '3.5s' },
-  { left: '49%', top: '48%', size: 1.5, dur: '16s', delay: '0.7s' },
-  { left: '56%', top: '34%', size: 2, dur: '18s', delay: '5.2s' },
-  { left: '64%', top: '54%', size: 1.5, dur: '13s', delay: '2.8s' },
-  { left: '72%', top: '30%', size: 2, dur: '16s', delay: '1.9s' },
-  { left: '81%', top: '46%', size: 2.5, dur: '19s', delay: '4.1s' },
-  { left: '88%', top: '36%', size: 1.5, dur: '14s', delay: '0.5s' },
-  { left: '93%', top: '50%', size: 2, dur: '17s', delay: '3.2s' },
-];
-
 function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
   const footer = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => {
-      onVisibilityChange(entry.isIntersecting);
+    const root = footer.current!;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const far = waapi.animate(root.querySelectorAll('[data-snow="far"]'), {
+      id: 'Footer distant snow',
+      transform: ['translate(0px, 0px)', 'translate(11px, 120px)', 'translate(0px, 240px)'],
+      duration: 6200, ease: 'linear', loop: true, autoplay: false,
     });
-    observer.observe(footer.current!);
-    return () => observer.disconnect();
+    const near = waapi.animate(root.querySelectorAll('[data-snow="near"]'), {
+      id: 'Footer foreground snow',
+      transform: ['translate(0px, 0px)', 'translate(-16px, 120px)', 'translate(0px, 240px)'],
+      duration: 3800, ease: 'linear', loop: true, autoplay: false,
+    });
+    const bank = waapi.animate(root.querySelectorAll('[data-snowbank]'), {
+      id: 'Footer snow accumulation',
+      transform: ['scaleY(0.12)', 'scaleY(1)'],
+      duration: 16000, ease: 'out(2)', autoplay: false,
+    });
+    let visible = false;
+    const syncSnow = () => {
+      for (const layer of [far, near, bank]) {
+        if (layer.completed) continue;
+        if (visible && !motion.matches) layer.resume();
+        else layer.pause();
+      }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncSnow();
+      onVisibilityChange(visible);
+    });
+    observer.observe(root);
+    motion.addEventListener('change', syncSnow);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener('change', syncSnow);
+      far.revert();
+      near.revert();
+      bank.revert();
+    };
   }, [onVisibilityChange]);
 
   const envelope = useRef<HTMLDivElement>(null);
@@ -97,21 +117,6 @@ function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
           }}
         />
 
-        {/* Restrained Antique-Gold Magical Particles drifting through the mist */}
-        {MIST_PARTICLES.map((p, idx) => (
-          <span
-            key={idx}
-            className="absolute rounded-full bg-[#d8b878]"
-            style={{
-              left: p.left,
-              top: p.top,
-              width: `${p.size}px`,
-              height: `${p.size}px`,
-              boxShadow: '0 0 4px rgba(203, 176, 106, 0.35)',
-              animation: `mistGoldParticle ${p.dur} ease-in-out ${p.delay} infinite`,
-            }}
-          />
-        ))}
       </div>
 
       <div
@@ -131,6 +136,16 @@ function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
               'radial-gradient(ellipse at 50% 42%, rgba(8, 20, 18, 0.32) 0%, rgba(3, 9, 9, 0.82) 70%, rgba(2, 6, 6, 0.96) 100%)',
           }}
         />
+      </div>
+
+      <div className={styles.winter} aria-hidden="true">
+        <div data-snow="far" />
+        <div data-snow="near" />
+        <svg data-snowbank="" viewBox="0 0 800 32" preserveAspectRatio="none">
+          <path fill="#d5e8f3" d="M0 3 Q40 1 89 11 T201 12 Q245 6 301 15 T420 16 Q472 7 528 12 T653 9 Q700 1 743 7 T800 3 V32 H0Z" />
+          <path fill="#fff" d="M0 5 Q35 5 91 13 T202 14 Q250 9 302 17 T421 18 Q470 10 527 14 T654 11 Q700 4 744 9 T800 5 V32 H0Z" />
+          <path fill="#e8f4fa" d="M0 21 Q70 10 152 23 T352 26 Q430 15 525 23 T688 21 Q755 12 800 17 V32 H0Z" />
+        </svg>
       </div>
 
       <div ref={envelope} className={styles.envelope}>
@@ -155,12 +170,13 @@ function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
               Instagram
             </a>
             <span aria-hidden="true">✦</span>
-            <a href="mailto:queries.literaryclub@gmail.com">Email</a>
+            <a href="mailto:cguliteraryclub@gmail.com">Email</a>
           </div>
         </div>
         <div className={styles.pocket}>
           <p className={styles.quote}>
-            &ldquo;Words are, in my not-so-humble opinion, our most inexhaustible source of magic.&rdquo;
+            Merry Christmas from Literary Club!<br />
+            May your stockings be full of books and your stories full of magic.
           </p>
           <p className={styles.copyright}>
             &copy; {new Date().getFullYear()} Literary Club &middot; CGU Odisha

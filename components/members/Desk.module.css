@@ -36,28 +36,34 @@
   position: absolute;
   width: clamp(94px, 17vw, 300px);
   aspect-ratio: 1;
-  background: url('/assets/webp/desk-objects.webp') left center / 200% 100% no-repeat;
+  background: url('/assets/webp/hogwarts-book-lantern.webp') left center / 200% 100% no-repeat;
   transform: translateY(-45%);
   filter: drop-shadow(3px 9px 6px #150602b8);
 }
 
 .objects::before {
   left: -1%;
-  background-image: url('/assets/webp/desk-objects.webp'),
-    radial-gradient(ellipse 24% 42% at 24% 70%, #ffaf3977, #ff790027 56%, transparent);
+  background-size: 200% 100%, 100% 100%;
+  background-image: url('/assets/webp/hogwarts-book-lantern.webp'),
+    radial-gradient(ellipse 46% 32% at 52% 68%, #ffaf3977, #ff790027 56%, transparent);
 }
 
 .objects::after {
-  right: 0;
+  right: 1%;
   background-position: right center;
   width: clamp(82px, 15vw, 264px);
 }
 
 @media (max-width: 767px) {
   .objects::before {
-    width: clamp(132px, 37vw, 168px);
-    left: -3%;
+    width: min(26vw, 154px);
+    left: -4%;
+    transform: translateY(-30%);
   }
+}
+
+@media (max-width: 480px) {
+  .objects::after { width: 18vw; transform: translateY(-12%); }
 }
 
 .munDock {
@@ -223,8 +229,7 @@
 }
 
 @media (max-width: 380px) {
-  .objects::before { width: 25vw; left: -5%; }
-  .objects::after { width: 18vw; }
+  .objects::before { left: -5%; }
   .mun { font-size: 14px; padding-inline: .75em; }
 }
 
