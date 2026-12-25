@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useRef } from 'react';
 import { waapi } from 'animejs';
+import { Github } from 'lucide-react';
 import Image from 'next/image';
 import styles from './Footer.module.css';
 import { CLUB_CREST_SRC, type ScrollChapterId } from '@/lib/scrollChoreography';
@@ -40,9 +41,15 @@ function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
       transform: ['scaleY(0.12)', 'scaleY(1)'],
       duration: 16000, ease: 'out(2)', autoplay: false,
     });
+    const spell = waapi.animate(root.querySelectorAll('[data-credit-spell]'), {
+      id: 'Cast light across the credits',
+      transform: ['translateX(0%)', 'translateX(50%)', 'translateX(100%)', 'translateX(100%)'],
+      opacity: [0, 1, 0, 0],
+      duration: 4200, ease: 'linear', loop: true, autoplay: false,
+    });
     let visible = false;
-    const syncSnow = () => {
-      for (const layer of [far, near, bank]) {
+    const syncEffects = () => {
+      for (const layer of [far, near, bank, spell]) {
         if (layer.completed) continue;
         if (visible && !motion.matches) layer.resume();
         else layer.pause();
@@ -50,17 +57,18 @@ function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      syncSnow();
+      syncEffects();
       onVisibilityChange(visible);
     });
     observer.observe(root);
-    motion.addEventListener('change', syncSnow);
+    motion.addEventListener('change', syncEffects);
     return () => {
       observer.disconnect();
-      motion.removeEventListener('change', syncSnow);
+      motion.removeEventListener('change', syncEffects);
       far.revert();
       near.revert();
       bank.revert();
+      spell.revert();
     };
   }, [onVisibilityChange]);
 
@@ -180,6 +188,16 @@ function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
           </p>
           <p className={styles.copyright}>
             &copy; {new Date().getFullYear()} Literary Club &middot; CGU Odisha
+          </p>
+          <p className={styles.credits}>
+            Conjured by
+            <span className={styles.builders}>
+              <Github aria-hidden="true" size={22} strokeWidth={1.8} />
+              <a href="https://github.com/aditijha509" target="_blank" rel="noopener noreferrer">aditijha509</a>
+              <span>&amp;</span>
+              <a href="https://github.com/sumcottage" target="_blank" rel="noopener noreferrer">sumcottage</a>
+              <span data-credit-spell="" aria-hidden="true" />
+            </span>
           </p>
         </div>
       </div>
