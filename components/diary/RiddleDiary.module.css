@@ -1,3 +1,10 @@
+/* Only the stage needs the per-frame scale value during opening. */
+@property --closed-amount {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
 .section {
   position: relative;
   z-index: 20;
@@ -272,6 +279,7 @@
 
 /* The compact cover and the spread start at the same rendered size. */
 .stage[data-opening="true"] {
+  will-change: transform;
   --page-count: 1;
   --hinge-offset: 0%;
   transform:
@@ -419,6 +427,15 @@
 /* ==========================================================================
    Tom Riddle Distressed Cursive Greeting (Appears on Blank Page, Then Fades)
    ========================================================================== */
+/* Cache the distorted lettering separately from the moving mask and blur. */
+@media (prefers-reduced-motion: no-preference) {
+  .distressedInk {
+    display: block;
+    filter: url(#riddle-ink-bleed);
+    will-change: transform;
+  }
+}
+
 .riddleGreetingFade {
   font-family: 'La Belle Aurore', 'Segoe Script', 'Brush Script MT', var(--font-riddle-cursive), cursive;
   color: #1f1007;
@@ -454,31 +471,31 @@
 @keyframes riddleGreetingCycle {
   0% {
     opacity: 0;
-    filter: url(#riddle-ink-bleed) blur(4px);
+    filter: blur(4px);
     mask-position: 100% 0%;
     -webkit-mask-position: 100% 0%;
   }
   20% {
     opacity: 0.94;
-    filter: url(#riddle-ink-bleed) blur(0.8px);
+    filter: blur(0.8px);
     mask-position: 62% 0%;
     -webkit-mask-position: 62% 0%;
   }
   58% {
     opacity: 0.96;
-    filter: url(#riddle-ink-bleed) blur(0.15px);
+    filter: blur(0.15px);
     mask-position: 50% 0%;
     -webkit-mask-position: 50% 0%;
   }
   82% {
     opacity: 0.72;
-    filter: url(#riddle-ink-bleed) blur(1.8px);
+    filter: blur(1.8px);
     mask-position: 20% 0%;
     -webkit-mask-position: 20% 0%;
   }
   100% {
     opacity: 0;
-    filter: url(#riddle-ink-bleed) blur(4.5px);
+    filter: blur(4.5px);
     mask-position: 0% 0%;
     -webkit-mask-position: 0% 0%;
   }
@@ -589,7 +606,6 @@
   opacity: 0;
   mix-blend-mode: multiply;
   font-family: 'La Belle Aurore', 'Segoe Script', 'Brush Script MT', var(--font-riddle-cursive), cursive;
-  filter: url(#riddle-ink-bleed);
   animation: riddleReplyAppear 1.9s cubic-bezier(0.22, 0.68, 0.32, 1) forwards;
   animation-delay: var(--reply-delay, 0ms);
 }
@@ -597,17 +613,17 @@
 @keyframes riddleReplyAppear {
   0% {
     opacity: 0;
-    filter: url(#riddle-ink-bleed) blur(4.5px);
+    filter: blur(4.5px);
     clip-path: inset(0 100% 0 0);
   }
   48% {
     opacity: 0.86;
-    filter: url(#riddle-ink-bleed) blur(1.3px);
+    filter: blur(1.3px);
     clip-path: inset(0 14% 0 0);
   }
   100% {
     opacity: 0.96;
-    filter: url(#riddle-ink-bleed) blur(0.1px);
+    filter: blur(0.1px);
     clip-path: inset(0 0% 0 0);
   }
 }

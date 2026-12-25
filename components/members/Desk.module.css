@@ -238,3 +238,9 @@
     animation: none !important;
   }
 }
+
+.table[data-offscreen] article,
+.table[data-offscreen] article *,
+.table[data-offscreen] .dobbyCloud {
+  animation-play-state: paused !important;
+}

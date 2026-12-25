@@ -69,6 +69,18 @@ export default function ScrollExperience() {
   const chapterStarts = useRef({ events: Infinity, members: Infinity, diary: Infinity });
   const eventsWrapRef = useRef<HTMLDivElement | null>(null);
   const membersSectionRef = useRef<HTMLElement | null>(null);
+  const deskRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const table = deskRef.current;
+    if (!table) return;
+    // Stop floating cards once the desk and its overhanging artwork leave view.
+    const observer = new IntersectionObserver(([entry]) => {
+      table.toggleAttribute('data-offscreen', !entry.isIntersecting);
+    }, { rootMargin: '160px 0px' });
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, []);
+
   const diarySectionRef = useRef<HTMLElement | null>(null);
   const isDesktopRef = useRef<boolean>(false);
   const alohomoraPortalRef = useRef<AlohomoraTitleHandle | null>(null);
@@ -654,7 +666,7 @@ export default function ScrollExperience() {
             onMount={syncScrollFromViewport}
             compact={!isDesktop}
           />
-          <div className={desk.table}>
+          <div ref={deskRef} className={desk.table}>
             <div className={desk.objects} aria-hidden="true" />
             <div className={desk.munDock}>
               <div className={desk.dobbyAnchor}>

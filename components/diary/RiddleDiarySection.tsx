@@ -435,12 +435,14 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
                         className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-6 sm:px-10"
                       >
                         <div className={`${styles.riddleGreetingFade} max-w-md text-center`}>
-                          <p className="text-2xl sm:text-3xl leading-snug">
-                            Hello... I&apos;m Tom Riddle.
-                          </p>
-                          <p className="mt-2 text-base sm:text-lg leading-relaxed text-[#2b1509]">
-                            Ink remembers every whisper the world forgets — write what you seek upon these pages, and let the story answer.
-                          </p>
+                          <div className={styles.distressedInk}>
+                            <p className="text-2xl sm:text-3xl leading-snug">
+                              Hello... I&apos;m Tom Riddle.
+                            </p>
+                            <p className="mt-2 text-base sm:text-lg leading-relaxed text-[#2b1509]">
+                              Ink remembers every whisper the world forgets — write what you seek upon these pages, and let the story answer.
+                            </p>
+                          </div>
                         </div>
                       </div>
                     )}
@@ -614,22 +616,26 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
                               style={{ '--reply-delay': '120ms' } as React.CSSProperties}
                               className={`${styles.riddleReplyInk} text-xl sm:text-2xl leading-snug text-[#1f1007]`}
                             >
-                              Your ink has vanished into the parchment,{' '}
-                              {submittedSnapshot?.name}.
+                              <span className={styles.distressedInk}>
+                                Your ink has vanished into the parchment,{' '}
+                                {submittedSnapshot?.name}.
+                              </span>
                             </p>
                             <p
                               style={{ '--reply-delay': '820ms' } as React.CSSProperties}
                               className={`${styles.riddleReplyInk} text-base sm:text-lg leading-relaxed text-[#382010] max-w-sm`}
                             >
-                              The keepers of Elysium have received your note regarding{' '}
-                              <span className="font-semibold">
-                                {submittedSnapshot?.category}
+                              <span className={styles.distressedInk}>
+                                The keepers of Elysium have received your note regarding{' '}
+                                <span className="font-semibold">
+                                  {submittedSnapshot?.category}
+                                </span>
+                                . Our reply shall reach you at{' '}
+                                <span className="underline underline-offset-4">
+                                  {submittedSnapshot?.email}
+                                </span>
+                                .
                               </span>
-                              . Our reply shall reach you at{' '}
-                              <span className="underline underline-offset-4">
-                                {submittedSnapshot?.email}
-                              </span>
-                              .
                             </p>
                             <div
                               style={{ '--reply-delay': '1450ms' } as React.CSSProperties}
