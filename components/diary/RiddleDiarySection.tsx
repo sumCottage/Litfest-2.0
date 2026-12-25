@@ -73,6 +73,13 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
   const closing = phase === 'closing';
   const bookRef = useRef<ReturnType<typeof createTimeline> | null>(null);
 
+  const finishOpening = useCallback(() => {
+    updatePhase('blank');
+    schedule(() => updatePhase('greeting'), BLANK_PAUSE_MS);
+    schedule(() => updatePhase('writing'), BLANK_PAUSE_MS + GREETING_SWEEP_MS);
+    schedule(() => updatePhase('open'), BLANK_PAUSE_MS + GREETING_SWEEP_MS + INK_WRITE_MS);
+  }, [schedule, updatePhase]);
+
   useLayoutEffect(() => {
     const cover = coverRef.current;
     const pages = pagesRef.current;
@@ -87,10 +94,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
         if (phaseRef.current === 'closing') {
           updatePhase('closed');
         } else if (phaseRef.current === 'opening') {
-          updatePhase('blank');
-          schedule(() => updatePhase('greeting'), BLANK_PAUSE_MS);
-          schedule(() => updatePhase('writing'), BLANK_PAUSE_MS + GREETING_SWEEP_MS);
-          schedule(() => updatePhase('open'), BLANK_PAUSE_MS + GREETING_SWEEP_MS + INK_WRITE_MS);
+          finishOpening();
         }
       },
     });
@@ -147,7 +151,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
       book.revert();
       bookRef.current = null;
     };
-  }, [closing, schedule, updatePhase]);
+  }, [closing, finishOpening, updatePhase]);
 
   const beginOpenSequence = useCallback(
     (skipWait = false) => {
@@ -168,7 +172,14 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
         stage.style.setProperty('--cover-width', String(widthRatio));
         stage.style.setProperty('--cover-height', String(heightRatio));
         updatePhase('opening');
-        book.play();
+        if (window.matchMedia('(max-width: 819px)').matches) {
+          // On single-page layouts CSS composites the turn over the final pose.
+          // Skip the hidden second leaf and per-frame JS style updates.
+          book.pause().seek(book.duration, true);
+          schedule(finishOpening, book.duration);
+        } else {
+          book.play();
+        }
       };
       if (skipWait) {
         open();
@@ -177,7 +188,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
         schedule(open, WAIT_BEFORE_OPEN_MS);
       }
     },
-    [clearScheduledTimers, schedule, updatePhase],
+    [clearScheduledTimers, finishOpening, schedule, updatePhase],
   );
 
   const beginCloseSequence = useCallback(() => {
@@ -373,7 +384,7 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
       </header>
 
       <div className={styles.bookContainer}>
-        <div className={styles.stage} data-opening={phase === 'opening'}>
+        <div className={styles.stage} data-opening={phase === 'opening'} data-closing={closing}>
             {/* The cover and spread share a grid cell throughout the turn. */}
             <div
               ref={coverRef}
@@ -532,6 +543,12 @@ function RiddleDiarySection({ sectionRef }: RiddleDiarySectionProps) {
                                   className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 text-[#4a2b16]"
                                   aria-hidden="true"
                                 />
+                                <span
+                                  aria-hidden="true"
+                                  className={`${styles.parchmentSelect} ${styles.turningCategory}`}
+                                >
+                                  {category || 'Select a category'}
+                                </span>
                                 <select
                                   id="diary-category"
                                   value={category}
