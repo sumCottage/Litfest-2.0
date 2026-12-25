@@ -49,7 +49,7 @@ function preloadAndDecodeImage(src: string): Promise<void> {
 }
 
 export default function Preloader({ onReady }: { onReady: () => void }) {
-  const [phase, setPhase] = useState<'loading' | 'fading'>('loading');
+  const [phase, setPhase] = useState<'loading' | 'ready' | 'fading'>('loading');
 
   useEffect(() => {
     let cancelled = false;
@@ -105,8 +105,7 @@ export default function Preloader({ onReady }: { onReady: () => void }) {
     Promise.race([readinessPromise, timeoutPromise]).then(() => {
       window.clearTimeout(timeoutId);
       if (cancelled) return;
-      restoreOverflow();
-      setPhase((prev) => (prev === 'loading' ? 'fading' : prev));
+      setPhase('ready');
     });
 
     return () => {
@@ -125,16 +124,29 @@ export default function Preloader({ onReady }: { onReady: () => void }) {
     return () => window.clearTimeout(timer);
   }, [phase, onReady]);
 
-  return <LoadingCrest isFading={phase === 'fading'} />;
+  return (
+    <>
+      <LoadingCrest isFading={phase === 'fading'} ready={phase === 'ready'} />
+      {phase === 'ready' && (
+        <button
+          type="button"
+          onClick={() => setPhase('fading')}
+          className="fixed z-[10000] left-1/2 top-[min(calc(50%+9.5rem),calc(100%-3.5rem))] -translate-x-1/2 h-12 cursor-pointer rounded-full border border-[#d4af5f] px-10 font-[family-name:var(--font-medieval)] text-lg uppercase tracking-[0.24em] text-[#ffedbd] hover:border-[#ffedbd] focus-visible:outline-[#ffedbd]"
+        >
+          Enter
+        </button>
+      )}
+    </>
+  );
 }
 
-export function LoadingCrest({ isFading = false }: { isFading?: boolean }) {
+export function LoadingCrest({ isFading = false, ready = false }: { isFading?: boolean; ready?: boolean }) {
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-busy={!isFading}
-      aria-label="Loading Elysium experience"
+      aria-busy={!ready && !isFading}
+      aria-label={ready ? 'Elysium ready' : 'Loading Elysium experience'}
       className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center px-6 select-none transition-opacity duration-500 ease-out will-change-[opacity] ${
         isFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
