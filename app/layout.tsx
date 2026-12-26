@@ -28,7 +28,7 @@ const laBelleAurore = La_Belle_Aurore({
 export const metadata: Metadata = {
   title: 'Elysium — Literary Club',
   description:
-    'Atmospheric WebGL and GSAP scroll experience for the Literary Club featuring the Alohomora portal and Elysium reveal.',
+    'Step into Elysium 2027, CGU’s literary festival. Two days of stories, creativity, mystery and debate. 15–16 January.',
   icons: {
     icon: [
       {
@@ -42,14 +42,14 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Elysium — Literary Club',
     description:
-      'Atmospheric WebGL and GSAP scroll experience for the Literary Club featuring the Alohomora portal and Elysium reveal.',
+      'Step into Elysium 2027, CGU’s literary festival. Two days of stories, creativity, mystery and debate. 15–16 January.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Elysium — Literary Club',
     description:
-      'Atmospheric WebGL and GSAP scroll experience for the Literary Club featuring the Alohomora portal and Elysium reveal.',
+      'Step into Elysium 2027, CGU’s literary festival. Two days of stories, creativity, mystery and debate. 15–16 January.',
   },
 };
 
