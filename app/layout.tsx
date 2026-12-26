@@ -25,10 +25,48 @@ const laBelleAurore = La_Belle_Aurore({
   display: 'swap',
 });
 
+const siteUrl = 'https://www.elysium2k27.tech/';
+const siteTitle = 'Elysium 2027 | CGU Literary Festival';
+const siteDescription =
+  'Elysium 2027 is the literary festival organized by CGU Literary Club at C. V. Raman Global University, Odisha, on 15–16 January 2027.';
+
+const siteIdentity = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': siteUrl + '#website',
+      url: siteUrl,
+      name: 'Elysium 2027',
+      alternateName: 'Elysium',
+      description: siteDescription,
+      publisher: { '@id': siteUrl + '#organizer' },
+    },
+    {
+      '@type': 'Organization',
+      '@id': siteUrl + '#organizer',
+      name: 'CGU Literary Club',
+      parentOrganization: {
+        '@type': 'CollegeOrUniversity',
+        name: 'C. V. Raman Global University',
+      },
+    },
+    {
+      '@type': 'WebPage',
+      '@id': siteUrl + '#webpage',
+      url: siteUrl,
+      name: siteTitle,
+      description: siteDescription,
+      isPartOf: { '@id': siteUrl + '#website' },
+    },
+  ],
+};
+
 export const metadata: Metadata = {
-  title: 'Elysium — Literary Club',
-  description:
-    'Step into Elysium 2027, CGU’s literary festival. Two days of stories, creativity, mystery and debate. 15–16 January.',
+  metadataBase: new URL(siteUrl),
+  alternates: { canonical: '/' },
+  title: siteTitle,
+  description: siteDescription,
   icons: {
     icon: [
       {
@@ -40,16 +78,16 @@ export const metadata: Metadata = {
     apple: '/assets/webp/literary-club-crest.webp',
   },
   openGraph: {
-    title: 'Elysium — Literary Club',
-    description:
-      'Step into Elysium 2027, CGU’s literary festival. Two days of stories, creativity, mystery and debate. 15–16 January.',
+    url: siteUrl,
+    siteName: 'Elysium 2027',
+    title: siteTitle,
+    description: siteDescription,
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Elysium — Literary Club',
-    description:
-      'Step into Elysium 2027, CGU’s literary festival. Two days of stories, creativity, mystery and debate. 15–16 January.',
+    title: siteTitle,
+    description: siteDescription,
   },
 };
 
@@ -70,6 +108,10 @@ export default function RootLayout({
       className={`${medievalSharp.variable} ${cormorantGaramond.variable} ${laBelleAurore.variable} bg-[#040d0e] text-[#e2eceb]`}
     >
       <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteIdentity).replace(/</g, '\\u003c') }}
+        />
         <link
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=La+Belle+Aurore&family=MedievalSharp&display=swap"
