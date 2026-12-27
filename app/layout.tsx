@@ -26,7 +26,7 @@ const laBelleAurore = La_Belle_Aurore({
 });
 
 const siteUrl = 'https://www.elysium2k27.tech/';
-const siteTitle = 'Elysium 2027 | CGU Literary Festival';
+const siteTitle = 'Elysium 2027 | CGU Literary Fest';
 const siteDescription =
   'Elysium 2027 is the literary festival organized by CGU Literary Club at C. V. Raman Global University, Odisha, on 15–16 January 2027.';
 
@@ -70,12 +70,13 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: '/assets/webp/literary-club-crest.webp',
-        type: 'image/webp',
+        url: '/favicon.png',
+        type: 'image/png',
+        sizes: '192x192',
       },
     ],
-    shortcut: '/assets/webp/literary-club-crest.webp',
-    apple: '/assets/webp/literary-club-crest.webp',
+    shortcut: '/favicon.png',
+    apple: '/favicon.png',
   },
   openGraph: {
     url: siteUrl,
