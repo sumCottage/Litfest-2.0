@@ -224,6 +224,21 @@ body.snitch-cursor-active * {
   filter: drop-shadow(0 0 10px rgba(255, 215, 110, 0.55));
 }
 
+.snitch-cursor[popover] {
+  inset: 0 auto auto 0;
+  margin-right: 0;
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.snitch-cursor::backdrop {
+  pointer-events: none;
+  background: transparent;
+}
+
 .snitch-cursor.snitch-mobile {
   width: 50px;
   height: 55px;

@@ -1,5 +1,6 @@
 'use client';
 
+import { playCloseSound } from './playCloseSound';
 import { useEffect, useRef, useState } from 'react';
 import GlimmerLoader from '@/components/GlimmerLoader';
 
@@ -51,11 +52,7 @@ export default function ScrollCloseControl({
       }}
       onClick={() => {
         spin();
-        if (document.documentElement.dataset.soundMuted !== 'true') {
-          const hit = new Audio('/mixkit-wood-hard-hit-2182.wav');
-          hit.volume = 0.85;
-          hit.play().catch(() => {});
-        }
+        playCloseSound();
         onClose();
       }}
       disabled={disabled || !visible}
