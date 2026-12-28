@@ -4,13 +4,15 @@
 
 > *"Where ancient ink awakens in the storm, and every chapter unlocks a hidden realm."*
 
-**The official interactive web experience for the Literary Club's annual festival.**  
-Built with **Next.js 15**, **React 19**, **Three.js**, **GSAP**, **Lenis**, and **Tailwind CSS v4**.
+**The official website for Elysium, the Literary Club’s annual festival.**
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-040d0e?style=for-the-badge&logo=next.js&logoColor=e2eceb)
 ![React](https://img.shields.io/badge/React-19-040d0e?style=for-the-badge&logo=react&logoColor=9cd1cd)
 ![Three.js](https://img.shields.io/badge/Three.js-WebGL-040d0e?style=for-the-badge&logo=three.js&logoColor=d8b878)
-![GSAP](https://img.shields.io/badge/GSAP-ScrollTrigger-040d0e?style=for-the-badge&logo=greensock&logoColor=9cd1cd)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-040d0e?style=for-the-badge&logo=typescript&logoColor=9cd1cd)
+![GSAP](https://img.shields.io/badge/GSAP-3-040d0e?style=for-the-badge&logo=gsap&logoColor=9cd1cd)
+![Anime.js](https://img.shields.io/badge/Anime.js-5-040d0e?style=for-the-badge&logoColor=d8b878)
+![Lenis](https://img.shields.io/badge/Lenis-1-040d0e?style=for-the-badge)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-040d0e?style=for-the-badge&logo=tailwindcss&logoColor=a7c8c6)
 
 </div>
@@ -19,40 +21,41 @@ Built with **Next.js 15**, **React 19**, **Three.js**, **GSAP**, **Lenis**, and 
 
 ## 🪄 Step Through the Keyhole
 
-**Elysium** opens with a golden pattern and a spell written in light. The camera moves through the central **O** of *Alohomora* as the Literary Club credit appears and the paper castle unfolds. Scrolling back stops at Elysium. Choose Replay to watch the opening again.
+A spell appears in gold against a patterned background. The camera passes through the middle **O** in *Alohomora*, revealing the Literary Club credit as a paper castle unfolds. Once you reach **Elysium**, scrolling back takes you only as far as the title. Select Replay to watch the opening again.
 
-### The Seven Chapters
+### The Eight Chapters
 
 | Chapter | Realm | What Unfolds |
 | :---: | :--- | :--- |
-| **I** | **Alohomora** | Gold tracery, live Harry P lettering and a GSAP reveal |
-| **II** | **The Passage** | Zoom through the central O, followed by a particle trail and the Literary Club credit |
-| **III** | **Elysium** | Crest & letter-by-letter emergence of the *Elysium* wordmark in volumetric WebGL mist |
-| **IV** | **About** | Nocturnal emerald sanctuary plaque with scroll-scrubbed ink & a live fest countdown timer |
-| **V** | **Who Are We?** | Ornate emerald frame showcase introducing the Literary Club |
-| **VI** | **Events & Enchantments** | Blood-moon stadium backdrop with **six interactive parchment scrolls** that unroll on tap |
-| **VII** | **Meet Our Members** | **Core Council** cards + expandable **7 Guild Domains**, closed out by a drifting mist footer |
+| **I** | **Alohomora** | The letters of *Alohomora* appear against a pattern of gold tracery. |
+| **II** | **The Passage** | The camera passes through the central O as a trail of particles reveals the Literary Club credit. |
+| **III** | **Elysium** | The paper castle unfolds behind the festival title. Scroll through its gates to enter the great hall. |
+| **IV** | **About** | Ink spreads across a letter introducing the festival. A hanging clock marks the opening date and time. |
+| **V** | **Who Are We?** | A parchment map introduces the Literary Club and its work. |
+| **VI** | **Events & Enchantments** | Open any of the six scrolls to see the event details and registration links for CGU students and visitors from other colleges. |
+| **VII** | **Meet Our Members** | Meet the Core Council, then select one of seven guilds to browse its members. |
+| **VIII** | **Write Upon the Diary** | Choose **Contact** in the menu to open the diary section and send a message to the Literary Club. |
 
 ---
 
 ## 📜 The Six Scrolls (Events Lineup)
 
-Tap any scroll in the archive (`data/eventsData.ts`) and watch its carved rollers rotate open:
+Tap a scroll to see the carved rollers turn and reveal the event details. The event listings are in `data/eventsData.ts`.
 
 | Scroll | Event | Vibe |
 | :---: | :--- | :--- |
-| **01** | **Kabhi Quiz Kabhi Fun** | Team up to answer questions on literature and pop culture, solve riddles and spot the wordplay. |
-| **02** | **Oye Hoye Kya Scene Hai** | Share a story, perform a poem, sing a song or recite a few lines of shayari on stage. |
-| **03** | **Sansani** | Follow the clues and use your imagination to tell a suspenseful story. What twist will change how the clues fit together? |
-| **04** | **Tales in Texture** | Use words and art to tell a story. Explore how different textures can bring a memory or an emotion to life. |
-| **05** | **Sansad Unplugged** | Debate current affairs and social issues. Defend your position and respond to arguments from the other side. |
-| **06** | **Kahani Shabd Shabd Ki** | Start with a single line and turn a surprise prompt into a story before time runs out. Experiment with genre and point of view. |
+| **01** | **Kabhi Quiz Kabhi Fun** | Work with your team to solve riddles, spot wordplay and answer questions about literature and pop culture. |
+| **02** | **Oye Hoye Kya Scene Hai** | Take the stage with a story, a poem, a song or a few lines of shayari. |
+| **03** | **Sansani** | Build a suspense story around the clues. Give it a twist that changes how the audience understands them. |
+| **04** | **Tales in Texture** | Combine words and art to tell a story. Use texture to capture a memory or a feeling. |
+| **05** | **Sansad Unplugged** | Debate current affairs and social issues. Make your case and respond to the opposing team’s arguments. |
+| **06** | **Kahani Shabd Shabd Ki** | You get an opening line, a surprise prompt and a time limit. Choose a genre and a point of view, then write your story. |
 
 ---
 
 ## 🛡️ The Guilds Behind the Magic
 
-Under **Meet Our Members** (`data/membersData.ts`), the fest runs on the **Core Council** (*Office Bearers*) and seven specialized guilds:
+The **Core Council** (*Office Bearers*) and seven guilds organize the festival. You’ll find their profiles under **Meet Our Members** and the roster in `data/membersData.ts`.
 
 - 🎨 **Design Guild** (`Design`)
 - ✒️ **Chronicle Scribes** (`Content`)
@@ -63,33 +66,41 @@ Under **Meet Our Members** (`data/membersData.ts`), the fest runs on the **Core 
 - 🦉 **Owl Post** (`Social Media`)
 
 ---
-
+  
 ## ⚗️ Summon It Locally
 
-Make sure **Node.js 20+** is installed, then cast the setup spells:
+With **Node.js 20+** installed, run these commands from the project root.
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. (Optional) Copy env template if configuring AI Studio / Gemini keys
-cp .env.example .env.local
-
-# 3. Light up the dev server
 npm run dev
 ```
 
-Head to **[http://localhost:3000](http://localhost:3000)** and scroll to unlock the seal.
+Open **[http://localhost:3000](http://localhost:3000)** and scroll to break the seal.
+
+To send messages from the diary, set `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY` in `.env.local` and restart the development server. You can explore the rest of the site without a key.
 
 ### Spellbook (Scripts)
 
 | Command | What It Does |
 | :--- | :--- |
-| `npm run dev` | Starts Next.js dev server (`.next-dev/`) |
-| `npm run build` | Compiles & prerenders the production bundle (`.next/`) |
+| `npm run dev` | Starts the Next.js development server (`.next-dev/`) |
+| `npm run build` | Builds the site for production (`.next/`) |
 | `npm run start` | Serves the production build |
 | `npm run lint` | Runs ESLint across the codebase |
 | `npm run clean` | Clears Next.js build output |
+| `npm run editor` | Starts the Anime.js editor save server alongside the development server |
+
+### Exploring the Code with Graphify
+
+Graphify is an optional CLI. If you use [uv](https://docs.astral.sh/uv/), install it with `uv tool install graphifyy`. From the project root, build the code graph and try a query.
+
+```bash
+graphify update .
+graphify query "How does ScrollExperience connect to RiddleDiarySection?"
+```
+
+Open `graphify-out/graph.html` to explore the graph in a browser. Run `graphify update .` again after code changes. Git ignores the generated files.
 
 ---
 
@@ -103,6 +114,7 @@ Litfest-2.0/
 │   ├── not-found.tsx               # Custom 404 page
 │   └── page.tsx                    # Preloader + ScrollExperience entry
 ├── components/
+│   ├── diary/                      # Contact diary and message form
 │   ├── events/                     # Interactive scroll archive & unrolling parchment modal
 │   ├── members/                    # Core Council & Guild MemberCard showcase
 │   ├── FallenLetter.tsx            # About letter
@@ -132,7 +144,7 @@ Litfest-2.0/
 ## ✍️ Customizing for Future Editions
 
 - **Update Events, Venues & Registration Links** → `ELYSIUM_EVENTS` in `data/eventsData.ts`
-- **Add / Update Members & Designations** → `CORE_MEMBERS` & `ELYSIUM_MEMBERS` in `data/membersData.ts` *(designations auto-display for Office Bearers and domain Leads/Co-Leads)*
+- **Add / Update Members & Designations** → `CORE_MEMBERS` & `ELYSIUM_MEMBERS` in `data/membersData.ts` *(the site automatically shows titles for Office Bearers, Leads and Co-Leads)*
 - **Edit About Copy** → `lines` in `components/FallenLetter.tsx`
 - **Edit Club Intro Copy** → `components/ParchmentMap.tsx`
 

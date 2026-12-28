@@ -26,21 +26,6 @@ function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
   useEffect(() => {
     const root = footer.current!;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const far = waapi.animate(root.querySelectorAll('[data-snow="far"]'), {
-      id: 'Footer distant snow',
-      transform: ['translate(0px, 0px)', 'translate(11px, 120px)', 'translate(0px, 240px)'],
-      duration: 6200, ease: 'linear', loop: true, autoplay: false,
-    });
-    const near = waapi.animate(root.querySelectorAll('[data-snow="near"]'), {
-      id: 'Footer foreground snow',
-      transform: ['translate(0px, 0px)', 'translate(-16px, 120px)', 'translate(0px, 240px)'],
-      duration: 3800, ease: 'linear', loop: true, autoplay: false,
-    });
-    const bank = waapi.animate(root.querySelectorAll('[data-snowbank]'), {
-      id: 'Footer snow accumulation',
-      transform: ['scaleY(0.12)', 'scaleY(1)'],
-      duration: 16000, ease: 'out(2)', autoplay: false,
-    });
     const spell = waapi.animate(root.querySelectorAll('[data-credit-spell]'), {
       id: 'Cast light across the credits',
       transform: ['translateX(0%)', 'translateX(50%)', 'translateX(100%)', 'translateX(100%)'],
@@ -49,11 +34,8 @@ function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
     });
     let visible = false;
     const syncEffects = () => {
-      for (const layer of [far, near, bank, spell]) {
-        if (layer.completed) continue;
-        if (visible && !motion.matches) layer.resume();
-        else layer.pause();
-      }
+      if (visible && !motion.matches) spell.resume();
+      else spell.pause();
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -65,9 +47,6 @@ function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
     return () => {
       observer.disconnect();
       motion.removeEventListener('change', syncEffects);
-      far.revert();
-      near.revert();
-      bank.revert();
       spell.revert();
     };
   }, [onVisibilityChange]);
@@ -146,16 +125,6 @@ function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
         />
       </div>
 
-      <div className={styles.winter} aria-hidden="true">
-        <div data-snow="far" />
-        <div data-snow="near" />
-        <svg data-snowbank="" viewBox="0 0 800 32" preserveAspectRatio="none">
-          <path fill="#d5e8f3" d="M0 3 Q40 1 89 11 T201 12 Q245 6 301 15 T420 16 Q472 7 528 12 T653 9 Q700 1 743 7 T800 3 V32 H0Z" />
-          <path fill="#fff" d="M0 5 Q35 5 91 13 T202 14 Q250 9 302 17 T421 18 Q470 10 527 14 T654 11 Q700 4 744 9 T800 5 V32 H0Z" />
-          <path fill="#e8f4fa" d="M0 21 Q70 10 152 23 T352 26 Q430 15 525 23 T688 21 Q755 12 800 17 V32 H0Z" />
-        </svg>
-      </div>
-
       <div ref={envelope} className={styles.envelope}>
         <div className={styles.lining} aria-hidden="true" />
         <div className={styles.letter}>
@@ -182,10 +151,6 @@ function Footer({ onJumpToChapter, onVisibilityChange }: FooterProps) {
           </div>
         </div>
         <div className={styles.pocket}>
-          <p className={styles.quote}>
-            Merry Christmas from Literary Club!<br />
-            May your stockings be full of books and your stories full of magic.
-          </p>
           <p className={styles.copyright}>
             &copy; {new Date().getFullYear()} Literary Club &middot; CGU Odisha
           </p>

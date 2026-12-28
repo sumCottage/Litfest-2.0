@@ -9,3 +9,5 @@ coverage/
 .agents
 skills-lock.json
 AGENTS.md
+# Local Graphify reports and cache
+/graphify-out/
